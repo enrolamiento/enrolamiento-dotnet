@@ -369,23 +369,28 @@ builder.Services.AddHttpClient("enrolamiento")
 
 - **.NET 8 o posterior:** usa el destino `net8.0`, sin dependencias.
 - **.NET Framework 4.6.2 o posterior** y otros runtimes de `netstandard2.0`: usa el destino `netstandard2.0`, que
-  depende de `System.Text.Json` 8 (y de lo que este arrastra: `System.Memory`, `System.Buffers` y otros).
+  depende de `System.Text.Json` 10 (y de lo que este arrastra: `System.Memory`, `System.Text.Encodings.Web` y
+  otros).
 - **Binding redirects.** Un proyecto con formato SDK, o con `AutoGenerateBindingRedirects` activado, los genera solo.
   Una aplicación clásica que los mantiene a mano en `web.config` o `app.config` necesita estos, dentro de
-  `<configuration>`, para la versión de `System.Text.Json` que trae el paquete (8.0.6); si instala una posterior,
-  use la versión de ensamblado de esa. Sin ellos, la primera llamada falla al cargar
-  `System.Runtime.CompilerServices.Unsafe` o `System.Text.Json`.
+  `<configuration>`, para la versión de `System.Text.Json` que trae el paquete (10.0.15); si instala una posterior,
+  use las versiones de ensamblado de esa. Sin ellos, la primera llamada falla al cargar `System.Memory`,
+  `System.Text.Encodings.Web` o `System.Text.Json`.
 
 ```xml
 <runtime>
   <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
     <dependentAssembly>
-      <assemblyIdentity name="System.Runtime.CompilerServices.Unsafe" publicKeyToken="b03f5f7f11d50a3a" culture="neutral" />
-      <bindingRedirect oldVersion="0.0.0.0-6.0.0.0" newVersion="6.0.0.0" />
+      <assemblyIdentity name="System.Memory" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
+      <bindingRedirect oldVersion="0.0.0.0-4.0.5.0" newVersion="4.0.5.0" />
+    </dependentAssembly>
+    <dependentAssembly>
+      <assemblyIdentity name="System.Text.Encodings.Web" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
+      <bindingRedirect oldVersion="0.0.0.0-10.0.0.15" newVersion="10.0.0.15" />
     </dependentAssembly>
     <dependentAssembly>
       <assemblyIdentity name="System.Text.Json" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
-      <bindingRedirect oldVersion="0.0.0.0-8.0.0.6" newVersion="8.0.0.6" />
+      <bindingRedirect oldVersion="0.0.0.0-10.0.0.15" newVersion="10.0.0.15" />
     </dependentAssembly>
   </assemblyBinding>
 </runtime>

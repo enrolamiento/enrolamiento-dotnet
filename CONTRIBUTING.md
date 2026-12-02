@@ -1,6 +1,8 @@
 # Desarrollo
 
-Cómo trabajar en este repositorio. Requiere el SDK de .NET 8 (la versión exacta la fija `global.json`).
+Cómo trabajar en este repositorio. Requiere el SDK de .NET 8 o uno posterior: `global.json` pide 8.0.100 como
+mínimo y acepta cualquier mayor (`rollForward: latestMajor`), porque .NET 8 dejó de tener soporte el 2026-11-10. Los
+destinos siguen siendo `net8.0` y `netstandard2.0`; las pruebas corren en `net8.0` y necesitan ese runtime.
 
 ```sh
 dotnet test                                    # pruebas contra el ensamblado net8.0
@@ -70,7 +72,10 @@ un título (`ReadmeTests`).
 
 En `net48` es una app clásica: `AutoGenerateBindingRedirects=false` y un `app.config` escrito a mano con los
 *binding redirects* que documenta el README. Si cambia `SystemTextJsonVersion`, cambian las versiones de ese
-bloque: actualice los dos (lo vigila `ReadmeTests`) y confírmelo en la integración continua de Windows.
+bloque: actualice los dos (lo vigila `ReadmeTests`) y confírmelo en la integración continua de Windows. El bloque
+es el que calcula MSBuild: compile una consola `net48` aparte, con `AutoGenerateBindingRedirects` y una referencia a
+`src/Enrolamiento`, y copie los redirects de su `.exe.config` (compila también en Linux). Con `System.Text.Json`
+10.0.15 son `System.Memory`, `System.Text.Encodings.Web` y `System.Text.Json`.
 
 ## Los bloques del README
 

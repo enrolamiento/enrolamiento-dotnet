@@ -38,6 +38,6 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
   del que se generó, y `ClienteEnrolamiento.URL_DEL_SANDBOX` (`https://sandbox.enrolamiento.cl`), para probar el SDK
   sin cuenta.
 - Destinos `net8.0` (sin dependencias) y `netstandard2.0` (.NET Framework 4.6.2 o posterior, con
-  `System.Text.Json` 8), con nombre fuerte.
+  `System.Text.Json` 10, con soporte vigente), con nombre fuerte.
 - Paquete con SourceLink (los fuentes del commit en GitHub al depurar) y símbolos en `.snupkg`, compilado de forma
   determinista.
