@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Enrolamiento.Generator
 {
@@ -12,6 +13,16 @@ namespace Enrolamiento.Generator
     internal static class EscritorCSharp
     {
         internal const string Comando = "dotnet run --project tools/Generator -- generate";
+
+        /// <summary>La referencia de la API en el sitio para desarrolladores: el <c>@see</c> de cada método en Node.</summary>
+        private const string Referencia = "https://developers.enrolamiento.cl/docs/referencia/";
+
+        /// <summary>Contra qué se resuelve un enlace relativo del contrato: la URL donde se publica.</summary>
+        private static readonly System.Uri UrlDelContrato = new System.Uri("https://developers.enrolamiento.cl/openapi.json");
+
+        private static readonly Regex Enlace = new Regex(@"\[([^\]]+)\]\(([^)\s]+)\)");
+        private static readonly Regex Parrafo = new Regex(@"\n[ \t]*\n");
+        private static readonly Regex ItemDeLista = new Regex(@"^[ \t]*[-*] +");
 
         /// <summary>
         /// El contenido de cada archivo generado, por nombre. <paramref name="enviadas"/> son las líneas de
@@ -155,13 +166,13 @@ namespace Enrolamiento.Generator
             {
                 if (!primero) texto.Append('\n');
                 primero = false;
-                Documentar(texto, "    ", e.Descripcion ?? $"El enum <c>{e.Nombre}</c> del contrato.", null);
+                Documentar(texto, "    ", e.Descripcion ?? $"El enum `{e.Nombre}` del contrato.", null);
                 texto.Append($"    public enum {e.Nombre}{(e.TipoBase == "int" ? "" : " : " + e.TipoBase)}\n    {{\n");
                 for (var i = 0; i < e.Miembros.Count; i++)
                 {
                     var miembro = e.Miembros[i];
                     if (i > 0) texto.Append('\n');
-                    if (miembro.Descripcion != null) Documentar(texto, "        ", miembro.Descripcion, null);
+                    Documentar(texto, "        ", miembro.Descripcion ?? $"El valor {miembro.Valor.ToString(CultureInfo.InvariantCulture)} de `{e.Nombre}`; el contrato no lo describe.", null);
                     texto.Append($"        {miembro.Nombre} = {miembro.Valor.ToString(CultureInfo.InvariantCulture)},\n");
                 }
                 texto.Append("    }\n");
@@ -181,16 +192,13 @@ namespace Enrolamiento.Generator
             {
                 if (!primero) texto.Append('\n');
                 primero = false;
-                Documentar(texto, "    ", modelo.Descripcion ?? $"El esquema <c>{modelo.Nombre}</c> del contrato.", null);
+                Documentar(texto, "    ", modelo.Descripcion ?? $"El esquema `{modelo.Nombre}` del contrato.", null);
                 texto.Append($"    public sealed class {modelo.Nombre}\n    {{\n");
                 for (var i = 0; i < modelo.Propiedades.Count; i++)
                 {
                     var propiedad = modelo.Propiedades[i];
                     if (i > 0) texto.Append('\n');
-                    if (propiedad.Descripcion != null || propiedad.Observacion != null)
-                    {
-                        Documentar(texto, "        ", propiedad.Descripcion, propiedad.Observacion);
-                    }
+                    Documentar(texto, "        ", propiedad.Descripcion ?? $"El campo `{propiedad.NombreJson}` del JSON; el contrato no lo describe.", propiedad.Observacion);
                     texto.Append($"        public {propiedad.Tipo} {propiedad.Identificador} {{ get; set; }}{(propiedad.NoNula ? " = null!;" : "")}\n");
                 }
                 texto.Append("    }\n");
@@ -245,7 +253,7 @@ namespace Enrolamiento.Generator
                 {
                     var propiedad = op.Propiedades[i];
                     if (i > 0) texto.Append('\n');
-                    Documentar(texto, "        ", propiedad.Descripcion, Lugar(op, propiedad));
+                    Documentar(texto, "        ", propiedad.Descripcion ?? $"El parámetro `{propiedad.Clave}`; el contrato no lo describe.", Lugar(op, propiedad));
                     texto.Append($"        public {propiedad.Tipo} {propiedad.Identificador} {{ get; set; }}\n");
                 }
                 texto.Append("    }\n");
@@ -254,7 +262,7 @@ namespace Enrolamiento.Generator
             return texto.ToString();
         }
 
-        /// <summary>El comentario de dónde va una propiedad de parámetros y si es requerida.</summary>
+        /// <summary>El comentario de dónde va una propiedad de parámetros y si es requerida (en XML).</summary>
         private static string Lugar(OperacionLeida op, PropiedadDeParametros propiedad)
         {
             var lugar = propiedad.Lugar switch
@@ -264,11 +272,8 @@ namespace Enrolamiento.Generator
                 LugarDelParametro.Cabecera => $"Va en la cabecera <c>{Xml(propiedad.Cabecera!)}</c>.",
                 _ => "Va en el cuerpo JSON.",
             };
-            if (propiedad.Clave == "ambiente" && propiedad.Lugar != LugarDelParametro.Cuerpo)
-            {
-                return lugar + " Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza " +
-                       "<see cref=\"ErrorDeConfiguracion\"/> sin enviar nada.";
-            }
+            // De `ambiente` ya dice el resumen que es requerido, aquí o en el cliente.
+            if (propiedad.Clave == "ambiente" && propiedad.Lugar != LugarDelParametro.Cuerpo) return lugar;
             return op.Requeridos.Contains(propiedad.Clave) ? lugar + " Requerido." : lugar;
         }
 
@@ -332,7 +337,7 @@ namespace Enrolamiento.Generator
             const string s = "        ";
             var clase = LectorDeContrato.ClaseDeParametros(op);
             texto.Append('\n');
-            Documentar(texto, s, op.Resumen ?? $"La operación {op.Id} del contrato.", null);
+            Documentar(texto, s, op.Resumen ?? $"La operación `{op.Id}` del contrato.", null);
             texto.Append($"{s}/// <remarks>Operación <c>{op.Id}</c> del contrato: <c>{op.MetodoHttp} {Xml(op.Ruta)}</c>.</remarks>\n");
             texto.Append($"{s}/// <param name=\"parametros\">Ruta, query, cabeceras y cuerpo, con los nombres del contrato." +
                          (op.Requeridos.Count > 0 ? "" : " Opcionales.") + "</param>\n");
@@ -342,6 +347,7 @@ namespace Enrolamiento.Generator
             texto.Append($"{s}/// <exception cref=\"ErrorDeConfiguracion\">Un parámetro o una opción no es válido; no se envió nada.</exception>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeConexion\">No llegó respuesta de la API.</exception>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeApi\">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>\n");
+            texto.Append($"{s}/// <seealso href=\"{Referencia}\">Referencia de la API</seealso>\n");
             var parametros = op.Requeridos.Count > 0 ? $"{clase} parametros" : $"{clase}? parametros = null";
             texto.Append($"{s}public Task<{op.TipoRespuesta}> {LectorDeContrato.Pascal(op.Nombre)}Async(\n");
             texto.Append($"{s}    {parametros},\n{s}    OpcionesLlamada? opciones = null,\n{s}    CancellationToken cancellationToken = default)\n");
@@ -361,26 +367,104 @@ namespace Enrolamiento.Generator
         }
 
         /// <summary>
-        /// Un comentario XML: <paramref name="resumen"/> (texto del contrato, escapado) en <c>summary</c> y
-        /// <paramref name="observacion"/> (ya en XML) en <c>remarks</c>.
+        /// Un comentario XML: <paramref name="resumen"/> (Markdown del contrato, pasado a XML con <see cref="Bloques"/>) en
+        /// <c>summary</c> y <paramref name="observacion"/> (ya en XML) en <c>remarks</c>. Un resumen de un solo párrafo
+        /// va en una línea; si tiene más, cada uno en su <c>para</c>.
         /// </summary>
-        private static void Documentar(StringBuilder texto, string sangria, string? resumen, string? observacion)
+        private static void Documentar(StringBuilder texto, string sangria, string resumen, string? observacion)
         {
-            if (resumen != null)
+            var bloques = Bloques(resumen);
+            if (bloques.Count == 1 && !bloques[0].StartsWith("<list", System.StringComparison.Ordinal))
             {
-                var lineas = Xml(resumen.Trim()).Replace("\r\n", "\n").Split('\n');
-                if (lineas.Length == 1)
+                texto.Append($"{sangria}/// <summary>{bloques[0]}</summary>\n");
+            }
+            else
+            {
+                texto.Append($"{sangria}/// <summary>\n");
+                foreach (var bloque in bloques)
                 {
-                    texto.Append($"{sangria}/// <summary>{lineas[0]}</summary>\n");
+                    var lineas = bloque.StartsWith("<list", System.StringComparison.Ordinal) ? bloque.Split('\n') : new[] { "<para>" + bloque + "</para>" };
+                    foreach (var linea in lineas) texto.Append($"{sangria}/// {linea}\n");
                 }
-                else
-                {
-                    texto.Append($"{sangria}/// <summary>\n");
-                    foreach (var linea in lineas) texto.Append($"{sangria}///{(linea.Length == 0 ? "" : " " + linea.TrimEnd())}\n");
-                    texto.Append($"{sangria}/// </summary>\n");
-                }
+                texto.Append($"{sangria}/// </summary>\n");
             }
             if (observacion != null) texto.Append($"{sangria}/// <remarks>{observacion}</remarks>\n");
+        }
+
+        /// <summary>
+        /// El Markdown del contrato como bloques de XML de documentación, uno por párrafo (separados por una línea en
+        /// blanco). Los saltos de línea dentro de un párrafo son de ajuste y quedan como un espacio. Las líneas que
+        /// empiezan con <c>- </c> o <c>* </c> abren los ítems de una <c>list type="bullet"</c>, que sigue hasta el final
+        /// del párrafo. El texto en línea pasa por <see cref="EnLinea"/>.
+        /// </summary>
+        internal static IReadOnlyList<string> Bloques(string markdown)
+        {
+            var bloques = new List<string>();
+            foreach (var parrafo in Parrafo.Split(markdown.Replace("\r\n", "\n").Trim()))
+            {
+                var actual = new List<string>();
+                var items = new List<string>();
+                void CerrarParrafo()
+                {
+                    if (actual.Count > 0) bloques.Add(EnLinea(string.Join(" ", actual)));
+                    actual.Clear();
+                }
+                void CerrarLista()
+                {
+                    if (items.Count > 0)
+                    {
+                        bloques.Add("<list type=\"bullet\">\n" + string.Concat(items.Select(i => "<item><description>" + EnLinea(i) + "</description></item>\n")) + "</list>");
+                    }
+                    items.Clear();
+                }
+                foreach (var linea in parrafo.Split('\n'))
+                {
+                    if (linea.Trim().Length == 0) continue;
+                    if (ItemDeLista.IsMatch(linea))
+                    {
+                        CerrarParrafo();
+                        items.Add(ItemDeLista.Replace(linea, "").Trim());
+                    }
+                    else if (items.Count > 0)
+                    {
+                        // Continuación del último ítem, sangrada o no (en Markdown, la lista termina en la línea en blanco).
+                        items[items.Count - 1] += " " + linea.Trim();
+                    }
+                    else
+                    {
+                        actual.Add(linea.Trim());
+                    }
+                }
+                CerrarParrafo();
+                CerrarLista();
+            }
+            return bloques;
+        }
+
+        /// <summary>
+        /// Markdown en línea a XML de documentación: <c>`código`</c> pasa a <c>&lt;c&gt;código&lt;/c&gt;</c>; un enlace
+        /// <c>[texto](url)</c> queda como «texto (url)», con la URL absoluta (una relativa se resuelve contra la URL del
+        /// contrato); las negritas (<c>**</c>) se quitan. Todo lo demás se escapa (<c>&lt;</c>, <c>&gt;</c>, <c>&amp;</c>):
+        /// sin HTML crudo.
+        /// </summary>
+        internal static string EnLinea(string markdown)
+        {
+            var partes = markdown.Split('`');
+            // Un acento grave sin pareja no abre código: queda como texto.
+            var tramos = partes.Length % 2 == 1 ? partes.Length : partes.Length - 1;
+            var texto = new StringBuilder();
+            for (var i = 0; i < partes.Length; i++)
+            {
+                if (i % 2 == 1 && i < tramos) texto.Append("<c>").Append(Xml(partes[i])).Append("</c>");
+                else texto.Append((i % 2 == 1 ? "`" : "") + TextoEnLinea(partes[i]));
+            }
+            return texto.ToString();
+        }
+
+        private static string TextoEnLinea(string markdown)
+        {
+            var conEnlaces = Enlace.Replace(markdown, m => m.Groups[1].Value + " (" + new System.Uri(UrlDelContrato, m.Groups[2].Value).AbsoluteUri + ")");
+            return Xml(conEnlaces.Replace("**", ""));
         }
 
         /// <summary>Texto para un comentario XML.</summary>

@@ -12,7 +12,8 @@ namespace PackageTest
     /// <summary>
     /// Lo que publica nuget.org es lo que dice el <c>.nuspec</c> del paquete instalado: el README, la licencia MIT, la
     /// URL del sitio y la del repositorio con su commit (SourceLink), los dos destinos con <c>System.Text.Json</c> solo
-    /// en <c>netstandard2.0</c>; y el <c>.snupkg</c> de <c>artifacts/</c> trae los símbolos de los dos destinos.
+    /// en <c>netstandard2.0</c>, cada uno con su <c>Enrolamiento.xml</c> para IntelliSense; y el <c>.snupkg</c> de
+    /// <c>artifacts/</c> trae los símbolos de los dos destinos.
     /// </summary>
     internal static class Paquete
     {
@@ -47,6 +48,7 @@ namespace PackageTest
             foreach (var destino in new[] { "net8.0", "netstandard2.0" })
             {
                 Exigir(File.Exists(Path.Combine(carpeta, "lib", destino, "Enrolamiento.dll")), "lib/" + destino + "/Enrolamiento.dll");
+                Documentacion(Path.Combine(carpeta, "lib", destino, "Enrolamiento.xml"), destino);
             }
 
             var simbolos = Path.Combine(Metadato("CarpetaDeArtifacts"), "Enrolamiento." + Metadato("VersionDelPaquete") + ".snupkg");
@@ -62,7 +64,27 @@ namespace PackageTest
 
             Console.WriteLine("Paquete: README, MIT, repositorio " + (string?)repositorio.Attribute("commit") + ", " +
                 string.Join("; ", grupos.Select(g => g.Key + ": " + (g.Value.Count == 0 ? "sin dependencias" : string.Join(", ", g.Value)))) +
-                ", símbolos de los dos destinos");
+                ", documentación XML y símbolos de los dos destinos");
+        }
+
+        /// <summary>
+        /// El <c>Enrolamiento.xml</c> de un destino, el que lee IntelliSense: existe y documenta el cliente, un método
+        /// <c>…Async</c> generado y una propiedad de un modelo.
+        /// </summary>
+        private static void Documentacion(string ruta, string destino)
+        {
+            Exigir(File.Exists(ruta), "lib/" + destino + "/Enrolamiento.xml (documentación para IntelliSense)");
+            var miembros = XDocument.Load(ruta).Root!.Elements().Where(e => e.Name.LocalName == "members").Elements()
+                .ToDictionary(m => (string)m.Attribute("name")!, m => m.Elements().FirstOrDefault(e => e.Name.LocalName == "summary")?.Value.Trim() ?? "");
+            foreach (var id in new[]
+                     {
+                         "T:Enrolamiento.ClienteEnrolamiento",
+                         "M:Enrolamiento.GrupoCaf.DescargarAsync(Enrolamiento.CafDescargarParametros,Enrolamiento.OpcionesLlamada,System.Threading.CancellationToken)",
+                         "P:Enrolamiento.Certificacion.Estado",
+                     })
+            {
+                Exigir(miembros.TryGetValue(id, out var resumen) && resumen.Length > 0, "lib/" + destino + "/Enrolamiento.xml no documenta " + id);
+            }
         }
 
         private static string Metadato(string clave) =>

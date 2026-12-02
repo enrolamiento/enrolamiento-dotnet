@@ -84,7 +84,7 @@ namespace Enrolamiento
         /// <summary>Primer folio del tramo que no se pudo revisar. Nulo cuando no se pudo revisar el tipo entero.</summary>
         public long? FolioInicial { get; set; }
 
-        /// <summary>Por qué no se pudo revisar: `SIN_PERMISO` (el certificado no tiene permiso sobre el tipo), `CAF_EXCEDE_TOPE` (el CAF tiene más folios de los que el SII permite consultar de una vez) o `DATOS_INCONSISTENTES` (el SII informó datos que no cuadran).</summary>
+        /// <summary>Por qué no se pudo revisar: <c>SIN_PERMISO</c> (el certificado no tiene permiso sobre el tipo), <c>CAF_EXCEDE_TOPE</c> (el CAF tiene más folios de los que el SII permite consultar de una vez) o <c>DATOS_INCONSISTENTES</c> (el SII informó datos que no cuadran).</summary>
         public string? Motivo { get; set; }
 
         /// <summary>Tipo del documento DTE que no se pudo revisar.</summary>
@@ -161,10 +161,10 @@ namespace Enrolamiento
         /// <summary>Giro comercial modificada</summary>
         public string? GiroModificado { get; set; }
 
-        /// <summary>Horas completas (unidad: horas; se trunca hacia abajo: 3 h 59 min son 3) que la certificación lleva sin que cambie nada de lo que se ve en esta respuesta. Se mide desde la más reciente entre `FechaEstado` y la fecha del último `CodigoError`, en hora de Chile. Un desfase de reloj devuelve 0; `null` significa que la certificación no tiene ninguna fecha de referencia. Un cambio de `PasoEnSII` que no mueva el estado interno de la certificación no lo reinicia.</summary>
+        /// <summary>Horas completas (unidad: horas; se trunca hacia abajo: 3 h 59 min son 3) que la certificación lleva sin que cambie nada de lo que se ve en esta respuesta. Se mide desde la más reciente entre <c>FechaEstado</c> y la fecha del último <c>CodigoError</c>, en hora de Chile. Un desfase de reloj devuelve 0; <c>null</c> significa que la certificación no tiene ninguna fecha de referencia. Un cambio de <c>PasoEnSII</c> que no mueva el estado interno de la certificación no lo reinicia.</summary>
         public int? HorasEnEstado { get; set; }
 
-        /// <summary>Paso en que se encuentra la certificación cuando su `Etapa` es `ConfiguracionSII` (2).</summary>
+        /// <summary>Paso en que se encuentra la certificación cuando su <c>Etapa</c> es <c>ConfiguracionSII</c> (2).</summary>
         public PasoCertificacion? PasoEnSII { get; set; }
 
         /// <summary>Listado de productos.</summary>
@@ -179,7 +179,7 @@ namespace Enrolamiento
         /// <summary>Razon social modificada</summary>
         public string? RazonSocialModificada { get; set; }
 
-        /// <summary>Cuántas veces se reinició esta certificación a pedido de alguien (unidad: veces; entero mayor o igual a 0, nunca `null`). Cuenta los reinicios por la API y los del portal de administración; no cuenta los reintentos automáticos del proceso. El contador es por certificación y arranca en 0.</summary>
+        /// <summary>Cuántas veces se reinició esta certificación a pedido de alguien (unidad: veces; entero mayor o igual a 0, nunca <c>null</c>). Cuenta los reinicios por la API y los del portal de administración; no cuenta los reintentos automáticos del proceso. El contador es por certificación y arranca en 0.</summary>
         public int? Reinicios { get; set; }
 
         /// <summary>Listado de servicios.</summary>
@@ -253,7 +253,7 @@ namespace Enrolamiento
         /// <summary>Listado de sets a certificar.</summary>
         public IReadOnlyList<Set>? Sets { get; set; }
 
-        /// <summary>Certificar todos los sets posibles según el SII. Si es `true`, `Sets` se ignora.</summary>
+        /// <summary>Certificar todos los sets posibles según el SII. Si es <c>true</c>, <c>Sets</c> se ignora.</summary>
         public bool? TodosSets { get; set; }
     }
 
@@ -275,6 +275,7 @@ namespace Enrolamiento
         /// <summary>Motivo por el cual se reinicia la certificación.</summary>
         public string? Motivo { get; set; }
 
+        /// <summary>Procesos que se pueden reiniciar de la certificación.</summary>
         public ReiniciarProceso? Paso { get; set; }
 
         /// <summary>Listado de productos. (nombre;precio)</summary>
@@ -309,10 +310,10 @@ namespace Enrolamiento
     /// <summary>La URL firmada del archivo y hasta cuándo sirve.</summary>
     public sealed class DescargaDeRespaldo
     {
-        /// <summary>URL del archivo .zip, firmada y válida por 15 minutos. Pídala con un GET **sin** el header `Authorization` ni ningún otro de esta API: lleva su propia firma. El archivo baja con el nombre `mipyme-backup-&lt;RUT&gt;.zip`.</summary>
+        /// <summary>URL del archivo .zip, firmada y válida por 15 minutos. Pídala con un GET sin el header <c>Authorization</c> ni ningún otro de esta API: lleva su propia firma. El archivo baja con el nombre <c>mipyme-backup-&lt;RUT&gt;.zip</c>.</summary>
         public string url { get; set; } = null!;
 
-        /// <summary>Hasta cuándo sirve `url`, `yyyy-MM-ddTHH:mm:ss` con el desfase horario (`-03:00`).</summary>
+        /// <summary>Hasta cuándo sirve <c>url</c>, <c>yyyy-MM-ddTHH:mm:ss</c> con el desfase horario (<c>-03:00</c>).</summary>
         public string vence { get; set; } = null!;
     }
 
@@ -331,7 +332,7 @@ namespace Enrolamiento
         /// <summary>Folios disponibles del CAF dentro del rango consultado: el SII todavía no los recibió ni los anuló. Pueden incluir folios ya usados en documentos que aún no se enviaron al SII. No reemplazan al foliado propio para decidir qué folios emitir ni qué folios anular.</summary>
         public long? Disponibles { get; set; }
 
-        /// <summary>En boletas (tipos 39 y 41), `true` si el CAF se autorizó antes de que las boletas se enviaran al SII una por una. Cuando es `true`, los `Disponibles` de ese CAF pueden incluir folios ya usados y no deben tomarse de esta respuesta para anular: qué folios de ese CAF anular lo dice el foliado propio. `false` en cualquier otro caso.</summary>
+        /// <summary>En boletas (tipos 39 y 41), <c>true</c> si el CAF se autorizó antes de que las boletas se enviaran al SII una por una. Cuando es <c>true</c>, los <c>Disponibles</c> de ese CAF pueden incluir folios ya usados y no deben tomarse de esta respuesta para anular: qué folios de ese CAF anular lo dice el foliado propio. <c>false</c> en cualquier otro caso.</summary>
         public bool DisponiblesSinVerificar { get; set; }
 
         /// <summary>Fecha de autorización del CAF en el SII, en formato yyyy-MM-dd.</summary>
@@ -437,14 +438,19 @@ namespace Enrolamiento
     /// <summary>Error de ASP.NET Web API: verbo incorrecto, media type no soportado, parámetro de query obligatorio ausente (404), parámetro que no convierte (400), request sin credenciales (401) o excepción no controlada. Una URL que no corresponde a ninguna operación en general no llega a la API y no responde con este objeto, sino con una página HTML del servidor web (inferido del código, no verificado contra el servidor desplegado).</summary>
     public sealed class ErrorFramework
     {
+        /// <summary>El mensaje de la excepción no controlada, si la API incluye el detalle del error.</summary>
         public string? ExceptionMessage { get; set; }
 
+        /// <summary>El tipo .NET de esa excepción, si la API incluye el detalle del error.</summary>
         public string? ExceptionType { get; set; }
 
+        /// <summary>El mensaje del error. Viene siempre.</summary>
         public string Message { get; set; } = null!;
 
+        /// <summary>Más detalle del error, cuando el framework lo agrega.</summary>
         public string? MessageDetail { get; set; }
 
+        /// <summary>La pila de esa excepción, si la API incluye el detalle del error.</summary>
         public string? StackTrace { get; set; }
     }
 
@@ -480,7 +486,7 @@ namespace Enrolamiento
         /// <summary>Correo de notificaciones del usuario final. Opcional.</summary>
         public string? email { get; set; }
 
-        /// <summary>Solo con `prueba` en `true`: el guion que recorre la sesión de prueba. Con `escenario`, el guion de la empresa empieza de cero; sin él, sigue donde iba (`camino_feliz` si es la primera). Si no quiere elegir uno, omítalo o mande `null`.</summary>
+        /// <summary>Solo con <c>prueba</c> en <c>true</c>: el guion que recorre la sesión de prueba. Con <c>escenario</c>, el guion de la empresa empieza de cero; sin él, sigue donde iba (<c>camino_feliz</c> si es la primera). Si no quiere elegir uno, omítalo o mande <c>null</c>.</summary>
         /// <remarks>Valores del contrato: <c>camino_feliz</c>, <c>certificado_no_administrador</c>, <c>conflicto</c>, <c>respaldo_en_curso</c>, <c>resolucion_emitida</c>, null.</remarks>
         public string? escenario { get; set; }
 
@@ -566,46 +572,46 @@ namespace Enrolamiento
         public string? Rut { get; set; }
     }
 
-    /// <summary>Un respaldo MiPyme: el bloque `respaldo` del aviso por webhook con su `id` adelante. Las claves vienen siempre en el orden de esta tabla y con `null` explícito; `codigo` aparece solo con `fallido`. Los ejemplos de la referencia muestran las claves ordenadas alfabéticamente: el orden real es el de esta tabla.</summary>
+    /// <summary>Un respaldo MiPyme: el bloque <c>respaldo</c> del aviso por webhook con su <c>id</c> adelante. Las claves vienen siempre en el orden de esta tabla y con <c>null</c> explícito; <c>codigo</c> aparece solo con <c>fallido</c>. Los ejemplos de la referencia muestran las claves ordenadas alfabéticamente: el orden real es el de esta tabla.</summary>
     public sealed class Respaldo
     {
         /// <summary>Tamaño del archivo .zip en bytes.</summary>
         public long? bytes { get; set; }
 
-        /// <summary>Cómo salió el catálogo de productos del archivo: `normalizado` (agrupado) o `sin_normalizar` (tal como vino en los documentos). El archivo vale igual en los dos casos.</summary>
+        /// <summary>Cómo salió el catálogo de productos del archivo: <c>normalizado</c> (agrupado) o <c>sin_normalizar</c> (tal como vino en los documentos). El archivo vale igual en los dos casos.</summary>
         /// <remarks>Valores del contrato: <c>normalizado</c>, <c>sin_normalizar</c>, null.</remarks>
         public string? catalogo { get; set; }
 
-        /// <summary>Solo con `fallido` (y entonces siempre presente, aunque sea `null`): por qué falló, por ejemplo `SIN_ACCESO_MIPYME`. Es un código del respaldo, no un error de la API.</summary>
+        /// <summary>Solo con <c>fallido</c> (y entonces siempre presente, aunque sea <c>null</c>): por qué falló, por ejemplo <c>SIN_ACCESO_MIPYME</c>. Es un código del respaldo, no un error de la API.</summary>
         public string? codigo { get; set; }
 
-        /// <summary>Fecha (`yyyy-MM-dd`) hasta la que el respaldo trae los documentos de la empresa.</summary>
+        /// <summary>Fecha (<c>yyyy-MM-dd</c>) hasta la que el respaldo trae los documentos de la empresa.</summary>
         public string? completo_hasta { get; set; }
 
-        /// <summary>El último día (`yyyy-MM-dd`, hora de Chile) en que el archivo se puede descargar: ese día entero, hasta las 23:59:59. Desde las 00:00 del día siguiente el respaldo está `vencido`. Con `listo`, siempre una fecha; con `vencido`, la fecha si llegó a estar listo, y `null` si venció sin haber estado listo (no hubo archivo); con `en_proceso` y `fallido`, `null`.</summary>
+        /// <summary>El último día (<c>yyyy-MM-dd</c>, hora de Chile) en que el archivo se puede descargar: ese día entero, hasta las 23:59:59. Desde las 00:00 del día siguiente el respaldo está <c>vencido</c>. Con <c>listo</c>, siempre una fecha; con <c>vencido</c>, la fecha si llegó a estar listo, y <c>null</c> si venció sin haber estado listo (no hubo archivo); con <c>en_proceso</c> y <c>fallido</c>, <c>null</c>.</summary>
         public string? disponible_hasta { get; set; }
 
-        /// <summary>Cuántos documentos tiene el archivo; `null` mientras no se sepa.</summary>
+        /// <summary>Cuántos documentos tiene el archivo; <c>null</c> mientras no se sepa.</summary>
         public RespaldoDocumentos documentos { get; set; } = null!;
 
-        /// <summary>`en_proceso`: el archivo se está armando. `listo`: se puede descargar hasta `disponible_hasta`, inclusive. `fallido`: terminó con un error y no hay archivo (el motivo en `codigo`). `vencido`: pasó `disponible_hasta` y el archivo ya no se entrega.</summary>
+        /// <summary><c>en_proceso</c>: el archivo se está armando. <c>listo</c>: se puede descargar hasta <c>disponible_hasta</c>, inclusive. <c>fallido</c>: terminó con un error y no hay archivo (el motivo en <c>codigo</c>). <c>vencido</c>: pasó <c>disponible_hasta</c> y el archivo ya no se entrega.</summary>
         /// <remarks>Valores del contrato: <c>en_proceso</c>, <c>listo</c>, <c>fallido</c>, <c>vencido</c>.</remarks>
         public string estado { get; set; } = null!;
 
         /// <summary>Identificador del respaldo, 32 caracteres hexadecimales en minúscula.</summary>
         public string id { get; set; } = null!;
 
-        /// <summary>Con `listo`, la URL de la descarga en esta API (`.../v1/respaldos/{id}/descargar`), que se llama con su usuario y su APIKey. `null` en los demás estados, y también en un `listo` mientras la API no publique esa URL: descargue entonces con `respaldos_v1_descargar` y el `id`.</summary>
+        /// <summary>Con <c>listo</c>, la URL de la descarga en esta API (<c>.../v1/respaldos/{id}/descargar</c>), que se llama con su usuario y su APIKey. <c>null</c> en los demás estados, y también en un <c>listo</c> mientras la API no publique esa URL: descargue entonces con <c>respaldos_v1_descargar</c> y el <c>id</c>.</summary>
         public string? url { get; set; }
     }
 
-    /// <summary>Cuántos documentos tiene el archivo; `null` mientras no se sepa.</summary>
+    /// <summary>Cuántos documentos tiene el archivo; <c>null</c> mientras no se sepa.</summary>
     public sealed class RespaldoDocumentos
     {
         /// <summary>Documentos emitidos en el archivo.</summary>
         public int? emitidos { get; set; }
 
-        /// <summary>Documentos que el portal del SII listó pero no se pudieron bajar o leer; van detallados en `faltantes.json`, dentro del archivo.</summary>
+        /// <summary>Documentos que el portal del SII listó pero no se pudieron bajar o leer; van detallados en <c>faltantes.json</c>, dentro del archivo.</summary>
         public int? faltantes { get; set; }
 
         /// <summary>Documentos recibidos en el archivo.</summary>
@@ -615,7 +621,7 @@ namespace Enrolamiento
     /// <summary>Resultado de la consulta de uso folios.</summary>
     public sealed class RestultadoConsultaFolios
     {
-        /// <summary>Solo en el camino nuevo. Los CAF que el SII tiene autorizados para la empresa y el tipo, del más reciente al más antiguo, sin límite de 6 meses. Vacío con `SIN_CAF`; no viene con `EN_CURSO` ni con `CODE_ERROR_CERTIFICATE_PERM`. Se consulta en cada llamada: nunca se reutiliza un listado anterior.</summary>
+        /// <summary>Solo en el camino nuevo. Los CAF que el SII tiene autorizados para la empresa y el tipo, del más reciente al más antiguo, sin límite de 6 meses. Vacío con <c>SIN_CAF</c>; no viene con <c>EN_CURSO</c> ni con <c>CODE_ERROR_CERTIFICATE_PERM</c>. Se consulta en cada llamada: nunca se reutiliza un listado anterior.</summary>
         public IReadOnlyList<CafAutorizado>? Cafs { get; set; }
 
         /// <summary>Solo con mesesVentana. Cuando se armo esta respuesta (ISO 8601, UTC).</summary>
@@ -627,7 +633,7 @@ namespace Enrolamiento
         /// <summary>Solo con mesesVentana. Cuantos periodos se consultaron de verdad en esta llamada (los que ya estaban en memoria no cuentan).</summary>
         public int? MesesRecorridos { get; set; }
 
-        /// <summary>Solo en el camino nuevo. Meses que se iban a recorrer: el menor entre `mesesVentana`, el máximo de la plataforma y los meses hasta el CAF más antiguo. Viene en toda respuesta del camino nuevo, en 0 cuando no se recorrió nada (`SIN_CAF`, `EN_CURSO`). Si no viene, la respuesta salió por el camino de siempre (sin `mesesVentana`, o el cliente no tiene habilitada la ventana extendida).</summary>
+        /// <summary>Solo en el camino nuevo. Meses que se iban a recorrer: el menor entre <c>mesesVentana</c>, el máximo de la plataforma y los meses hasta el CAF más antiguo. Viene en toda respuesta del camino nuevo, en 0 cuando no se recorrió nada (<c>SIN_CAF</c>, <c>EN_CURSO</c>). Si no viene, la respuesta salió por el camino de siempre (sin <c>mesesVentana</c>, o el cliente no tiene habilitada la ventana extendida).</summary>
         public int? MesesVentanaEfectiva { get; set; }
 
         /// <summary>Solo con mesesVentana y estado RCV_EN_PROCESO. La generacion del detalle que el SII tiene en curso; la proxima llamada la reutiliza.</summary>
@@ -645,71 +651,43 @@ namespace Enrolamiento
         /// <summary>Ultimo folio anulado. (Puede ser nulo si ocurre algun error)</summary>
         public long? UltimoAnulado { get; set; }
 
-        /// <summary>Posibles estados: `OK`; `CODE_ERROR_ENTERPRISE_IS_MYPYME` (la empresa usa el sistema de facturación del SII y no es posible ver los folios anulados); `CODE_ERROR_CERTIFICATE_PERM` (el titular del certificado no tiene permisos para ver los documentos emitidos); `ERROR` (error no controlado). En el camino nuevo (con `mesesVentana`) se calcula igual que en el de siempre, salvo en `SIN_CAF`, `EN_CURSO`, `CODE_ERROR_ENTERPRISE_IS_MYPYME` y el `CODE_ERROR_CERTIFICATE_PERM` del listado de CAF (ver `UltimoEnviadoEstado`), donde no se consulta y viene nulo, igual que `UltimoAnulado`. También viene nulo, con los dos campos, cuando a la consulta no le quedó tiempo para los anulados: no se consultaron, que no es lo mismo que `ERROR`.</summary>
+        /// <summary>Posibles estados: <c>OK</c>; <c>CODE_ERROR_ENTERPRISE_IS_MYPYME</c> (la empresa usa el sistema de facturación del SII y no es posible ver los folios anulados); <c>CODE_ERROR_CERTIFICATE_PERM</c> (el titular del certificado no tiene permisos para ver los documentos emitidos); <c>ERROR</c> (error no controlado). En el camino nuevo (con <c>mesesVentana</c>) se calcula igual que en el de siempre, salvo en <c>SIN_CAF</c>, <c>EN_CURSO</c>, <c>CODE_ERROR_ENTERPRISE_IS_MYPYME</c> y el <c>CODE_ERROR_CERTIFICATE_PERM</c> del listado de CAF (ver <c>UltimoEnviadoEstado</c>), donde no se consulta y viene nulo, igual que <c>UltimoAnulado</c>. También viene nulo, con los dos campos, cuando a la consulta no le quedó tiempo para los anulados: no se consultaron, que no es lo mismo que <c>ERROR</c>.</summary>
         public string? UltimoAnuladoEstado { get; set; }
 
         /// <summary>Ultimo folio enviado. (Puede ser nulo si ocurre algun error)</summary>
         public long? UltimoEnviado { get; set; }
 
         /// <summary>
-        /// Camino de siempre (sin `mesesVentana`): `OK`; `NO_FOLIO_IN_6_MONTHS` (no se encontraron
-        /// documentos en los últimos 6 meses); `CODE_ERROR_CERTIFICATE_PERM` (el titular del certificado no
-        /// tiene permisos para ver los documentos emitidos); `ERROR` (error no controlado).
-        ///
-        /// Camino nuevo (con `mesesVentana` y la ventana extendida habilitada), cada estado con su
-        /// `Reintentable`. `UltimoEnviado` es nulo salvo en `OK`.
-        ///
-        /// - `OK`: `UltimoEnviado` trae el último folio emitido y `PeriodoUltimaEmision`, el mes.
-        ///   Reintentable: no.
-        /// - `NO_EMISSIONS_IN_WINDOW`: no hay emisiones en los meses recorridos; `Cafs` y
-        ///   `UltimoFolioAutorizado` sí vienen. Reintentable: no. Si `VentanaCubreTodosLosCaf` es true, se
-        ///   recorrió hasta el CAF más antiguo y pedir más meses no cambia nada. Si es false, la ventana se
-        ///   cortó antes: cuando `MesesVentanaEfectiva` es menor que el `mesesVentana` pedido, la cortó el
-        ///   máximo de la plataforma y pedir más tampoco cambia nada; cuando es igual, pudo cortarla el
-        ///   parámetro o el máximo (por omisión los dos son 36), y solo un `mesesVentana` mayor dice si hay
-        ///   más. También es false si el listado de CAF del SII no se pudo leer entero (una fila ilegible, o
-        ///   más páginas que las que se recorren): entonces puede faltar un CAF en `Cafs` y en
-        ///   `UltimoFolioAutorizado`, y repetir la consulta puede traerlo.
-        /// - `SIN_CAF`: el SII no tiene CAF autorizados para la empresa y el tipo, o la empresa no tiene
-        ///   habilitado ese tipo para timbraje electrónico. `Cafs` vacío, sin `Fuente` ni anulados.
-        ///   Reintentable: no.
-        /// - `WINDOW_PARTIAL`: se acabó el tiempo de la consulta antes de recorrer todos los meses.
-        ///   Reintentable: sí, en 5 segundos (`ReintentarEnSegundos`); los meses ya resueltos no se vuelven a
-        ///   consultar, así que cada reintento avanza.
-        /// - `RCV_EN_PROCESO`: el SII sigue generando el detalle del Registro de Compras y Ventas (boletas);
-        ///   `Pendiente` dice cuál. Reintentable: sí, en 10 segundos; la llamada siguiente reutiliza esa
-        ///   misma generación.
-        /// - `EN_CURSO`: otra consulta igual (mismo RUT, tipo y ambiente; las boletas 39 y 41 cuentan como
-        ///   el mismo tipo, porque se leen del mismo detalle del RCV) está en curso; no se consultó al SII y
-        ///   no vienen `Cafs`, `Fuente` ni anulados. Reintentable: sí, en 5 segundos.
-        /// - `ERROR_FUENTE`: la fuente de emisiones no pudo responder; `Cafs`, `UltimoFolioAutorizado` y
-        ///   anulados sí vienen. Reintentable: sí, en 30 segundos.
-        /// - `CODE_ERROR_CERTIFICATE_PERM`: el titular del certificado no es usuario autorizado de la empresa
-        ///   en la fuente. `Cafs` y `UltimoFolioAutorizado` no vienen; `MesesVentanaEfectiva` y
-        ///   `VentanaCubreTodosLosCaf` sí. Si el SII ya no deja ver el listado de CAF de la empresa, la
-        ///   consulta termina ahí: tampoco vienen `Fuente` ni anulados, `MesesVentanaEfectiva` y
-        ///   `MesesRecorridos` vienen en 0 y `VentanaCubreTodosLosCaf` nulo. Reintentable: no.
-        /// - `CODE_ERROR_ENTERPRISE_IS_MYPYME`: la empresa factura con el sistema de facturación del SII y
-        ///   el SII no muestra su listado de CAF; es el mismo valor que `UltimoAnuladoEstado` da en ese
-        ///   caso. No vienen `Cafs`, `UltimoFolioAutorizado`, `Fuente` ni anulados; `MesesVentanaEfectiva`
-        ///   y `MesesRecorridos` vienen en 0. Reintentable: no.
+        /// <para>Camino de siempre (sin <c>mesesVentana</c>): <c>OK</c>; <c>NO_FOLIO_IN_6_MONTHS</c> (no se encontraron documentos en los últimos 6 meses); <c>CODE_ERROR_CERTIFICATE_PERM</c> (el titular del certificado no tiene permisos para ver los documentos emitidos); <c>ERROR</c> (error no controlado).</para>
+        /// <para>Camino nuevo (con <c>mesesVentana</c> y la ventana extendida habilitada), cada estado con su <c>Reintentable</c>. <c>UltimoEnviado</c> es nulo salvo en <c>OK</c>.</para>
+        /// <list type="bullet">
+        /// <item><description><c>OK</c>: <c>UltimoEnviado</c> trae el último folio emitido y <c>PeriodoUltimaEmision</c>, el mes. Reintentable: no.</description></item>
+        /// <item><description><c>NO_EMISSIONS_IN_WINDOW</c>: no hay emisiones en los meses recorridos; <c>Cafs</c> y <c>UltimoFolioAutorizado</c> sí vienen. Reintentable: no. Si <c>VentanaCubreTodosLosCaf</c> es true, se recorrió hasta el CAF más antiguo y pedir más meses no cambia nada. Si es false, la ventana se cortó antes: cuando <c>MesesVentanaEfectiva</c> es menor que el <c>mesesVentana</c> pedido, la cortó el máximo de la plataforma y pedir más tampoco cambia nada; cuando es igual, pudo cortarla el parámetro o el máximo (por omisión los dos son 36), y solo un <c>mesesVentana</c> mayor dice si hay más. También es false si el listado de CAF del SII no se pudo leer entero (una fila ilegible, o más páginas que las que se recorren): entonces puede faltar un CAF en <c>Cafs</c> y en <c>UltimoFolioAutorizado</c>, y repetir la consulta puede traerlo.</description></item>
+        /// <item><description><c>SIN_CAF</c>: el SII no tiene CAF autorizados para la empresa y el tipo, o la empresa no tiene habilitado ese tipo para timbraje electrónico. <c>Cafs</c> vacío, sin <c>Fuente</c> ni anulados. Reintentable: no.</description></item>
+        /// <item><description><c>WINDOW_PARTIAL</c>: se acabó el tiempo de la consulta antes de recorrer todos los meses. Reintentable: sí, en 5 segundos (<c>ReintentarEnSegundos</c>); los meses ya resueltos no se vuelven a consultar, así que cada reintento avanza.</description></item>
+        /// <item><description><c>RCV_EN_PROCESO</c>: el SII sigue generando el detalle del Registro de Compras y Ventas (boletas); <c>Pendiente</c> dice cuál. Reintentable: sí, en 10 segundos; la llamada siguiente reutiliza esa misma generación.</description></item>
+        /// <item><description><c>EN_CURSO</c>: otra consulta igual (mismo RUT, tipo y ambiente; las boletas 39 y 41 cuentan como el mismo tipo, porque se leen del mismo detalle del RCV) está en curso; no se consultó al SII y no vienen <c>Cafs</c>, <c>Fuente</c> ni anulados. Reintentable: sí, en 5 segundos.</description></item>
+        /// <item><description><c>ERROR_FUENTE</c>: la fuente de emisiones no pudo responder; <c>Cafs</c>, <c>UltimoFolioAutorizado</c> y anulados sí vienen. Reintentable: sí, en 30 segundos.</description></item>
+        /// <item><description><c>CODE_ERROR_CERTIFICATE_PERM</c>: el titular del certificado no es usuario autorizado de la empresa en la fuente. <c>Cafs</c> y <c>UltimoFolioAutorizado</c> no vienen; <c>MesesVentanaEfectiva</c> y <c>VentanaCubreTodosLosCaf</c> sí. Si el SII ya no deja ver el listado de CAF de la empresa, la consulta termina ahí: tampoco vienen <c>Fuente</c> ni anulados, <c>MesesVentanaEfectiva</c> y <c>MesesRecorridos</c> vienen en 0 y <c>VentanaCubreTodosLosCaf</c> nulo. Reintentable: no.</description></item>
+        /// <item><description><c>CODE_ERROR_ENTERPRISE_IS_MYPYME</c>: la empresa factura con el sistema de facturación del SII y el SII no muestra su listado de CAF; es el mismo valor que <c>UltimoAnuladoEstado</c> da en ese caso. No vienen <c>Cafs</c>, <c>UltimoFolioAutorizado</c>, <c>Fuente</c> ni anulados; <c>MesesVentanaEfectiva</c> y <c>MesesRecorridos</c> vienen en 0. Reintentable: no.</description></item>
+        /// </list>
         /// </summary>
         public string? UltimoEnviadoEstado { get; set; }
 
         /// <summary>Solo con mesesVentana. El FolioFinal mas alto de Cafs. Informativo: NO usarlo como ultimoFolio de descargar, porque con ese valor la reobtencion nunca encuentra un CAF que devolver y siempre se timbra uno nuevo. Para recuperar un CAF perdido, usar reobtener o descargar con ultimoFolio = FolioInicial - 1 de ese CAF.</summary>
         public long? UltimoFolioAutorizado { get; set; }
 
-        /// <summary>Solo en el camino nuevo; nulo en `SIN_CAF` y `EN_CURSO`. true si se recorrió hasta el mes del CAF más antiguo. false si el máximo de la plataforma o el propio `mesesVentana` cortaron la búsqueda antes (repetir con más meses puede dar más, hasta el máximo), si alguna fecha de autorización no se pudo leer, o si el listado de CAF del SII no se pudo leer entero (una fila ilegible, o más páginas que las que se recorren): en esos dos últimos casos puede faltar un CAF en `Cafs` y en `UltimoFolioAutorizado`.</summary>
+        /// <summary>Solo en el camino nuevo; nulo en <c>SIN_CAF</c> y <c>EN_CURSO</c>. true si se recorrió hasta el mes del CAF más antiguo. false si el máximo de la plataforma o el propio <c>mesesVentana</c> cortaron la búsqueda antes (repetir con más meses puede dar más, hasta el máximo), si alguna fecha de autorización no se pudo leer, o si el listado de CAF del SII no se pudo leer entero (una fila ilegible, o más páginas que las que se recorren): en esos dos últimos casos puede faltar un CAF en <c>Cafs</c> y en <c>UltimoFolioAutorizado</c>.</summary>
         public bool? VentanaCubreTodosLosCaf { get; set; }
     }
 
     /// <summary>Resultado de la consulta de rangos de folios anulados. El nombre del esquema conserva la grafía histórica («Restultado»), igual que RestultadoConsultaFolios y AnulacionMasivaRestultadoAnular.</summary>
     public sealed class RestultadoFoliosAnulados
     {
-        /// <summary>Posibles estados: `OK`; `CODE_ERROR_ENTERPRISE_IS_MYPYME` (la empresa usa el sistema de facturación del SII y no es posible ver sus folios anulados); `CODE_ERROR_CERTIFICATE_PERM` (el titular del certificado no tiene permisos para ver los documentos emitidos). Una falla no controlada no llega en este campo: sale como HTTP 500 con el código `UKN`. La respuesta viaja con HTTP 200 aunque este campo traiga un `CODE_ERROR_*`, igual que en la consulta de uso de folios: un 200 no significa éxito; revise `Estado`.</summary>
+        /// <summary>Posibles estados: <c>OK</c>; <c>CODE_ERROR_ENTERPRISE_IS_MYPYME</c> (la empresa usa el sistema de facturación del SII y no es posible ver sus folios anulados); <c>CODE_ERROR_CERTIFICATE_PERM</c> (el titular del certificado no tiene permisos para ver los documentos emitidos). Una falla no controlada no llega en este campo: sale como HTTP 500 con el código <c>UKN</c>. La respuesta viaja con HTTP 200 aunque este campo traiga un <c>CODE_ERROR_*</c>, igual que en la consulta de uso de folios: un 200 no significa éxito; revise <c>Estado</c>.</summary>
         public string? Estado { get; set; }
 
-        /// <summary>Rangos de folios anulados, uno por fila de la tabla del SII y en el orden en que el SII los envía. Lista vacía cuando la empresa no registra folios anulados para el documento, y también cuando `Estado` trae un error. Nunca viene nula.</summary>
+        /// <summary>Rangos de folios anulados, uno por fila de la tabla del SII y en el orden en que el SII los envía. Lista vacía cuando la empresa no registra folios anulados para el documento, y también cuando <c>Estado</c> trae un error. Nunca viene nula.</summary>
         public IReadOnlyList<RangoFolioAnulado>? Rangos { get; set; }
 
         /// <summary>RUT de la empresa consultada, normalizado con guion y digito verificador.</summary>
@@ -725,10 +703,10 @@ namespace Enrolamiento
         /// <summary>Ambiente consultado en el SII: 0 homologación (certificación), 1 producción.</summary>
         public int Ambiente { get; set; }
 
-        /// <summary>De la cadena entera de llamadas encadenadas con `continuar`, no solo de esta respuesta: `true` solo en la última respuesta (la que trae `Continuar` nulo) y solo si ninguna respuesta de la cadena trajo `SinRevisar`. `false` mientras haya que seguir con `Continuar`, o si algo quedó sin revisar.</summary>
+        /// <summary>De la cadena entera de llamadas encadenadas con <c>continuar</c>, no solo de esta respuesta: <c>true</c> solo en la última respuesta (la que trae <c>Continuar</c> nulo) y solo si ninguna respuesta de la cadena trajo <c>SinRevisar</c>. <c>false</c> mientras haya que seguir con <c>Continuar</c>, o si algo quedó sin revisar.</summary>
         public bool Completo { get; set; }
 
-        /// <summary>El valor a enviar tal cual en el parámetro `continuar` de la llamada siguiente para seguir la revisión donde quedó. Es opaco: el cliente no lo interpreta ni lo arma. Nulo cuando la revisión terminó, con `Completo` en `true` o, si algo quedó en `SinRevisar`, en `false`.</summary>
+        /// <summary>El valor a enviar tal cual en el parámetro <c>continuar</c> de la llamada siguiente para seguir la revisión donde quedó. Es opaco: el cliente no lo interpreta ni lo arma. Nulo cuando la revisión terminó, con <c>Completo</c> en <c>true</c> o, si algo quedó en <c>SinRevisar</c>, en <c>false</c>.</summary>
         public string? Continuar { get; set; }
 
         /// <summary>Fecha de Chile con la que se decidió qué CAF están vencidos, en formato yyyy-MM-dd.</summary>
@@ -737,7 +715,7 @@ namespace Enrolamiento
         /// <summary>Los CAF vencidos que tienen folios disponibles, que deben anularse. Vacía si no hay ninguno; nunca es nula.</summary>
         public IReadOnlyList<CafVencidoPorAnular>? PorAnular { get; set; }
 
-        /// <summary>Los totales de esta respuesta. Cuentan solo lo revisado en esta llamada: si la revisión sigue con `Continuar`, el cliente suma los de cada llamada.</summary>
+        /// <summary>Los totales de esta respuesta. Cuentan solo lo revisado en esta llamada: si la revisión sigue con <c>Continuar</c>, el cliente suma los de cada llamada.</summary>
         public ResumenCafVencidos? Resumen { get; set; }
 
         /// <summary>RUT de la empresa consultada, normalizado con guion y dígito verificador.</summary>
@@ -772,13 +750,13 @@ namespace Enrolamiento
         public ConteoDeFolios? Totales { get; set; }
     }
 
-    /// <summary>Estado de un rango de folios según el SII: cuántos el SII todavía no recibió ni anuló, cuántos ya no permite anular y cuántos se anularon. `Cantidad` = `Disponibles` + `Utilizados` + `Anulados`, siempre.</summary>
+    /// <summary>Estado de un rango de folios según el SII: cuántos el SII todavía no recibió ni anuló, cuántos ya no permite anular y cuántos se anularon. <c>Cantidad</c> = <c>Disponibles</c> + <c>Utilizados</c> + <c>Anulados</c>, siempre.</summary>
     public sealed class ResultadoEstadoFolios
     {
         /// <summary>Folios del rango anulados en el SII.</summary>
         public long? Anulados { get; set; }
 
-        /// <summary>Folios del rango: `FolioFinal` - `FolioInicial` + 1.</summary>
+        /// <summary>Folios del rango: <c>FolioFinal</c> - <c>FolioInicial</c> + 1.</summary>
         public long? Cantidad { get; set; }
 
         /// <summary>Folios del rango que el SII todavía no recibió ni anuló: puede incluir folios que usted ya usó en documentos que aún no envió al SII. No use este número para decidir qué folios emitir: use su propio foliado.</summary>
@@ -796,20 +774,20 @@ namespace Enrolamiento
         /// <summary>Tipo del documento DTE consultado.</summary>
         public int? TipoDocumento { get; set; }
 
-        /// <summary>Folios del rango que el SII ya no permite anular: en la práctica, los de documentos que el SII recibió. No viene del SII: se calcula como `Cantidad` - `Disponibles` - `Anulados`. El conteo de recibidos del SII no se usa porque no es confiable.</summary>
+        /// <summary>Folios del rango que el SII ya no permite anular: en la práctica, los de documentos que el SII recibió. No viene del SII: se calcula como <c>Cantidad</c> - <c>Disponibles</c> - <c>Anulados</c>. El conteo de recibidos del SII no se usa porque no es confiable.</summary>
         public long? Utilizados { get; set; }
     }
 
     /// <summary>Los totales de una respuesta de CAF vencidos.</summary>
     public sealed class ResumenCafVencidos
     {
-        /// <summary>Cantidad de CAF vencidos con folios disponibles: las entradas de `PorAnular`.</summary>
+        /// <summary>Cantidad de CAF vencidos con folios disponibles: las entradas de <c>PorAnular</c>.</summary>
         public int CafPorAnular { get; set; }
 
         /// <summary>Cantidad de CAF vencidos revisados en esta llamada, tengan o no folios disponibles.</summary>
         public int CafVencidosRevisados { get; set; }
 
-        /// <summary>Suma de los folios disponibles de todos los CAF de `PorAnular`.</summary>
+        /// <summary>Suma de los folios disponibles de todos los CAF de <c>PorAnular</c>.</summary>
         public long FoliosPorAnular { get; set; }
     }
 
@@ -826,20 +804,20 @@ namespace Enrolamiento
     /// <summary>Una sesión del widget de portabilidad, recién creada. Las claves vienen siempre en el orden de esta tabla. Los ejemplos de la referencia muestran las claves ordenadas alfabéticamente: el orden real es el de esta tabla.</summary>
     public sealed class SesionDePortabilidad
     {
-        /// <summary>El secreto de la sesión: `ws_`, el `id` de la sesión, `_` y 43 caracteres (`ws_&lt;id&gt;_&lt;43 caracteres&gt;`). Una sesión de prueba (`prueba` en `true`) lo lleva con el prefijo `wst_` en vez de `ws_`: el prefijo dice el modo a simple vista. Ni el prefijo ni el `id` son secretos; lo que autoriza es el texto entero. Se entrega **una sola vez**, en esta respuesta: la API guarda solo un resumen y no puede volver a mostrarlo. Páselo al widget en el navegador y no lo guarde ni lo registre en su servidor; si lo pierde, cree otra sesión.</summary>
+        /// <summary>El secreto de la sesión: <c>ws_</c>, el <c>id</c> de la sesión, <c>_</c> y 43 caracteres (<c>ws_&lt;id&gt;_&lt;43 caracteres&gt;</c>). Una sesión de prueba (<c>prueba</c> en <c>true</c>) lo lleva con el prefijo <c>wst_</c> en vez de <c>ws_</c>: el prefijo dice el modo a simple vista. Ni el prefijo ni el <c>id</c> son secretos; lo que autoriza es el texto entero. Se entrega una sola vez, en esta respuesta: la API guarda solo un resumen y no puede volver a mostrarlo. Páselo al widget en el navegador y no lo guarde ni lo registre en su servidor; si lo pierde, cree otra sesión.</summary>
         public string client_secret { get; set; } = null!;
 
-        /// <summary>El escenario que recorre la sesión de prueba: el que mandó en `escenario`, o, si no mandó ninguno, el que la empresa ya venía recorriendo en sus sesiones de prueba (`camino_feliz` si es la primera). `null` en una sesión real. Agregado en la 1.15.0, al final: las claves anteriores no se movieron.</summary>
+        /// <summary>El escenario que recorre la sesión de prueba: el que mandó en <c>escenario</c>, o, si no mandó ninguno, el que la empresa ya venía recorriendo en sus sesiones de prueba (<c>camino_feliz</c> si es la primera). <c>null</c> en una sesión real. Agregado en la 1.15.0, al final: las claves anteriores no se movieron.</summary>
         /// <remarks>Valores del contrato: <c>camino_feliz</c>, <c>certificado_no_administrador</c>, <c>conflicto</c>, <c>respaldo_en_curso</c>, <c>resolucion_emitida</c>, null.</remarks>
         public string? escenario { get; set; }
 
-        /// <summary>Cuándo vence la sesión, 60 minutos después de crearla: `yyyy-MM-ddTHH:mm:ss` con el desfase horario de Chile, `-03:00` o `-04:00` según la época del año. Desde ese instante el `client_secret` ya no sirve.</summary>
+        /// <summary>Cuándo vence la sesión, 60 minutos después de crearla: <c>yyyy-MM-ddTHH:mm:ss</c> con el desfase horario de Chile, <c>-03:00</c> o <c>-04:00</c> según la época del año. Desde ese instante el <c>client_secret</c> ya no sirve.</summary>
         public string expira { get; set; } = null!;
 
         /// <summary>Identificador público de la sesión: 32 caracteres hexadecimales en minúscula. No es secreto y no autoriza nada por sí solo.</summary>
         public string id { get; set; } = null!;
 
-        /// <summary>El valor de `prueba` del pedido.</summary>
+        /// <summary>El valor de <c>prueba</c> del pedido.</summary>
         public bool prueba { get; set; }
     }
 

@@ -141,6 +141,19 @@ Lo generado hoy: `Generated/Catalogo.g.cs` (`Catalogo.Operaciones`, lo que el n�
 `Generated/Grupos.g.cs` (la capa tipada, abajo) y `Generated/PublicAPI.Unshipped.txt` (lo público de todo lo
 anterior).
 
+Los comentarios XML de lo generado, los que muestra IntelliSense, salen del contrato, como el JSDoc de Node: el
+`summary` de cada operación es el de su método (con `<param>`, `<returns>`, las tres `<exception>` y un `<seealso>` a
+la referencia, el `@see` de Node), y la `description` de cada esquema, propiedad, parámetro y miembro de enum
+(`x-enum-descriptions`) es su `<summary>`. Una propiedad sin `description` toma la del esquema al que apunta con
+`$ref`; si tampoco hay, la de `DescripcionesDelSdk` (`tools/Generator/Overrides.cs`, hoy los campos de
+`ErrorFramework`), y el generador falla si esa tabla nombra una propiedad que no existe o que el contrato ya describe.
+El Markdown pasa a XML (`EscritorCSharp.Bloques`): `` `código` `` a `<c>`, un enlace a «texto (URL absoluta)», las
+negritas se quitan, cada párrafo va en su `<para>` y una lista en `<list type="bullet">`; todo lo demás se escapa, sin
+HTML crudo. `ambiente` lleva el texto del SDK (abajo). `GenerateDocumentationFile` está encendido y CS1591 es error
+(`TreatWarningsAsErrors`, sin `NoWarn`): un miembro público sin comentario, escrito a mano o generado, no compila. El
+`Enrolamiento.xml` de cada destino va en el paquete; lo prueban `tests/Enrolamiento.Tests/DocumentacionXmlTests.cs`
+y `tests/PackageTest`.
+
 Los esquemas se traducen así (`tools/Generator/LectorDeEsquemas.cs`), y cualquier otra forma hace fallar el generador
 con el esquema y la propiedad, en vez de adivinar:
 
@@ -234,7 +247,8 @@ Enrolamiento. Dónde se cumple cada una:
    tipada), `AsyncTests.cs` (un `SynchronizationContext` de un hilo con `.GetAwaiter().GetResult()` no se cuelga; todo
    `await` de `src/Enrolamiento`, también lo generado, lleva `.ConfigureAwait(false)`) y `SinSecretosTests.cs`
    (ningún tipo público es `record`; `ToString()` y `[DebuggerDisplay]` no muestran textos de opciones, parámetros ni
-   modelos).
+   modelos). La documentación es una sola: los comentarios XML de lo generado son el texto del contrato
+   (`DocumentacionXmlTests.cs`).
 2. **`ambiente`**: `src/Enrolamiento/Validacion.cs` (`ResolverAmbiente`) y `src/Enrolamiento/Pedido.cs` (dónde va,
    según `Operacion.Ambiente` del catálogo); vectores en `tests/Enrolamiento.Tests/Conformance/ParametrosVectorTests.cs`.
 3. **Claves desconocidas**: `src/Enrolamiento/Validacion.cs` (`RechazarDesconocidas`, `ParecidaA`); vectores en

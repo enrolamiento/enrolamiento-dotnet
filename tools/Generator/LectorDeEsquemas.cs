@@ -124,6 +124,14 @@ namespace Enrolamiento.Generator
                 if (!tipos.Add(nombre)) errores.Add($"{nombre}: dos tipos generados se llaman igual (un objeto en línea choca con un esquema)");
             }
             modelos.Sort((a, b) => string.CompareOrdinal(a.Nombre, b.Nombre));
+            foreach (var clave in DescripcionesDelSdk.PorPropiedad.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                var partes = clave.Split('.');
+                if (partes.Length != 2 || !modelos.Any(m => m.Nombre == partes[0] && m.Propiedades.Any(p => p.NombreJson == partes[1])))
+                {
+                    errores.Add($"DescripcionesDelSdk: {clave} no es una propiedad de un modelo del contrato");
+                }
+            }
             return new EsquemasLeidos(enums, modelos);
         }
 
@@ -286,7 +294,7 @@ namespace Enrolamiento.Generator
                         final.ConNulo,
                         final.ApiConNulo,
                         !final.Anulable && !final.EsValor,
-                        Texto(propiedad.Value, "description"),
+                        Descripcion(nombre, propiedad.Name, propiedad.Value, esquemas, errores, contexto),
                         Observacion(propiedad.Value)));
                 }
                 modelos.Add(new ModeloLeido(nombre, Texto(esquema, "description"), leidas));
@@ -438,6 +446,38 @@ namespace Enrolamiento.Generator
                 }
                 return (noNulos[0], true);
             }
+        }
+
+        /// <summary>
+        /// La descripción de una propiedad de un modelo: la suya; si no tiene, la del esquema al que apunta con
+        /// <c>$ref</c>; si tampoco, la de <see cref="DescripcionesDelSdk"/>. Una entrada de esa tabla para una propiedad
+        /// que ya tiene descripción es un error: manda el contrato.
+        /// </summary>
+        private static string? Descripcion(string modelo, string propiedad, JsonElement esquema, JsonElement esquemas, List<string> errores, string contexto)
+        {
+            var propia = Texto(esquema, "description") ?? DescripcionReferida(esquema, esquemas);
+            if (!DescripcionesDelSdk.PorPropiedad.TryGetValue(modelo + "." + propiedad, out var delSdk)) return propia;
+            if (propia != null) errores.Add($"{contexto}, propiedad {propiedad}: DescripcionesDelSdk la describe, pero el contrato ya lo hace");
+            return delSdk;
+        }
+
+        /// <summary>
+        /// La <c>description</c> del esquema de <c>components/schemas</c> al que apunta <paramref name="esquema"/>, con
+        /// <c>$ref</c> o con <c>anyOf [ $ref, null ]</c>; <see langword="null"/> si no apunta a uno o si ese no tiene.
+        /// </summary>
+        internal static string? DescripcionReferida(JsonElement esquema, JsonElement esquemas)
+        {
+            const string prefijo = "#/components/schemas/";
+            if (esquema.ValueKind != JsonValueKind.Object) return null;
+            var referencia = Texto(esquema, "$ref");
+            if (referencia is null && esquema.TryGetProperty("anyOf", out var anyOf) && anyOf.ValueKind == JsonValueKind.Array)
+            {
+                referencia = anyOf.EnumerateArray().Select(o => Texto(o, "$ref")).FirstOrDefault(r => r != null);
+            }
+            if (referencia is null || !referencia.StartsWith(prefijo, StringComparison.Ordinal)) return null;
+            return esquemas.ValueKind == JsonValueKind.Object && esquemas.TryGetProperty(referencia.Substring(prefijo.Length), out var referido)
+                ? Texto(referido, "description")
+                : null;
         }
 
         /// <summary>Lo que el comentario de una propiedad agrega a su descripción: los valores de un enum de textos o las claves de un diccionario.</summary>

@@ -66,10 +66,13 @@ namespace Enrolamiento.Generator
         private static readonly string[] Metodos = { "get", "post", "put", "delete" };
         private static readonly Regex Identificador = new Regex("^[A-Za-z_$][A-Za-z0-9_$]*$");
         private static readonly Regex ParametroDeRuta = new Regex("\\{([^}]+)\\}");
-        /// <summary>La descripción de <c>ambiente</c> en las clases <c>…Parametros</c>: la del SDK, no la del contrato.</summary>
+        /// <summary>
+        /// La descripción de <c>ambiente</c> en las clases <c>…Parametros</c>: la del SDK, no la del contrato. Markdown,
+        /// como el texto del contrato.
+        /// </summary>
         private const string DescripcionDeAmbiente =
-            "Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en " +
-            "ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.";
+            "Ambiente del SII. Requerido, aquí o en el `Ambiente` del cliente: 0 = Homologación, 1 = Producción. Si no viene en " +
+            "ninguno de los dos, o no es 0 ni 1, la llamada lanza `ErrorDeConfiguracion` antes de enviar nada.";
 
         private static readonly Regex IdentificadorDeCSharp = new Regex("^[A-Za-z_][A-Za-z0-9_]*$");
 
@@ -294,10 +297,13 @@ namespace Enrolamiento.Generator
             }
             // El texto del contrato sobre `ambiente` («si se omite, opera en producción») no vale en el SDK, que lo exige
             // (decisión 2): se reemplaza.
+            // Sin descripción propia, la del esquema al que apunta con $ref (DatosReiniciar.Paso → ReiniciarProceso).
+            var esquemaDeLaPropiedad = lugar == LugarDelParametro.Cuerpo ? fuente : fuente.TryGetProperty("schema", out var s2) ? s2 : default;
             var descripcion = clave == "ambiente" && lugar != LugarDelParametro.Cuerpo
                 ? DescripcionDeAmbiente
                 : Texto(fuente, "description") ??
-                  (lugar != LugarDelParametro.Cuerpo && fuente.TryGetProperty("schema", out var s2) ? Texto(s2, "description") : null);
+                  (lugar != LugarDelParametro.Cuerpo ? Texto(esquemaDeLaPropiedad, "description") : null) ??
+                  LectorDeEsquemas.DescripcionReferida(esquemaDeLaPropiedad, Esquemas(contrato));
             propiedades.Add(new PropiedadDeParametros(
                 clave,
                 nombre,
@@ -564,6 +570,13 @@ namespace Enrolamiento.Generator
             objeto.ValueKind == JsonValueKind.Object && objeto.TryGetProperty(propiedad, out var valor) && valor.ValueKind == JsonValueKind.String
                 ? valor.GetString()
                 : null;
+
+        /// <summary><c>components/schemas</c>, o un elemento sin valor si el contrato no lo tiene.</summary>
+        private static JsonElement Esquemas(JsonElement contrato) =>
+            contrato.TryGetProperty("components", out var componentes) && componentes.ValueKind == JsonValueKind.Object &&
+            componentes.TryGetProperty("schemas", out var esquemas)
+                ? esquemas
+                : default;
     }
 
     /// <summary>El contrato tiene algo que el generador no sabe traducir; el mensaje lista cada problema.</summary>

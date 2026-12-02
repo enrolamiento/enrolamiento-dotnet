@@ -32,15 +32,15 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioFinal { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Mensaje de annulacion. (por defecto: ANTIGUOS)</summary>
         /// <remarks>Va en la query.</remarks>
         public string? mensaje { get; set; }
 
-        /// <summary>Con `forzar` (sin distinguir mayúsculas) la API no contesta de memoria un rechazo del SII: le vuelve a preguntar, y lo que conteste reemplaza lo recordado. Se atiende uno por minuto para la misma combinación de usuario de la API, ambiente, RUT, tipo de documento y operación (`descargar` y la anulación masiva cuentan por separado); el siguiente dentro del minuto usa la memoria. Solo tiene efecto con la memoria de rechazos activa para el cliente (ver `X-Respuesta-De-Memoria`).</summary>
+        /// <summary>Con <c>forzar</c> (sin distinguir mayúsculas) la API no contesta de memoria un rechazo del SII: le vuelve a preguntar, y lo que conteste reemplaza lo recordado. Se atiende uno por minuto para la misma combinación de usuario de la API, ambiente, RUT, tipo de documento y operación (<c>descargar</c> y la anulación masiva cuentan por separado); el siguiente dentro del minuto usa la memoria. Solo tiene efecto con la memoria de rechazos activa para el cliente (ver <c>X-Respuesta-De-Memoria</c>).</summary>
         /// <remarks>Va en la cabecera <c>X-Consultar-Sii</c>.</remarks>
         public string? ConsultarSii { get; set; }
 
@@ -69,8 +69,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -98,8 +98,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -127,23 +127,23 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Primer folio a anular. Con `cafInicial` y `cafFinal`, no puede ser menor que `cafInicial` ni mayor que `fin`.</summary>
+        /// <summary>Primer folio a anular. Con <c>cafInicial</c> y <c>cafFinal</c>, no puede ser menor que <c>cafInicial</c> ni mayor que <c>fin</c>.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? inicio { get; set; }
 
-        /// <summary>Último folio a anular, incluido. Con `cafInicial` y `cafFinal`, no puede ser mayor que `cafFinal`.</summary>
+        /// <summary>Último folio a anular, incluido. Con <c>cafInicial</c> y <c>cafFinal</c>, no puede ser mayor que <c>cafFinal</c>.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? fin { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
-        /// <summary>Opcional; se envía junto con `cafInicial`. Folio final del CAF que contiene el rango a anular: el `FolioFinal` de ese CAF en caf_v1_listar. Las mismas reglas que `cafInicial`.</summary>
+        /// <summary>Opcional; se envía junto con <c>cafInicial</c>. Folio final del CAF que contiene el rango a anular: el <c>FolioFinal</c> de ese CAF en caf_v1_listar. Las mismas reglas que <c>cafInicial</c>.</summary>
         /// <remarks>Va en la query.</remarks>
         public int? cafFinal { get; set; }
 
-        /// <summary>Opcional; se envía junto con `cafFinal`. Folio inicial del CAF que contiene el rango a anular: el `FolioInicial` de ese CAF en caf_v1_listar. Si no se envía ninguno de los dos, el CAF que se le declara al SII es el mismo rango a anular (`inicio` a `fin`), como siempre. Si se envía uno solo, si viene repetido, si no es un entero mayor o igual a 1 (`abc`, vacío, `1.5`, `0`) o si el rango a anular no cabe en el CAF, responde `PARAMETRO_FUERA_DE_RANGO` sin tocar el certificado ni el SII.</summary>
+        /// <summary>Opcional; se envía junto con <c>cafFinal</c>. Folio inicial del CAF que contiene el rango a anular: el <c>FolioInicial</c> de ese CAF en caf_v1_listar. Si no se envía ninguno de los dos, el CAF que se le declara al SII es el mismo rango a anular (<c>inicio</c> a <c>fin</c>), como siempre. Si se envía uno solo, si viene repetido, si no es un entero mayor o igual a 1 (<c>abc</c>, vacío, <c>1.5</c>, <c>0</c>) o si el rango a anular no cabe en el CAF, responde <c>PARAMETRO_FUERA_DE_RANGO</c> sin tocar el certificado ni el SII.</summary>
         /// <remarks>Va en la query.</remarks>
         public int? cafInicial { get; set; }
 
@@ -172,11 +172,11 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
-        /// <summary>Meses hacia atrás a buscar la última emisión, de 1 a 60. Sin él, la consulta mira los últimos 6 meses como siempre. Con él, y si el cliente tiene habilitada la ventana extendida, la búsqueda se ancla en los CAF autorizados y la respuesta trae los campos adicionales; si no la tiene habilitada, se ignora y la respuesta no trae `MesesVentanaEfectiva`. Un valor fuera de 1 a 60 da `PARAMETRO_FUERA_DE_RANGO`, esté o no habilitada.</summary>
+        /// <summary>Meses hacia atrás a buscar la última emisión, de 1 a 60. Sin él, la consulta mira los últimos 6 meses como siempre. Con él, y si el cliente tiene habilitada la ventana extendida, la búsqueda se ancla en los CAF autorizados y la respuesta trae los campos adicionales; si no la tiene habilitada, se ignora y la respuesta no trae <c>MesesVentanaEfectiva</c>. Un valor fuera de 1 a 60 da <c>PARAMETRO_FUERA_DE_RANGO</c>, esté o no habilitada.</summary>
         /// <remarks>Va en la query.</remarks>
         public int? mesesVentana { get; set; }
 
@@ -209,8 +209,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? cantidad { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Si se desea descargar CAF con más de 3 meses de antigüedad. Por omisión solo se devuelven CAF recientes.</summary>
@@ -221,7 +221,7 @@ namespace Enrolamiento
         /// <remarks>Va en la query.</remarks>
         public int? ultimoFolio { get; set; }
 
-        /// <summary>Con `forzar` (sin distinguir mayúsculas) la API no contesta de memoria un rechazo del SII: le vuelve a preguntar, y lo que conteste reemplaza lo recordado. Se atiende uno por minuto para la misma combinación de usuario de la API, ambiente, RUT, tipo de documento y operación (`descargar` y la anulación masiva cuentan por separado); el siguiente dentro del minuto usa la memoria. Solo tiene efecto con la memoria de rechazos activa para el cliente (ver `X-Respuesta-De-Memoria`). Nunca salta la entrega de un CAF ya timbrado (el replay de un OK).</summary>
+        /// <summary>Con <c>forzar</c> (sin distinguir mayúsculas) la API no contesta de memoria un rechazo del SII: le vuelve a preguntar, y lo que conteste reemplaza lo recordado. Se atiende uno por minuto para la misma combinación de usuario de la API, ambiente, RUT, tipo de documento y operación (<c>descargar</c> y la anulación masiva cuentan por separado); el siguiente dentro del minuto usa la memoria. Solo tiene efecto con la memoria de rechazos activa para el cliente (ver <c>X-Respuesta-De-Memoria</c>). Nunca salta la entrega de un CAF ya timbrado (el replay de un OK).</summary>
         /// <remarks>Va en la cabecera <c>X-Consultar-Sii</c>.</remarks>
         public string? ConsultarSii { get; set; }
 
@@ -250,16 +250,16 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Primer folio del rango: un entero mayor o igual a 1, no mayor que `folioFinal`. Puede caer en cualquier CAF, entre dos CAF o fuera de todos. Un valor menor que 1, o mayor que `folioFinal`, responde `PARAMETRO_FUERA_DE_RANGO` sin tocar el certificado ni el SII.</summary>
+        /// <summary>Primer folio del rango: un entero mayor o igual a 1, no mayor que <c>folioFinal</c>. Puede caer en cualquier CAF, entre dos CAF o fuera de todos. Un valor menor que 1, o mayor que <c>folioFinal</c>, responde <c>PARAMETRO_FUERA_DE_RANGO</c> sin tocar el certificado ni el SII.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioInicial { get; set; }
 
-        /// <summary>Último folio del rango, incluido: un entero mayor o igual a 1, no menor que `folioInicial`. Un valor menor que 1, o menor que `folioInicial`, responde `PARAMETRO_FUERA_DE_RANGO` sin tocar el certificado ni el SII.</summary>
+        /// <summary>Último folio del rango, incluido: un entero mayor o igual a 1, no menor que <c>folioInicial</c>. Un valor menor que 1, o menor que <c>folioInicial</c>, responde <c>PARAMETRO_FUERA_DE_RANGO</c> sin tocar el certificado ni el SII.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioFinal { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -287,8 +287,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -312,20 +312,20 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rut { get; set; }
 
-        /// <summary>Tipo del documento DTE, con el código del SII: 33 factura, 34 factura exenta, 39 y 41 boletas, 56 nota de débito, 61 nota de crédito, entre otros. 39 y 41 solo en certificación (`ambiente=0`).</summary>
+        /// <summary>Tipo del documento DTE, con el código del SII: 33 factura, 34 factura exenta, 39 y 41 boletas, 56 nota de débito, 61 nota de crédito, entre otros. 39 y 41 solo en certificación (<c>ambiente=0</c>).</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Primer folio del rango: un entero mayor o igual a 1, no mayor que `folioFinal`. Tome el `FolioInicial` de un CAF de caf_v1_listar, o un folio dentro de ese CAF. Un valor menor que 1, o mayor que `folioFinal`, responde `PARAMETRO_FUERA_DE_RANGO` sin tocar el certificado ni el SII.</summary>
+        /// <summary>Primer folio del rango: un entero mayor o igual a 1, no mayor que <c>folioFinal</c>. Tome el <c>FolioInicial</c> de un CAF de caf_v1_listar, o un folio dentro de ese CAF. Un valor menor que 1, o mayor que <c>folioFinal</c>, responde <c>PARAMETRO_FUERA_DE_RANGO</c> sin tocar el certificado ni el SII.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioInicial { get; set; }
 
-        /// <summary>Último folio del rango, incluido: un entero mayor o igual a 1, no menor que `folioInicial`, y del mismo CAF de caf_v1_listar. Un valor menor que 1, o menor que `folioInicial`, responde `PARAMETRO_FUERA_DE_RANGO` sin tocar el certificado ni el SII.</summary>
+        /// <summary>Último folio del rango, incluido: un entero mayor o igual a 1, no menor que <c>folioInicial</c>, y del mismo CAF de caf_v1_listar. Un valor menor que 1, o menor que <c>folioInicial</c>, responde <c>PARAMETRO_FUERA_DE_RANGO</c> sin tocar el certificado ni el SII.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioFinal { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -353,8 +353,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -395,15 +395,15 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
-        /// <summary>Si se desea descargar CAF con más de 3 meses de antigüedad. Por omisión solo se devuelven CAF recientes. Sin `folioInicial`, la API recorre los CAF de la primera página del listado de reobtención del SII, del más nuevo al más antiguo: si ninguno tiene menos de 3 meses (por la fecha con que el SII lo lista), la respuesta es `UNKNOWN_ERROR_CAF` con «Error desconocido descargando el CAF.»: repita con `descargarCafAntiguos=true` o pida el CAF con `folioInicial`. Con `folioInicial` este parámetro no se usa.</summary>
+        /// <summary>Si se desea descargar CAF con más de 3 meses de antigüedad. Por omisión solo se devuelven CAF recientes. Sin <c>folioInicial</c>, la API recorre los CAF de la primera página del listado de reobtención del SII, del más nuevo al más antiguo: si ninguno tiene menos de 3 meses (por la fecha con que el SII lo lista), la respuesta es <c>UNKNOWN_ERROR_CAF</c> con «Error desconocido descargando el CAF.»: repita con <c>descargarCafAntiguos=true</c> o pida el CAF con <c>folioInicial</c>. Con <c>folioInicial</c> este parámetro no se usa.</summary>
         /// <remarks>Va en la query.</remarks>
         public bool? descargarCafAntiguos { get; set; }
 
-        /// <summary>Opcional. Folio inicial del CAF a reobtener: un número entero mayor o igual a 1, el `FolioInicial` de un CAF de caf_v1_listar. Sin él se reobtiene el último CAF, como siempre. Con él se reobtiene el CAF que empieza en ese folio, sin el filtro de 3 meses de `descargarCafAntiguos`, que no se usa. El CAF se busca solo en la primera página del listado de reobtención del SII, que no es la fuente de caf_v1_listar: un CAF que caf_v1_listar muestra puede no estar en esa primera página (los más antiguos), y entonces la respuesta es `CAF_NO_ENCONTRADO` aunque el CAF exista. Hoy la API no tiene cómo reobtener ese CAF. Un valor que no es un entero mayor o igual a 1 (`abc`, vacío, `1.5`, `0`, uno mayor que 2147483647), o el parámetro repetido, responde `PARAMETRO_FUERA_DE_RANGO` sin tocar el certificado ni el SII. Pase el mismo `ambiente` explícito, 0 o 1, que usó en caf_v1_listar: con otro número las dos operaciones no corren en el mismo ambiente. Y a diferencia de caf_v1_listar, el certificado se valida en producción aunque pida `ambiente=0`.</summary>
+        /// <summary>Opcional. Folio inicial del CAF a reobtener: un número entero mayor o igual a 1, el <c>FolioInicial</c> de un CAF de caf_v1_listar. Sin él se reobtiene el último CAF, como siempre. Con él se reobtiene el CAF que empieza en ese folio, sin el filtro de 3 meses de <c>descargarCafAntiguos</c>, que no se usa. El CAF se busca solo en la primera página del listado de reobtención del SII, que no es la fuente de caf_v1_listar: un CAF que caf_v1_listar muestra puede no estar en esa primera página (los más antiguos), y entonces la respuesta es <c>CAF_NO_ENCONTRADO</c> aunque el CAF exista. Hoy la API no tiene cómo reobtener ese CAF. Un valor que no es un entero mayor o igual a 1 (<c>abc</c>, vacío, <c>1.5</c>, <c>0</c>, uno mayor que 2147483647), o el parámetro repetido, responde <c>PARAMETRO_FUERA_DE_RANGO</c> sin tocar el certificado ni el SII. Pase el mismo <c>ambiente</c> explícito, 0 o 1, que usó en caf_v1_listar: con otro número las dos operaciones no corren en el mismo ambiente. Y a diferencia de caf_v1_listar, el certificado se valida en producción aunque pida <c>ambiente=0</c>.</summary>
         /// <remarks>Va en la query.</remarks>
         public int? folioInicial { get; set; }
 
@@ -428,11 +428,11 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rut { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
-        /// <summary>El valor de `Continuar` de la respuesta anterior, tal cual, para seguir la revisión donde quedó. Sin él, o vacío, la revisión empieza desde el principio. Es opaco: no lo arme ni lo modifique. Solo se valida su forma: un valor que no tiene la forma de los que devuelve la API responde `PARAMETRO_FUERA_DE_RANGO`, antes de validar el certificado; uno armado a mano, o de otro RUT o ambiente, se acepta y puede saltear parte de la revisión. Envíe exactamente el que devolvió la respuesta anterior para el mismo RUT y ambiente.</summary>
+        /// <summary>El valor de <c>Continuar</c> de la respuesta anterior, tal cual, para seguir la revisión donde quedó. Sin él, o vacío, la revisión empieza desde el principio. Es opaco: no lo arme ni lo modifique. Solo se valida su forma: un valor que no tiene la forma de los que devuelve la API responde <c>PARAMETRO_FUERA_DE_RANGO</c>, antes de validar el certificado; uno armado a mano, o de otro RUT o ambiente, se acepta y puede saltear parte de la revisión. Envíe exactamente el que devolvió la respuesta anterior para el mismo RUT y ambiente.</summary>
         /// <remarks>Va en la query.</remarks>
         public string? continuar { get; set; }
 
@@ -457,8 +457,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rut { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Correo de contacto entre empresas. Obligatorio: si falta en la query string, la API responde 404 (no 400), antes de validar la credencial.</summary>
@@ -543,19 +543,19 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? cantidadPorPagina { get; set; }
 
-        /// <summary>Nombre o número de `EstadoCertificacion` (Creada, EnProgreso, Completada, Error), sensible a mayúsculas; inválido → 500 del framework. Se aplica **después de paginar**.</summary>
+        /// <summary>Nombre o número de <c>EstadoCertificacion</c> (Creada, EnProgreso, Completada, Error), sensible a mayúsculas; inválido → 500 del framework. Se aplica después de paginar.</summary>
         /// <remarks>Va en la query.</remarks>
         public string? Estado { get; set; }
 
-        /// <summary>Nombre o número de `EtapaCertificacion` (VerificacionSII, IngresoDatos, ConfiguracionSII, DeclaracionFinal, Completada), sensible a mayúsculas; inválido → 500 del framework. **Así se llama**: `Etapa` se ignora sin aviso. Se aplica **después de paginar**.</summary>
+        /// <summary>Nombre o número de <c>EtapaCertificacion</c> (VerificacionSII, IngresoDatos, ConfiguracionSII, DeclaracionFinal, Completada), sensible a mayúsculas; inválido → 500 del framework. Así se llama: <c>Etapa</c> se ignora sin aviso. Se aplica después de paginar.</summary>
         /// <remarks>Va en la query.</remarks>
         public string? Estapa { get; set; }
 
-        /// <summary>`aaaammdd-aaaammdd`: certificaciones con algún cambio de estado en el rango. Sin fin, hasta ahora. El fin cuenta desde las 00:00 de ese día, así que el día final queda prácticamente afuera. Se aplica antes de paginar. Formato inválido → 500 del framework.</summary>
+        /// <summary><c>aaaammdd-aaaammdd</c>: certificaciones con algún cambio de estado en el rango. Sin fin, hasta ahora. El fin cuenta desde las 00:00 de ese día, así que el día final queda prácticamente afuera. Se aplica antes de paginar. Formato inválido → 500 del framework.</summary>
         /// <remarks>Va en la query.</remarks>
         public string? Fecha { get; set; }
 
-        /// <summary>Nombre o número de `PasoCertificacion` (Ninguno, Postulacion, Prueba, Simulacion, Intercambio, MuestrasImpresas), sensible a mayúsculas; inválido → 500 del framework. Se aplica **después de paginar**.</summary>
+        /// <summary>Nombre o número de <c>PasoCertificacion</c> (Ninguno, Postulacion, Prueba, Simulacion, Intercambio, MuestrasImpresas), sensible a mayúsculas; inválido → 500 del framework. Se aplica después de paginar.</summary>
         /// <remarks>Va en la query.</remarks>
         public string? PasoEnSII { get; set; }
 
@@ -601,7 +601,7 @@ namespace Enrolamiento
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public IReadOnlyList<Set>? Sets { get; set; }
 
-        /// <summary>Certificar todos los sets posibles según el SII. Si es `true`, `Sets` se ignora.</summary>
+        /// <summary>Certificar todos los sets posibles según el SII. Si es <c>true</c>, <c>Sets</c> se ignora.</summary>
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public bool? TodosSets { get; set; }
     }
@@ -716,6 +716,7 @@ namespace Enrolamiento
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public string? Motivo { get; set; }
 
+        /// <summary>Procesos que se pueden reiniciar de la certificación.</summary>
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public ReiniciarProceso? Paso { get; set; }
 
@@ -823,7 +824,7 @@ namespace Enrolamiento
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public IReadOnlyList<Set>? Sets { get; set; }
 
-        /// <summary>Certificar todos los sets posibles según el SII. Si es `true`, `Sets` se ignora.</summary>
+        /// <summary>Certificar todos los sets posibles según el SII. Si es <c>true</c>, <c>Sets</c> se ignora.</summary>
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public bool? TodosSets { get; set; }
     }
@@ -931,8 +932,8 @@ namespace Enrolamiento
         /// <remarks>Va en la query.</remarks>
         public bool? actualizar { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la query.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -985,8 +986,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rutUsuario { get; set; }
 
-        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
-        /// <remarks>Va en la ruta. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el <c>Ambiente</c> del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza <c>ErrorDeConfiguracion</c> antes de enviar nada.</summary>
+        /// <remarks>Va en la ruta.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -1010,7 +1011,7 @@ namespace Enrolamiento
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public string? email { get; set; }
 
-        /// <summary>Solo con `prueba` en `true`: el guion que recorre la sesión de prueba. Con `escenario`, el guion de la empresa empieza de cero; sin él, sigue donde iba (`camino_feliz` si es la primera). Si no quiere elegir uno, omítalo o mande `null`.</summary>
+        /// <summary>Solo con <c>prueba</c> en <c>true</c>: el guion que recorre la sesión de prueba. Con <c>escenario</c>, el guion de la empresa empieza de cero; sin él, sigue donde iba (<c>camino_feliz</c> si es la primera). Si no quiere elegir uno, omítalo o mande <c>null</c>.</summary>
         /// <remarks>Va en el cuerpo JSON.</remarks>
         public string? escenario { get; set; }
 
@@ -1039,7 +1040,7 @@ namespace Enrolamiento
     /// </summary>
     public sealed class RespaldosConsultarParametros
     {
-        /// <summary>Identificador del respaldo: 32 caracteres hexadecimales en minúscula, el `id` del listado o el que va en la `url` del aviso.</summary>
+        /// <summary>Identificador del respaldo: 32 caracteres hexadecimales en minúscula, el <c>id</c> del listado o el que va en la <c>url</c> del aviso.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? id { get; set; }
     }
@@ -1052,7 +1053,7 @@ namespace Enrolamiento
     /// </summary>
     public sealed class RespaldosDescargarParametros
     {
-        /// <summary>Identificador del respaldo, el `id` del listado o el que va en la `url` del aviso.</summary>
+        /// <summary>Identificador del respaldo, el <c>id</c> del listado o el que va en la <c>url</c> del aviso.</summary>
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? id { get; set; }
     }
@@ -1065,7 +1066,7 @@ namespace Enrolamiento
     /// </summary>
     public sealed class RespaldosListarParametros
     {
-        /// <summary>RUT de la empresa, con o sin puntos y con guion (`11111111-1` o `11.111.111-1`). Sin guion, la API lo pone antes del último carácter: `111111111` se lee `11111111-1`.</summary>
+        /// <summary>RUT de la empresa, con o sin puntos y con guion (<c>11111111-1</c> o <c>11.111.111-1</c>). Sin guion, la API lo pone antes del último carácter: <c>111111111</c> se lee <c>11111111-1</c>.</summary>
         /// <remarks>Va en la query.</remarks>
         public string? rut { get; set; }
     }

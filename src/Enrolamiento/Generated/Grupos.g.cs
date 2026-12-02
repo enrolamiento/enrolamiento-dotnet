@@ -62,6 +62,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<AnulacionMasivaRestultadoAnular> AnulacionMasivaAnularAsync(
             CafAnulacionMasivaAnularParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -92,6 +93,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ConsultaMasivaRestultadoListar> AnulacionMasivaListarAsync(
             CafAnulacionMasivaListarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -118,6 +120,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<RestultadoFoliosAnulados> AnuladosAsync(
             CafAnuladosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -144,6 +147,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> AnularAsync(
             CafAnularParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -174,6 +178,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<RestultadoConsultaFolios> ConsultaAsync(
             CafConsultaParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -201,6 +206,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> DescargarAsync(
             CafDescargarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -231,6 +237,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoDetalleFolios> DetalleFoliosAsync(
             CafDetalleFoliosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -259,6 +266,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoDetalleFolios> DetalleFoliosTodosAsync(
             CafDetalleFoliosTodosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -285,6 +293,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoEstadoFolios> EstadoFoliosAsync(
             CafEstadoFoliosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -313,6 +322,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ConsultaMasivaRestultadoListar> ListarAsync(
             CafListarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -339,6 +349,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<int> OlvidarMemoriaAsync(
             CafOlvidarMemoriaParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -361,6 +372,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> ReobtenerAsync(
             CafReobtenerParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -389,6 +401,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoCafVencidos> VencidosAsync(
             CafVencidosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -442,6 +455,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ActualizarAsync(
             CertificacionesV1ActualizarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -473,6 +487,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ActualizarCasillasIntercambioAsync(
             CertificacionesV1ActualizarCasillasIntercambioParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -500,6 +515,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<IReadOnlyList<Certificacion>> BuscarAsync(
             CertificacionesV1BuscarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -528,6 +544,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Certificacion> ConsultarAsync(
             CertificacionesV1ConsultarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -550,6 +567,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Certificacion> CrearAsync(
             CertificacionesV1CrearParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -576,6 +594,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> DeclararCumplimientoAsync(
             CertificacionesV1DeclararCumplimientoParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -602,6 +621,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> IniciarAsync(
             CertificacionesV1IniciarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -633,6 +653,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ReiniciarAsync(
             CertificacionesV1ReiniciarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -666,6 +687,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Estadisticas> StatsAsync(
             CertificacionesV1StatsParametros? parametros = null,
             OpcionesLlamada? opciones = null,
@@ -695,6 +717,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ActualizarAsync(
             CertificacionesV2ActualizarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -726,6 +749,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Certificacion> CrearAsync(
             CertificacionesV2CrearParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -752,6 +776,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> IniciarAsync(
             CertificacionesV2IniciarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -794,6 +819,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> DescargarECertAsync(
             CertificadosDescargarECertParametros? parametros = null,
             OpcionesLlamada? opciones = null,
@@ -818,6 +844,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> SolicitarAsync(
             CertificadosSolicitarParametros? parametros = null,
             OpcionesLlamada? opciones = null,
@@ -841,6 +868,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ValidarAsync(
             CertificadosValidarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -878,6 +906,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<EmpresaInfo> DatosAsync(
             EmpresasDatosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -903,6 +932,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> PermisosAsync(
             EmpresasPermisosParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -940,6 +970,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<SesionDePortabilidad> SesionesAsync(
             PortabilidadSesionesParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -978,6 +1009,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Respaldo> ConsultarAsync(
             RespaldosConsultarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -1000,6 +1032,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<DescargaDeRespaldo> DescargarAsync(
             RespaldosDescargarParametros parametros,
             OpcionesLlamada? opciones = null,
@@ -1022,6 +1055,7 @@ namespace Enrolamiento
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
+        /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ListaDeRespaldos> ListarAsync(
             RespaldosListarParametros? parametros = null,
             OpcionesLlamada? opciones = null,

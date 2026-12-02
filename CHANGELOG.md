@@ -26,6 +26,8 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
   `ErrorDeFirma`. Un 2xx que no es el JSON de la operación es `ErrorDeApi`, nunca una `JsonException`.
 - Reintentos según el contrato: solo lo que cada operación declara reintentable, con espera exponencial y
   `Retry-After`; `Caf.DescargarAsync` no se repite tras quedarse sin respuesta.
+- Documentación XML para IntelliSense en el paquete (`Enrolamiento.xml` en `net8.0` y `netstandard2.0`), con el
+  texto del contrato en cada método, parámetro, modelo, propiedad y enum.
 - `Webhooks.Verificar` (con una función que lee cabeceras, o con pares nombre-valor) y `Webhooks.Firmar`, con el
   secreto de `ENROLAMIENTO_WEBHOOK_SECRETO` u `OpcionesVerificar.Secreto`.
 - `ClienteEnrolamiento.VERSION`, la versión del paquete; `ClienteEnrolamiento.VERSION_DEL_CONTRATO`, la del contrato

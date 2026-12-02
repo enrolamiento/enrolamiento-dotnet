@@ -9,6 +9,15 @@
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../Enrolamiento.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
+  <!--
+    Enrolamiento.xml junto a cada Enrolamiento.dll, también en el paquete (lib/<destino>/): es lo que muestra
+    IntelliSense. Con TreatWarningsAsErrors (Directory.Build.props), un miembro público sin comentario (CS1591) no
+    compila; no se silencia con NoWarn. Lo generado toma su texto del contrato (tools/Generator).
+  -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
   <!-- Lo que muestra nuget.org. tests/PackageTest lo comprueba en el .nuspec del paquete armado. -->
   <PropertyGroup>
     <Authors>Enrolamiento</Authors>

@@ -27,4 +27,22 @@ namespace Enrolamiento.Generator
                 "(200, con vence), que es lo que el SDK devuelve."),
         };
     }
+
+    /// <summary>
+    /// El texto del SDK para las propiedades que el contrato no describe, ni por sí mismas ni por el esquema al que
+    /// apuntan con <c>$ref</c>; por <c>Esquema.Propiedad</c>. Es Markdown, como el del contrato. El generador falla si
+    /// una entrada nombra una propiedad que no existe o que ya tiene descripción: entonces manda la del contrato.
+    /// </summary>
+    internal static class DescripcionesDelSdk
+    {
+        /// <summary>Lo que significan los campos de <c>HttpError</c> de ASP.NET Web API, que es lo que llega como <c>ErrorFramework</c>.</summary>
+        internal static readonly IReadOnlyDictionary<string, string> PorPropiedad = new Dictionary<string, string>
+        {
+            ["ErrorFramework.ExceptionMessage"] = "El mensaje de la excepción no controlada, si la API incluye el detalle del error.",
+            ["ErrorFramework.ExceptionType"] = "El tipo .NET de esa excepción, si la API incluye el detalle del error.",
+            ["ErrorFramework.Message"] = "El mensaje del error. Viene siempre.",
+            ["ErrorFramework.MessageDetail"] = "Más detalle del error, cuando el framework lo agrega.",
+            ["ErrorFramework.StackTrace"] = "La pila de esa excepción, si la API incluye el detalle del error.",
+        };
+    }
 }
