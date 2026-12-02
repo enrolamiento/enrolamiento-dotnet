@@ -177,7 +177,7 @@ La decisión es por operación: cada una declara en el contrato si es idempotent
   Un código que la operación no lista se reintenta solo si `X-Reintentable` es `si` y la operación es idempotente.
 - **El límite de pedidos** (HTTP 409 sin código): no se reintenta por omisión. La API pide esperar 60 segundos y
   el SDK le suma hasta 10 al azar; eso supera `EsperaMaximaMs`. Con `EsperaMaximaMs = 70000` sí se reintenta.
-- **Lo que cancela su `CancellationToken`** no se reintenta nunca.
+- **Lo que cancela su `CancellationToken`** no se reintenta nunca, y con el token ya cancelado el pedido no se envía.
 
 `Caf.DescargarAsync` timbra folios en el SII: tras una falla de red, un `TimeoutMs` vencido o un 504 sin código no
 se repite, porque el primer intento pudo timbrar un CAF. Recupérelo con `Caf.ReobtenerAsync` antes de volver a

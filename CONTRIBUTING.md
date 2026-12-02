@@ -230,7 +230,9 @@ Enrolamiento. Dónde se cumple cada una:
    en orden, los límites, la espera `500 · 2^(intento − 1)` ms con tope de 8000 y factor 0,75-1,25, y
    `Retry-After` en segundos enteros) y `src/Enrolamiento/ClienteEnrolamiento.cs` (`EnviarAsync`: el ciclo de
    intentos, el tiempo de espera por intento enlazado al `CancellationToken` de quien llama, y lo cancelado, que no
-   se repite nunca). Las pruebas sustituyen `Esperar` y `Azar` del cliente para no esperar de verdad. Pruebas en
+   se repite nunca; `IntentarAsync` no envía nada si ese token ya está cancelado, porque `HttpClient` no lo garantiza:
+   el de .NET 8 envía y lanza después, y el de .NET Framework devuelve la respuesta si el handler no mira el token).
+   Las pruebas sustituyen `Esperar` y `Azar` del cliente para no esperar de verdad. Pruebas en
    `tests/Enrolamiento.Tests/ReintentosTests.cs` y vectores en
    `tests/Enrolamiento.Tests/Conformance/ReintentosVectorTests.cs`.
 5. **Errores**: `src/Enrolamiento/Errors.cs` (la jerarquía) y `src/Enrolamiento/ClasificadorDeErrores.cs` (la

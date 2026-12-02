@@ -225,6 +225,13 @@ namespace Enrolamiento
         /// <summary>Un intento: envía el pedido y lee la respuesta. El tiempo de espera cubre también la lectura del cuerpo.</summary>
         private async Task<RespuestaCruda> IntentarAsync(Operacion op, PedidoArmado pedido, CancellationToken ct)
         {
+            // Con el token de quien llama ya cancelado no se envía nada. HttpClient no lo garantiza: el de .NET 8 envía y
+            // lanza recién al leer la respuesta (la operación pudo ejecutarse), y el de .NET Framework devuelve la
+            // respuesta si el handler no mira el token.
+            if (ct.IsCancellationRequested)
+            {
+                throw new ErrorDeConexion(op.Id, MotivoDeConexion.Cancelado, new OperationCanceledException(ct));
+            }
             using var mensaje = pedido.CrearMensaje();
             // El tiempo de espera de este intento, enlazado al token de quien llama.
             using var tiempo = CancellationTokenSource.CreateLinkedTokenSource(ct);

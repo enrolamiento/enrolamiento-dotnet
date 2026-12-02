@@ -120,17 +120,22 @@ namespace Enrolamiento.Tests
         }
 
         [Fact]
-        public async Task UnTokenYaCanceladoNoSeRepite()
+        public async Task UnTokenYaCanceladoNoEnviaNada()
         {
-            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Colgar(), TransporteFalso.Respuesta.Colgar());
+            // El transporte respondería al instante y sin mirar el token: el HttpClient de .NET Framework devuelve esa
+            // respuesta aunque el token esté cancelado, y el de .NET 8 lanza recién después de enviar. El SDK no envía.
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, "{}"));
             using var http = new HttpClient(transporte);
             using var cliente = Cliente(http);
             using var cancelar = new CancellationTokenSource();
             cancelar.Cancel();
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(
-                () => Enviar(cliente, "certificaciones_v1_consultar", Consultar, ct: cancelar.Token));
+                () => Enviar(cliente, "caf_v1_descargar", Descargar(), ct: cancelar.Token));
             Assert.False(error.TiempoAgotado);
-            Assert.True(transporte.Pedidos.Count <= 1);
+            Assert.Equal(MotivoDeConexion.Cancelado, error.Motivo);
+            Assert.Contains("se canceló", error.Message);
+            Assert.IsAssignableFrom<OperationCanceledException>(error.InnerException);
+            Assert.Empty(transporte.Pedidos);
         }
 
         [Fact]
