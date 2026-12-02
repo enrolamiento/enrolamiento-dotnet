@@ -6,6 +6,8 @@ updates:
       interval: weekly
       day: monday
     ignore:
+      # El paquete de este repositorio: tests/PackageTest lo instala desde artifacts/, nunca de nuget.org.
+      - dependency-name: Enrolamiento
       # System.Text.Json se queda en la 8 (el piso de .NET Framework 4.6.2 y la versión de las pruebas de
       # netstandard2.0 la fija SystemTextJsonVersion en Directory.Build.props); subir de mayor es una decisión.
       - dependency-name: System.Text.Json

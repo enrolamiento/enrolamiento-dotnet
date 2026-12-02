@@ -57,9 +57,23 @@ namespace Enrolamiento.Tests
         [Fact]
         public async Task TimeoutDelHttpClientInyectadoEsTiempoAgotadoYNoSeRepiteEnCafDescargar()
         {
-            // El Timeout del HttpClient y CancelPendingRequests cancelan el mismo token (el que el HttpClient le pasa a
-            // su handler, enlazado al del SDK), en .NET 8 y en .NET Framework: el transporte lo cancela al recibir el
-            // pedido, sin esperar un temporizador.
+            // El Timeout real del HttpClient (en .NET 8, TaskCanceledException con una TimeoutException adentro; en
+            // .NET Framework, su CancelAfter). El transporte no responde nunca: solo el Timeout termina el intento, así
+            // que no hay carrera con una respuesta.
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Colgar(), TransporteFalso.Respuesta.Colgar());
+            using var http = new HttpClient(transporte) { Timeout = TimeSpan.FromMilliseconds(50) };
+            using var cliente = Cliente(http);
+            var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(cliente, "caf_v1_descargar", Descargar()));
+            Assert.True(error.TiempoAgotado);
+            Assert.Equal("caf_v1_descargar", error.Operacion);
+            Assert.Single(transporte.Pedidos);
+        }
+
+        [Fact]
+        public async Task CancelPendingRequestsDelHttpClientInyectadoEsTiempoAgotadoYNoSeRepiteEnCafDescargar()
+        {
+            // CancelPendingRequests cancela el token que el HttpClient le pasa a su handler, enlazado al del SDK, sin que
+            // quien llama haya cancelado: el transporte lo llama al recibir el pedido, sin temporizadores.
             HttpClient? http = null;
             var transporte = new TransporteFalso(
                 TransporteFalso.Respuesta.Colgar(() => http!.CancelPendingRequests()),

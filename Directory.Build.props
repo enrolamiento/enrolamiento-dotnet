@@ -7,6 +7,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <!-- Versión de System.Text.Json del destino netstandard2.0; las pruebas contra ese destino usan la misma. -->
     <SystemTextJsonVersion>8.0.6</SystemTextJsonVersion>
+    <!--
+      Versión del paquete Enrolamiento: la usan src/Enrolamiento (Version) y tests/PackageTest, que instala exactamente
+      esta versión desde artifacts/ (nuget.config) y comprueba que ClienteEnrolamiento.VERSION es la misma.
+    -->
+    <VersionDelPaquete>0.1.0</VersionDelPaquete>
   </PropertyGroup>
 
   <!--

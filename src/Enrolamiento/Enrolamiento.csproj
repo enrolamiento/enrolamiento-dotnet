@@ -4,7 +4,7 @@
     <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
     <RootNamespace>Enrolamiento</RootNamespace>
     <PackageId>Enrolamiento</PackageId>
-    <Version>0.1.0</Version>
+    <Version>$(VersionDelPaquete)</Version>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../Enrolamiento.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>

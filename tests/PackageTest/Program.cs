@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -28,7 +29,12 @@ namespace PackageTest
             Console.WriteLine("Enrolamiento " + ClienteEnrolamiento.VERSION + " (" +
                 ensamblado.GetCustomAttribute<TargetFrameworkAttribute>()!.FrameworkName + ") desde " + ensamblado.Location);
             Console.WriteLine("Contrato " + ClienteEnrolamiento.VERSION_DEL_CONTRATO);
-            if (ClienteEnrolamiento.VERSION != "0.1.0") throw new InvalidOperationException("Se esperaba el paquete 0.1.0.");
+            var esperada = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Single(a => a.Key == "VersionDelPaquete").Value;
+            if (ClienteEnrolamiento.VERSION != esperada)
+            {
+                throw new InvalidOperationException("Se esperaba el paquete " + esperada + " y se cargó " + ClienteEnrolamiento.VERSION + ".");
+            }
 
             var transporte = new TransporteFalso();
             using (var http = new HttpClient(transporte))

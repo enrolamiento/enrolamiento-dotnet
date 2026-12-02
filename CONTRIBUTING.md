@@ -22,9 +22,10 @@ pruebas no pueden usar API que no existan en .NET Framework 4.8 (`Convert.ToHexS
 `ReadAsByteArrayAsync(CancellationToken)`…): compilar con `-p:ConNet48=true` lo detecta.
 
 Las pruebas de tiempos de espera y de cancelación no dependen de la velocidad de la máquina: el transporte falso
-(`TransporteFalso.Respuesta.Colgar`) no responde nunca y, al recibir el pedido, cancela lo que la prueba indique
-(`CancelPendingRequests` del `HttpClient`, que cancela el mismo token que su `Timeout`, o el `CancellationToken` de
-quien llama). Solo el tiempo por intento del SDK (`TimeoutMs`) es un temporizador de verdad, y nada compite con él.
+(`TransporteFalso.Respuesta.Colgar`) no responde nunca y, al recibir el pedido, puede cancelar lo que la prueba
+indique (`CancelPendingRequests` del `HttpClient` o el `CancellationToken` de quien llama). Los temporizadores que
+quedan son los que se prueban, el `Timeout` del `HttpClient` inyectado y el `TimeoutMs` del SDK, y nada compite con
+ellos: solo ellos pueden terminar el intento.
 
 ## El humo
 
@@ -49,10 +50,15 @@ transporte falso, en `net8.0` y en `net48`:
 
 ```sh
 dotnet pack src/Enrolamiento -c Release -o artifacts
-rm -rf tests/PackageTest/obj/packages                 # su caché propia: sin esto, restaura el paquete anterior
+rm -rf tests/PackageTest/obj/packages                 # su caché propia: sin esto, reusa el último armado de esa versión
 dotnet run --project tests/PackageTest -f net8.0
 dotnet run --project tests/PackageTest -f net48       # solo en Windows
 ```
+
+Instala exactamente `VersionDelPaquete` (`Directory.Build.props`, la misma que usa `src/Enrolamiento`) y falla si
+`ClienteEnrolamiento.VERSION` no es esa: al subir de versión, cambie las dos. El `nuget.config` de la raíz trae
+`Enrolamiento` solo de `artifacts/` (`packageSourceMapping`) y todo lo demás solo de nuget.org, así que nunca prueba
+una versión publicada ni un paquete ajeno con ese nombre. Dependabot ignora `Enrolamiento`.
 
 En `net48` es una app clásica: `AutoGenerateBindingRedirects=false` y un `app.config` escrito a mano con los
 *binding redirects* que documenta el README. Si cambia `SystemTextJsonVersion`, cambian las versiones de ese
