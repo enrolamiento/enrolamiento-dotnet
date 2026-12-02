@@ -35,3 +35,18 @@ Enrolamiento.ErrorDeTiempoAgotado
 Enrolamiento.ErrorDeTiempoAgotado.ErrorDeTiempoAgotado(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
 const Enrolamiento.ClienteEnrolamiento.URL_DEL_SANDBOX = "https://sandbox.enrolamiento.cl" -> string!
 const Enrolamiento.ClienteEnrolamiento.VERSION = "0.1.0" -> string!
+Enrolamiento.EventoWebhook
+Enrolamiento.EventoWebhook.Cuerpo.get -> System.Text.Json.JsonElement
+Enrolamiento.EventoWebhook.Evento.get -> string!
+Enrolamiento.OpcionesVerificar
+Enrolamiento.OpcionesVerificar.AhoraMs.get -> long?
+Enrolamiento.OpcionesVerificar.AhoraMs.set -> void
+Enrolamiento.OpcionesVerificar.OpcionesVerificar() -> void
+Enrolamiento.OpcionesVerificar.Secreto.get -> string?
+Enrolamiento.OpcionesVerificar.Secreto.set -> void
+Enrolamiento.OpcionesVerificar.ToleranciaMs.get -> int
+Enrolamiento.OpcionesVerificar.ToleranciaMs.set -> void
+Enrolamiento.Webhooks
+static Enrolamiento.Webhooks.Firmar(byte[]! cuerpo, string! secreto, string? fecha = null) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static Enrolamiento.Webhooks.Verificar(byte[]! cuerpoCrudo, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! cabeceras, Enrolamiento.OpcionesVerificar? opciones = null) -> Enrolamiento.EventoWebhook!
+static Enrolamiento.Webhooks.Verificar(byte[]! cuerpoCrudo, System.Func<string!, string?>! leerCabecera, Enrolamiento.OpcionesVerificar? opciones = null) -> Enrolamiento.EventoWebhook!

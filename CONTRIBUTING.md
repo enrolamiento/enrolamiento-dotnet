@@ -14,9 +14,22 @@ Las dos corridas de `dotnet test` tienen que pasar: `ProbarContra` elige contra 
 
 ## Los vectores de conformidad
 
-Pendiente (Task 3). Las pruebas de conformidad leen los vectores de
-[enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la ruta de la variable
-`ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v1`.
+Las pruebas de conformidad (`tests/Enrolamiento.Tests/Conformance/`) leen los vectores de
+[enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la carpeta `vectors` que
+indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v1`.
+
+```sh
+git clone https://github.com/enrolamiento/sdk-conformance ../sdk-conformance
+git -C ../sdk-conformance checkout vectors-v1
+ENROLAMIENTO_VECTORES=$PWD/../sdk-conformance/vectors dotnet test
+```
+
+Sin la variable, las pruebas de conformidad fallan con un mensaje que dice cómo definirla: no se saltan.
+`Vectores.Cargar("<archivo>")` devuelve la raíz de un archivo y cada caso de `casos[]` es un caso de un `[Theory]`,
+con el `nombre` del vector como nombre visible.
+
+Las pruebas que cambian variables de entorno del proceso van en la colección `EnvironmentCollection`, que corre sin
+paralelismo.
 
 ## El código generado
 
@@ -55,7 +68,9 @@ Enrolamiento. Dónde se cumple cada una:
 5. **Errores**: `src/Enrolamiento/Errors.cs` (la jerarquía) y `src/Enrolamiento/ClasificadorDeErrores.cs` (la
    clasificación de una respuesta, en el orden de la guía); pruebas en `tests/Enrolamiento.Tests/ErrorsTests.cs`.
 6. **Mensajes**: `src/Enrolamiento/Errors.cs` (los mensajes de los errores). Los de la validación: pendiente (Task 4).
-7. **Webhooks**: pendiente (Task 3).
+7. **Webhooks**: `src/Enrolamiento/Webhooks.cs` (`Webhooks.Verificar`, `Webhooks.Firmar`); pruebas en
+   `tests/Enrolamiento.Tests/WebhooksTests.cs` y vectores en
+   `tests/Enrolamiento.Tests/Conformance/WebhooksVectorTests.cs`.
 8. **Credenciales del entorno**: pendiente (Task 4).
 9. **Sandbox**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`URL_DEL_SANDBOX`). La validación de `UrlBase`:
    pendiente (Task 4).
@@ -63,4 +78,6 @@ Enrolamiento. Dónde se cumple cada una:
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`). `VERSION_DEL_CONTRATO`, el
     `User-Agent` y `generate --check`: pendiente (Task 4); la integración continua que falla con diff: pendiente
     (Task 7).
-12. **Conformidad**: pendiente (Task 3, Task 4 y Task 5 para los vectores; Task 7 para la integración continua).
+12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
+    `webhooks.json` en `WebhooksVectorTests.cs`. Pendiente: `ambiente.json`, `parametros.json` (Task 4),
+    `errores.json`, `reintentos.json` (Task 5) y la integración continua (Task 7).
