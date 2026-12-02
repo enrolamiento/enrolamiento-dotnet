@@ -11,6 +11,8 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
 - En GitHub, el environment `release` con el usuario como **revisor obligatorio** (sin «Prevent self-review» si es
   el único revisor), solo para etiquetas `v*` («Deployment branches and tags»), y la variable de environment
   `NUGET_USER` con el nombre de perfil de nuget.org de la cuenta que creó la política (`enrolabot`), no su correo.
+  Desmarque **«Allow administrators to bypass configured protection rules»**: marcada, un administrador del
+  repositorio puede correr `publish` sin la aprobación, y la aprobación es el único paso humano antes de nuget.org.
 
 ## Cada versión
 
@@ -31,7 +33,9 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
    mismo paquete.
 4. El job `publish` **espera la aprobación** del environment `release`: el revisor la da en la ejecución del flujo,
    en GitHub › Actions › **Review deployments**. NuGet no tiene versiones en espera, así que esta aprobación es el
-   paso humano: sin ella nada llega a nuget.org, y rechazarla no publica nada. Aprobado, el job cambia su token de
+   paso humano: sin ella nada llega a nuget.org, y rechazarla no publica nada (abajo, qué hacer después). Apruebe
+   dentro de los **7 días** que dura el artifact `paquete` de la ejecución: pasado ese plazo `publish` no tiene qué
+   subir, y hay que volver a etiquetar. Aprobado, el job cambia su token de
    OIDC por una API key de NuGet que dura una hora (`NuGet/login`, publicación de confianza; el repositorio no
    guarda ningún token) y sube el `.nupkg` y el `.snupkg` con `dotnet nuget push`. Una versión subida a nuget.org no
    se borra: solo se puede ocultar de la búsqueda (*unlist*).
@@ -46,6 +50,37 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
    publicada en `PackageValidationBaselineVersion`, con `EnablePackageValidation` (se activa por primera vez después
    de la 0.1.0). Lo que cambie después se anota en una sección `## Sin publicar` nueva, arriba de la publicada.
 
+## Cuando algo sale mal
+
 Si el flujo falla antes de `publish`, no se publicó nada: corrija en `main`, borre la etiqueta
 (`git push origin :refs/tags/vX.Y.Z` y `git tag -d vX.Y.Z`) y vuelva a etiquetar. Si falla en `publish` por la
 política o por `NUGET_USER`, corrija la configuración y use **Re-run failed jobs**: no hace falta otra etiqueta.
+
+**Si nadie aprobó a tiempo.** Pasados los 7 días el artifact `paquete` ya no está y `publish` no puede correr. Borre la
+etiqueta y vuelva a etiquetar el mismo commit: el flujo arma y prueba el paquete otra vez y vuelve a pedir la
+aprobación.
+
+**Si el revisor rechazó el deployment.** `publish` termina rechazado, no sube nada y `github-release` no corre. Si el
+rechazo fue porque algo está mal, corrija en `main`, borre la etiqueta y vuelva a etiquetar. Si fue un error y el
+paquete está bien, use **Re-run failed jobs** dentro de los 7 días: `publish` vuelve a esperar la aprobación, con el
+mismo paquete.
+
+**Si la versión quedó en nuget.org y el flujo no terminó.** `dotnet nuget push` va sin `--skip-duplicate` a propósito:
+si la versión ya existe, nuget.org responde 409 y el job falla. Un 409 ruidoso es mejor que dar por publicado un
+paquete que pudo salir de otra corrida. Por eso, una vez que el `.nupkg` llegó (la versión aparece en
+`https://api.nuget.org/v3-flatcontainer/enrolamiento/index.json`), volver a correr `publish` falla siempre. Una versión
+publicada no se reemplaza: termine a mano lo que faltó.
+
+- Si `publish` terminó bien y falló `github-release`: **Re-run failed jobs**, que corre solo `github-release`.
+- Si `publish` falló después de subir el `.nupkg` (por ejemplo, al subir el `.snupkg`, o porque se cortó la conexión
+  aunque nuget.org lo aceptó): no lo vuelva a correr. Baje el artifact `paquete` de la ejecución (dentro de los 7 días)
+  y suba su `.snupkg` en nuget.org › **Upload**, con la cuenta dueña del paquete; es el mismo archivo de la corrida,
+  así que si ya estaba no cambia nada. Después cree el borrador de GitHub Release que `github-release` no llegó a
+  crear, desde el commit de la etiqueta:
+
+  ```sh
+  dotnet run --project tools/ReleaseNotes -c Release -- X.Y.Z > notas.md
+  gh release create vX.Y.Z --verify-tag --draft --title vX.Y.Z --notes-file notas.md
+  ```
+
+  y siga desde el paso 5.

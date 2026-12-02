@@ -91,6 +91,7 @@ jobs:
             artifacts/Enrolamiento.*.nupkg
             artifacts/Enrolamiento.*.snupkg
           if-no-files-found: error
+          # The approval of `publish` has to come within these 7 days; after that, re-tag (RELEASING.md).
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -170,7 +171,9 @@ jobs:
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ vars.NUGET_USER }}
-      # Pushes the .nupkg and, next to it, the .snupkg with the symbols.
+      # Pushes the .nupkg and, next to it, the .snupkg with the symbols. No --skip-duplicate, on purpose: if the
+      # version is already on nuget.org this fails with 409 instead of treating a package from another run as this
+      # one. After a partial publish, re-running this job always fails; RELEASING.md says how to finish by hand.
       - name: Push to nuget.org
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
