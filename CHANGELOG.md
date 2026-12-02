@@ -19,6 +19,9 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
   (`CafDescargarParametros`) y la respuesta tipada con los modelos y los enums del contrato. Cada método acepta
   `OpcionesLlamada` (`TimeoutMs`, `MaxReintentos`, `Cabeceras`) y un `CancellationToken`. Todo `await` usa
   `ConfigureAwait(false)`: `.GetAwaiter().GetResult()` no se cuelga en ASP.NET clásico.
+- Los parámetros requeridos se exigen todos, también los de query, cabecera y cuerpo (por ejemplo,
+  `correoContactoEmpresa` y `correoContactoSii` de `Certificaciones.V1.ActualizarCasillasIntercambioAsync`, o `rut`
+  de `Portabilidad.SesionesAsync`): si falta uno, lanza `ErrorDeConfiguracion` sin enviar el pedido.
 - `Ambiente` obligatorio en las 15 operaciones que lo reciben: sin él, o con un valor que no sea
   `Ambiente.Homologacion` (0) ni `Ambiente.Produccion` (1), lanza `ErrorDeConfiguracion` sin enviar el pedido.
 - Errores tipados: `EnrolamientoError` y sus familias `ErrorDeApi` (`ErrorDeNegocio`, `ErrorDeAutenticacion`,

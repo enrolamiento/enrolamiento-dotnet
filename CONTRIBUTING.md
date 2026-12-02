@@ -199,7 +199,10 @@ La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
   `IReadOnlyList<T>`). El método copia a un diccionario solo las propiedades con valor, con la clave del contrato, y
   llama `ClienteEnrolamiento.EnviarTipadoAsync<T>`, que pasa por `EnviarAsync`: la misma validación, los mismos
   errores y los mismos reintentos que la entrada por diccionario de los vectores. Un `parametros` en `null` cuenta
-  como vacío: falta el requerido, con el mismo mensaje.
+  como vacío: falta el requerido, con el mismo mensaje. Todo requerido del catálogo (`Operacion.Requeridos`: los de
+  ruta, query, cabecera y cuerpo) se exige antes de enviar: los de ruta en `Pedido.ArmarRuta`, los demás en
+  `Pedido.ExigirRequeridos`, con el mismo mensaje que la ruta («falta el parámetro de query …»). Node solo exige
+  los de ruta; aquí lo promete el comentario de cada clase `…Parametros`, y ningún vector envía sin un requerido.
 - La respuesta se lee con `Json.Opciones`. Un 2xx con cuerpo vacío, con `null` o con un JSON que no tiene la forma
   de `T` lanza `ErrorDeApi` con el status y el mensaje fijo de `Pedido.ErrorDeCuerpoIlegible` (el cuerpo queda en
   `Cuerpo`): el método promete un valor, así que no devuelve `null` ni `default` (Node devolvería `undefined` con un

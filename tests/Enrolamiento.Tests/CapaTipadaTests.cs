@@ -266,6 +266,74 @@ namespace Enrolamiento.Tests
             Assert.Empty(transporte.Pedidos);
         }
 
+        // --- Los requeridos fuera de la ruta: query, cabecera y cuerpo ---
+
+        [Fact]
+        public async Task UnRequeridoDeQueryQueFaltaNoEnviaNada()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
+
+            var tipado = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() =>
+                cliente.Certificaciones.V1.ActualizarCasillasIntercambioAsync(new CertificacionesV1ActualizarCasillasIntercambioParametros
+                {
+                    rut = "11111111-1",
+                    correoContactoSii = "sii@ejemplo.cl",
+                }));
+            var diccionario = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => cliente.EnviarAsync(
+                "certificaciones_v1_actualizar_casillas_intercambio",
+                new Dictionary<string, object?> { ["rut"] = "11111111-1", ["correoContactoSii"] = "sii@ejemplo.cl" },
+                null,
+                CancellationToken.None));
+
+            Assert.Equal(
+                "certificaciones_v1_actualizar_casillas_intercambio: falta el parámetro de query `correoContactoEmpresa`.",
+                tipado.Message);
+            Assert.Equal(tipado.Message, diccionario.Message);
+            Assert.Empty(transporte.Pedidos);
+        }
+
+        [Fact]
+        public async Task UnRequeridoDelCuerpoQueFaltaNoEnviaNada()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            var tipado = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() =>
+                cliente.Portabilidad.SesionesAsync(new PortabilidadSesionesParametros { email = "persona@ejemplo.cl" }));
+            var nulo = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => cliente.EnviarAsync(
+                "portabilidad_v1_sesiones",
+                new Dictionary<string, object?> { ["rut"] = JsonDocument.Parse("null").RootElement },
+                null,
+                CancellationToken.None));
+
+            Assert.Equal("portabilidad_v1_sesiones: falta el parámetro de cuerpo `rut`.", tipado.Message);
+            Assert.Equal(tipado.Message, nulo.Message);
+            Assert.Empty(transporte.Pedidos);
+        }
+
+        /// <summary>
+        /// El contrato 1.19.0 no tiene cabeceras requeridas: la operación es <c>caf_v1_descargar</c> con
+        /// <c>consultarSii</c> marcado como requerido. <see cref="Pedido.Armar"/> es lo que corre antes de cualquier envío.
+        /// </summary>
+        [Fact]
+        public void UnRequeridoDeCabeceraQueFaltaNoArmaElPedido()
+        {
+            var op = Catalogo.Operaciones["caf_v1_descargar"];
+            Assert.Contains("consultarSii", op.Cabeceras.Keys);
+            var conCabeceraRequerida = op with { Requeridos = op.Requeridos.Concat(new[] { "consultarSii" }).ToList() };
+            var parametros = new Dictionary<string, object?> { ["rut"] = "11111111-1", ["tipoDocumento"] = 33, ["cantidad"] = 10 };
+            var cliente = new OpcionesCliente { Ambiente = Ambiente.Homologacion };
+
+            var error = Assert.Throws<ErrorDeConfiguracion>(() => Pedido.Armar(conCabeceraRequerida, parametros, cliente, null, () => "Basic eDp5"));
+            parametros["consultarSii"] = "true";
+            Pedido.Armar(conCabeceraRequerida, parametros, cliente, null, () => "Basic eDp5");
+
+            Assert.Equal("caf_v1_descargar: falta el parámetro de cabecera `consultarSii`.", error.Message);
+        }
+
         [Fact]
         public async Task LasOpcionesDeLaLlamadaYElTokenLleganAlNucleo()
         {

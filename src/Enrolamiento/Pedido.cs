@@ -86,7 +86,8 @@ namespace Enrolamiento
 
         /// <summary>
         /// Valida <paramref name="parametros"/> y las opciones y arma URL, cabeceras y cuerpo, en el orden de Node:
-        /// claves desconocidas, credenciales, ambiente, ruta, query, cuerpo, cabeceras, URL base y tiempos. Lanza
+        /// claves desconocidas, credenciales, ambiente, ruta, los demás requeridos, query, cuerpo, cabeceras, URL base y
+        /// tiempos. Lanza
         /// <see cref="ErrorDeConfiguracion"/>; lo que falla sin ser del SDK sale con un mensaje fijo (decisión 6).
         /// </summary>
         internal static PedidoArmado Armar(
@@ -122,6 +123,7 @@ namespace Enrolamiento
                 : Validacion.ResolverAmbiente(op, parametros, delCliente.Ambiente);
 
             var ruta = ArmarRuta(op, parametros, ambiente);
+            ExigirRequeridos(op, parametros);
             var query = ArmarQuery(op, parametros, ambiente);
             var cuerpo = op.CamposCuerpo.Count > 0 ? ArmarCuerpo(op, parametros) : null;
             var cabeceras = ArmarCabeceras(op, parametros, delCliente, deLaLlamada, cuerpo != null, autorizacion);
@@ -157,6 +159,25 @@ namespace Enrolamiento
                 ruta = ruta.Replace("{" + nombre + "}", Validacion.CodificarSegmento(op, nombre, texto));
             }
             return ruta;
+        }
+
+        /// <summary>
+        /// Los requeridos de query, de cabecera y del cuerpo (<see cref="Operacion.Requeridos"/>; los de ruta los exige
+        /// <see cref="ArmarRuta"/>): uno ausente o <c>null</c> lanza <see cref="ErrorDeConfiguracion"/>, con el mismo
+        /// mensaje que la ruta, antes de enviar nada. Lo usan por igual el diccionario y la capa tipada.
+        /// </summary>
+        private static void ExigirRequeridos(Operacion op, IReadOnlyDictionary<string, object?> parametros)
+        {
+            foreach (var nombre in op.Requeridos)
+            {
+                if (op.ParametrosRuta.Contains(nombre)) continue;
+                if (parametros.TryGetValue(nombre, out var valor) && !Validacion.EsAusente(valor) && !Validacion.EsNullDeJson(valor)) continue;
+                var lugar = op.ParametrosQuery.Contains(nombre) ? "de query "
+                    : op.Cabeceras.ContainsKey(nombre) ? "de cabecera "
+                    : op.CamposCuerpo.Contains(nombre) ? "de cuerpo "
+                    : "";
+                throw new ErrorDeConfiguracion(op.Id + ": falta el parámetro " + lugar + "`" + nombre + "`.");
+            }
         }
 
         private static string ArmarQuery(Operacion op, IReadOnlyDictionary<string, object?> parametros, int? ambiente)
