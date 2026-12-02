@@ -115,8 +115,11 @@ namespace Enrolamiento.Tests
             Assert.False(error.TiempoAgotado);
             Assert.Single(transporte.Pedidos);
             Assert.IsAssignableFrom<OperationCanceledException>(error.InnerException);
-            Assert.Contains("se canceló", error.Message);
-            Assert.DoesNotContain("falló la conexión", error.Message);
+            // El pedido ya salió: la API pudo recibirlo.
+            Assert.Equal(
+                "certificaciones_v1_consultar: se canceló el pedido con el CancellationToken de la llamada y no se " +
+                "reintentó. La API pudo recibirlo: consulte su estado antes de repetirlo.",
+                error.Message);
         }
 
         [Fact]
@@ -133,7 +136,10 @@ namespace Enrolamiento.Tests
                 () => Enviar(cliente, "caf_v1_descargar", Descargar(), ct: cancelar.Token));
             Assert.False(error.TiempoAgotado);
             Assert.Equal(MotivoDeConexion.Cancelado, error.Motivo);
-            Assert.Contains("se canceló", error.Message);
+            // Nada salió: el mensaje no dice que la API pudo recibirlo (como ClienteYaLiberado).
+            Assert.Equal(
+                "caf_v1_descargar: se canceló la llamada con el CancellationToken antes de enviar el pedido: no se envió nada.",
+                error.Message);
             Assert.IsAssignableFrom<OperationCanceledException>(error.InnerException);
             Assert.Empty(transporte.Pedidos);
         }
@@ -153,7 +159,9 @@ namespace Enrolamiento.Tests
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(
                 () => Enviar(cliente, "certificaciones_v1_consultar", Consultar, ct: cancelar.Token));
             Assert.False(error.TiempoAgotado);
-            Assert.Contains("se canceló", error.Message);
+            // Un intento anterior ya salió: conserva el aviso de que la API pudo recibirlo.
+            Assert.Contains("se canceló el pedido", error.Message);
+            Assert.Contains("La API pudo recibirlo", error.Message);
             Assert.Single(transporte.Pedidos);
         }
 

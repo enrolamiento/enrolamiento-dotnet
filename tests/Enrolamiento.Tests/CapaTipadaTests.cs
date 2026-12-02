@@ -315,6 +315,85 @@ namespace Enrolamiento.Tests
         }
 
         /// <summary>
+        /// Un requerido de texto vacío falta, como en la ruta (sin recortar espacios): no sale
+        /// <c>?correoContactoEmpresa=</c>. Igual por la capa tipada, por el diccionario con un <c>string</c> y con un
+        /// <see cref="JsonElement"/> de texto (la entrada de los vectores).
+        /// </summary>
+        [Fact]
+        public async Task UnRequeridoDeQueryVacioNoEnviaNada()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
+
+            var tipado = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() =>
+                cliente.Certificaciones.V1.ActualizarCasillasIntercambioAsync(new CertificacionesV1ActualizarCasillasIntercambioParametros
+                {
+                    rut = "11111111-1",
+                    correoContactoEmpresa = "",
+                    correoContactoSii = "sii@ejemplo.cl",
+                }));
+            var diccionario = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => cliente.EnviarAsync(
+                "certificaciones_v1_actualizar_casillas_intercambio",
+                new Dictionary<string, object?> { ["rut"] = "11111111-1", ["correoContactoEmpresa"] = "", ["correoContactoSii"] = "sii@ejemplo.cl" },
+                null,
+                CancellationToken.None));
+            var json = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => cliente.EnviarAsync(
+                "certificaciones_v1_actualizar_casillas_intercambio",
+                new Dictionary<string, object?>
+                {
+                    ["rut"] = "11111111-1",
+                    ["correoContactoEmpresa"] = JsonDocument.Parse("\"\"").RootElement,
+                    ["correoContactoSii"] = "sii@ejemplo.cl",
+                },
+                null,
+                CancellationToken.None));
+
+            Assert.Equal(
+                "certificaciones_v1_actualizar_casillas_intercambio: falta el parámetro de query `correoContactoEmpresa`.",
+                tipado.Message);
+            Assert.Equal(tipado.Message, diccionario.Message);
+            Assert.Equal(tipado.Message, json.Message);
+            Assert.Empty(transporte.Pedidos);
+        }
+
+        [Fact]
+        public async Task UnRequeridoDelCuerpoVacioNoEnviaNada()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            var tipado = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() =>
+                cliente.Portabilidad.SesionesAsync(new PortabilidadSesionesParametros { rut = "", email = "persona@ejemplo.cl" }));
+            var diccionario = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => cliente.EnviarAsync(
+                "portabilidad_v1_sesiones", new Dictionary<string, object?> { ["rut"] = "" }, null, CancellationToken.None));
+            var json = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => cliente.EnviarAsync(
+                "portabilidad_v1_sesiones",
+                new Dictionary<string, object?> { ["rut"] = JsonDocument.Parse("\"\"").RootElement },
+                null,
+                CancellationToken.None));
+
+            Assert.Equal("portabilidad_v1_sesiones: falta el parámetro de cuerpo `rut`.", tipado.Message);
+            Assert.Equal(tipado.Message, diccionario.Message);
+            Assert.Equal(tipado.Message, json.Message);
+            Assert.Empty(transporte.Pedidos);
+        }
+
+        /// <summary>Solo el texto vacío falta: uno con espacios se envía tal cual, como en la ruta.</summary>
+        [Fact]
+        public async Task UnRequeridoConEspaciosSeEnvia()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            await cliente.EnviarAsync("portabilidad_v1_sesiones", new Dictionary<string, object?> { ["rut"] = " " }, null, CancellationToken.None);
+
+            Assert.Single(transporte.Pedidos);
+        }
+
+        /// <summary>
         /// El contrato 1.19.0 no tiene cabeceras requeridas: la operación es <c>caf_v1_descargar</c> con
         /// <c>consultarSii</c> marcado como requerido. <see cref="Pedido.Armar"/> es lo que corre antes de cualquier envío.
         /// </summary>

@@ -14,7 +14,8 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
   `MaxReintentos`, `EsperaMaximaMs`, `Cabeceras`, `HttpClient`). Sin `Usuario` ni `Apikey`, lee
   `ENROLAMIENTO_USUARIO` y `ENROLAMIENTO_APIKEY` en el primer pedido. Implementa `IDisposable`: llamar a un cliente
   ya liberado lanza `ErrorDeConexion` sin enviar nada. Acepta un `HttpClient` propio (también el de
-  `IHttpClientFactory`), que nunca libera, y sin él usa un handler compartido entre clientes.
+  `IHttpClientFactory`), que nunca libera, y sin él usa un handler compartido entre clientes. Con el
+  `CancellationToken` ya cancelado, la llamada lanza `ErrorDeConexion` sin enviar nada, y el mensaje lo dice.
 - Un método `…Async` por operación del contrato 1.19.0 (34), en grupos del cliente (`cliente.Caf.DescargarAsync`,
   `cliente.Certificaciones.V1.ConsultarAsync`), con una clase de parámetros por operación
   (`CafDescargarParametros`) y la respuesta tipada con los modelos y los enums del contrato. Cada método acepta
@@ -22,7 +23,8 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
   `ConfigureAwait(false)`: `.GetAwaiter().GetResult()` no se cuelga en ASP.NET clásico.
 - Los parámetros requeridos se exigen todos, también los de query, cabecera y cuerpo (por ejemplo,
   `correoContactoEmpresa` y `correoContactoSii` de `Certificaciones.V1.ActualizarCasillasIntercambioAsync`, o `rut`
-  de `Portabilidad.SesionesAsync`): si falta uno, lanza `ErrorDeConfiguracion` sin enviar el pedido.
+  de `Portabilidad.SesionesAsync`): si falta uno, o es un texto vacío (`""`), lanza `ErrorDeConfiguracion` sin
+  enviar el pedido.
 - `Ambiente` obligatorio en las 15 operaciones que lo reciben: sin él, o con un valor que no sea
   `Ambiente.Homologacion` (0) ni `Ambiente.Produccion` (1), lanza `ErrorDeConfiguracion` sin enviar el pedido.
 - Errores tipados: `EnrolamientoError` y sus familias `ErrorDeApi` (`ErrorDeNegocio`, `ErrorDeAutenticacion`,

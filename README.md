@@ -387,6 +387,10 @@ builder.Services.AddHttpClient("enrolamiento")
 - **.NET Framework 4.6.2 o posterior** y otros runtimes de `netstandard2.0`: usa el destino `netstandard2.0`, que
   depende de `System.Text.Json` 10 (y de lo que este arrastra: `System.Memory`, `System.Text.Encodings.Web` y
   otros).
+- **.NET 6 y .NET 7**, ya sin soporte de Microsoft, también usan el destino `netstandard2.0`, y `System.Text.Json`
+  10 avisa al compilar que «doesn't support net6.0» (o `net7.0`); con las advertencias como errores, el build falla.
+  Para compilar igual, agregue `<SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>` a su
+  proyecto; lo recomendable es pasar a .NET 8 o posterior.
 - **Binding redirects.** Un proyecto con formato SDK, o con `AutoGenerateBindingRedirects` activado, los genera solo.
   Una aplicación clásica que los mantiene a mano en `web.config` o `app.config` necesita estos, dentro de
   `<configuration>`, para la versión de `System.Text.Json` que trae el paquete (10.0.15); si instala una posterior,

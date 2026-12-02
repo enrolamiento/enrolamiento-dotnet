@@ -1,8 +1,9 @@
 # Desarrollo
 
 Cómo trabajar en este repositorio. Requiere el SDK de .NET 8 o uno posterior: `global.json` pide 8.0.100 como
-mínimo y acepta cualquier mayor (`rollForward: latestMajor`), porque .NET 8 dejó de tener soporte el 2026-11-10. Los
-destinos siguen siendo `net8.0` y `netstandard2.0`; las pruebas corren en `net8.0` y necesitan ese runtime.
+mínimo y acepta cualquier mayor estable (`rollForward: latestMajor`, `allowPrerelease: false`), porque .NET 8 dejó
+de tener soporte el 2026-11-10. Los destinos siguen siendo `net8.0` y `netstandard2.0`; las pruebas corren en
+`net8.0` y necesitan ese runtime.
 
 ```sh
 dotnet test                                    # pruebas contra el ensamblado net8.0
@@ -216,8 +217,10 @@ La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
   errores y los mismos reintentos que la entrada por diccionario de los vectores. Un `parametros` en `null` cuenta
   como vacío: falta el requerido, con el mismo mensaje. Todo requerido del catálogo (`Operacion.Requeridos`: los de
   ruta, query, cabecera y cuerpo) se exige antes de enviar: los de ruta en `Pedido.ArmarRuta`, los demás en
-  `Pedido.ExigirRequeridos`, con el mismo mensaje que la ruta («falta el parámetro de query …»). Node solo exige
-  los de ruta; aquí lo promete el comentario de cada clase `…Parametros`, y ningún vector envía sin un requerido.
+  `Pedido.ExigirRequeridos`, con el mismo mensaje que la ruta («falta el parámetro de query …»). Un texto vacío
+  (`""`, sin recortar espacios) cuenta como faltante, igual que en la ruta (`Validacion.EsTextoVacio`). Node solo
+  exige los de ruta; aquí lo promete el comentario de cada clase `…Parametros`, y ningún vector envía sin un
+  requerido.
 - La respuesta se lee con `Json.Opciones`. Un 2xx con cuerpo vacío, con `null` o con un JSON que no tiene la forma
   de `T` lanza `ErrorDeApi` con el status y el mensaje fijo de `Pedido.ErrorDeCuerpoIlegible` (el cuerpo queda en
   `Cuerpo`): el método promete un valor, así que no devuelve `null` ni `default` (Node devolvería `undefined` con un
@@ -277,8 +280,11 @@ Enrolamiento. Dónde se cumple cada una:
    en orden, los límites, la espera `500 · 2^(intento − 1)` ms con tope de 8000 y factor 0,75-1,25, y
    `Retry-After` en segundos enteros) y `src/Enrolamiento/ClienteEnrolamiento.cs` (`EnviarAsync`: el ciclo de
    intentos, el tiempo de espera por intento enlazado al `CancellationToken` de quien llama, y lo cancelado, que no
-   se repite nunca; `IntentarAsync` no envía nada si ese token ya está cancelado, porque `HttpClient` no lo garantiza:
-   el de .NET 8 envía y lanza después, y el de .NET Framework devuelve la respuesta si el handler no mira el token).
+   se repite nunca; no se envía nada si ese token ya está cancelado, porque `HttpClient` no lo garantiza: el de
+   .NET 8 envía y lanza después, y el de .NET Framework devuelve la respuesta si el handler no mira el token. Antes
+   del primer intento lo frena `EnviarAsync` con `ErrorDeConexion.CanceladoAntesDeEnviar`, cuyo mensaje dice que no
+   se envió nada; entre intentos, `IntentarAsync`, con el mensaje de lo cancelado en curso, porque un intento
+   anterior ya salió).
    Las pruebas sustituyen `Esperar` y `Azar` del cliente para no esperar de verdad. Pruebas en
    `tests/Enrolamiento.Tests/ReintentosTests.cs` y vectores en
    `tests/Enrolamiento.Tests/Conformance/ReintentosVectorTests.cs`.
@@ -295,7 +301,8 @@ Enrolamiento. Dónde se cumple cada una:
    (los de la validación: `Describir` da el largo de un texto, nunca su valor; la URL base no se copia);
    `Pedido.Armar` lanza un mensaje fijo si falla algo que no es del SDK. Los vectores lo comprueban en
    `ParametrosVectorTests.cs`. `ErrorDeConexion` distingue en el mensaje la red, el tiempo agotado, la cancelación
-   de quien llama, el cliente liberado con el pedido en curso y el cliente que ya estaba liberado (no envió nada).
+   de quien llama con el pedido en curso, el token ya cancelado antes de enviar (no envió nada), el cliente liberado
+   con el pedido en curso y el cliente que ya estaba liberado (no envió nada).
 7. **Webhooks**: `src/Enrolamiento/Webhooks.cs` (`Webhooks.Verificar`, `Webhooks.Firmar`); pruebas en
    `tests/Enrolamiento.Tests/WebhooksTests.cs` y vectores en
    `tests/Enrolamiento.Tests/Conformance/WebhooksVectorTests.cs`. Los receptores del README, compilados, en

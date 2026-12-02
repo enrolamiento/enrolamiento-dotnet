@@ -136,6 +136,9 @@ namespace Enrolamiento
                 throw new ArgumentException("No hay una operación " + operacionId + " en el catálogo.", nameof(operacionId));
             }
             var pedido = Pedido.Armar(op, parametros, _opciones, opciones, ResolverAutorizacion);
+            // Con el token ya cancelado antes del primer intento no sale nada, y el mensaje lo dice; si se cancela entre
+            // intentos, lo frena IntentarAsync con el mensaje de lo cancelado en curso (un intento anterior ya salió).
+            if (ct.IsCancellationRequested) throw ErrorDeConexion.CanceladoAntesDeEnviar(op.Id, ct);
             for (var intento = 1; ; intento++)
             {
                 EnrolamientoError error;

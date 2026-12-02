@@ -38,6 +38,14 @@ namespace Enrolamiento
             valor is JsonElement elemento && elemento.ValueKind == JsonValueKind.Null;
 
         /// <summary>
+        /// <see langword="true"/> si el valor es un texto vacío: un <c>string</c> o un <see cref="JsonElement"/> de texto
+        /// de largo 0, sin recortar espacios. En un requerido cuenta como faltante, igual que en la ruta.
+        /// </summary>
+        internal static bool EsTextoVacio(object? valor) =>
+            (valor is string texto && texto.Length == 0)
+            || (valor is JsonElement elemento && elemento.ValueKind == JsonValueKind.String && elemento.GetString()!.Length == 0);
+
+        /// <summary>
         /// Rechaza toda clave de <paramref name="parametros"/> que la operación no recibe (decisión 3): una errata
         /// (<c>Ambiente</c>, <c>ambiete</c>) no puede ir al cuerpo ni perderse. Las claves sin valor se ignoran.
         /// </summary>

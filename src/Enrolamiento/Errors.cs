@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace Enrolamiento
 {
@@ -73,12 +74,22 @@ namespace Enrolamiento
         internal static ErrorDeConexion ClienteYaLiberado(string operacion) =>
             new ErrorDeConexion(operacion, MotivoDeConexion.Liberado, null, enviado: false);
 
+        /// <summary>
+        /// El <see cref="CancellationToken"/> de la llamada ya estaba cancelado antes del primer intento: no se envió
+        /// nada. Es un <see cref="ErrorDeConexion"/> con motivo <see cref="MotivoDeConexion.Cancelado"/>, como la
+        /// cancelación en curso, pero su mensaje no dice que la API pudo recibirlo.
+        /// </summary>
+        internal static ErrorDeConexion CanceladoAntesDeEnviar(string operacion, CancellationToken ct) =>
+            new ErrorDeConexion(operacion, MotivoDeConexion.Cancelado, new OperationCanceledException(ct), enviado: false);
+
         private static string Mensaje(string? operacion, MotivoDeConexion motivo, bool enviado)
         {
             var detalle = motivo switch
             {
                 MotivoDeConexion.Liberado when !enviado =>
                     "el cliente ya estaba liberado (Dispose) y no se envió el pedido. Cree otro cliente.",
+                MotivoDeConexion.Cancelado when !enviado =>
+                    "se canceló la llamada con el CancellationToken antes de enviar el pedido: no se envió nada.",
                 MotivoDeConexion.TiempoAgotado =>
                     "se agotó el tiempo de espera sin respuesta de la API. La API pudo recibirlo: consulte su estado " +
                     "antes de repetirlo.",
