@@ -32,8 +32,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioFinal { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Es **irreversible** en los dos ambientes: con `ambiente=0` anula en el SII de certificación. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1 en las dos.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Mensaje de annulacion. (por defecto: ANTIGUOS)</summary>
@@ -69,8 +69,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1 en las dos.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -98,8 +98,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -135,8 +135,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? fin { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 tampoco da error y también corre en producción.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Opcional; se envía junto con `cafInicial`. Folio final del CAF que contiene el rango a anular: el `FolioFinal` de ese CAF en caf_v1_listar. Las mismas reglas que `cafInicial`.</summary>
@@ -172,8 +172,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Meses hacia atrás a buscar la última emisión, de 1 a 60. Sin él, la consulta mira los últimos 6 meses como siempre. Con él, y si el cliente tiene habilitada la ventana extendida, la búsqueda se ancla en los CAF autorizados y la respuesta trae los campos adicionales; si no la tiene habilitada, se ignora y la respuesta no trae `MesesVentanaEfectiva`. Un valor fuera de 1 a 60 da `PARAMETRO_FUERA_DE_RANGO`, esté o no habilitada.</summary>
@@ -209,8 +209,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? cantidad { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 tampoco da error y también corre en producción.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Si se desea descargar CAF con más de 3 meses de antigüedad. Por omisión solo se devuelven CAF recientes.</summary>
@@ -258,8 +258,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioFinal { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -287,8 +287,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -324,8 +324,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public long? folioFinal { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1 en las dos.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -353,8 +353,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1 en las dos.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -395,8 +395,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public int? tipoDocumento { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 tampoco da error y también corre en producción. En caf_v1_listar y caf_v1_estado_folios, en cambio, ese mismo número corre en homologación: use 0 o 1.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Si se desea descargar CAF con más de 3 meses de antigüedad. Por omisión solo se devuelven CAF recientes. Sin `folioInicial`, la API recorre los CAF de la primera página del listado de reobtención del SII, del más nuevo al más antiguo: si ninguno tiene menos de 3 meses (por la fecha con que el SII lo lista), la respuesta es `UNKNOWN_ERROR_CAF` con «Error desconocido descargando el CAF.»: repita con `descargarCafAntiguos=true` o pida el CAF con `folioInicial`. Con `folioInicial` este parámetro no se usa.</summary>
@@ -428,8 +428,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rut { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación. En caf_v1_reobtener, ese mismo número corre en producción: use 0 o 1.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>El valor de `Continuar` de la respuesta anterior, tal cual, para seguir la revisión donde quedó. Sin él, o vacío, la revisión empieza desde el principio. Es opaco: no lo arme ni lo modifique. Solo se valida su forma: un valor que no tiene la forma de los que devuelve la API responde `PARAMETRO_FUERA_DE_RANGO`, antes de validar el certificado; uno armado a mano, o de otro RUT o ambiente, se acepta y puede saltear parte de la revisión. Envíe exactamente el que devolvió la respuesta anterior para el mismo RUT y ambiente.</summary>
@@ -457,8 +457,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rut { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. Si se omite, opera en **producción**: páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 tampoco da error y también corre en producción.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Correo de contacto entre empresas. Obligatorio: si falta en la query string, la API responde 404 (no 400), antes de validar la credencial.</summary>
@@ -931,8 +931,8 @@ namespace Enrolamiento
         /// <remarks>Va en la query.</remarks>
         public bool? actualizar { get; set; }
 
-        /// <summary>Ambiente del SII contra el que se valida el certificado: 0 = Homologación (certificación), 1 = Producción. Si se omite, valida en **producción**: páselo siempre explícito. Un certificado habilitado solo en uno de los dos ambientes queda rechazado al validar contra el otro. Con `actualizar=true` solo se acepta 0: con producción responde `DATOS_INVALIDOS`. Un valor que no es un número (por ejemplo `prod`) no da error: valida en producción, el default. Un número distinto de 0 y 1 no da error y valida en homologación.</summary>
-        /// <remarks>Va en la query. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la query. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>
@@ -985,8 +985,8 @@ namespace Enrolamiento
         /// <remarks>Va en la ruta. Requerido.</remarks>
         public string? rutUsuario { get; set; }
 
-        /// <summary>Ambiente del SII: 0 = Homologación (certificación), 1 = Producción. El segmento es opcional en la API: si se omite, opera en **producción**. Páselo siempre explícito. Un valor que no es un número (por ejemplo `prod`) no da error: la operación corre en producción, el default. Un número distinto de 0 y 1 no da error y corre en homologación.</summary>
-        /// <remarks>Va en la ruta. 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
+        /// <summary>Ambiente del SII. Requerido, aquí o en el Ambiente del cliente: 0 = Homologación, 1 = Producción. Si no viene en ninguno de los dos, o no es 0 ni 1, la llamada lanza ErrorDeConfiguracion antes de enviar nada.</summary>
+        /// <remarks>Va en la ruta. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza <see cref="ErrorDeConfiguracion"/> sin enviar nada.</remarks>
         public Ambiente? ambiente { get; set; }
 
         /// <summary>Contraseña del PFX, en claro o cifrada con la clave de cifrado del perfil del cliente. Dato sensible: no se registra en logs del integrador.</summary>

@@ -303,7 +303,9 @@ namespace Enrolamiento
         /// <summary>
         /// El error de un 2xx cuyo cuerpo el SDK no puede leer: no es JSON o no tiene la forma que espera la operación.
         /// Es un <see cref="ErrorDeApi"/> con el status y un mensaje fijo, sin el cuerpo, que queda en
-        /// <see cref="ErrorDeApi.Cuerpo"/>. La capa tipada lo usa también cuando la deserialización lanza
+        /// <see cref="ErrorDeApi.Cuerpo"/>. El mensaje dice que la API respondió con éxito y que la operación pudo
+        /// realizarse: quien la repite sin verificar puede duplicar una operación no idempotente (timbrar folios). Nunca
+        /// se reintenta: <c>EnviarAsync</c> devuelve o lanza en cuanto llega un 2xx, fuera del ciclo de reintentos. La capa tipada lo usa también cuando la deserialización lanza
         /// <c>JsonException</c>: nunca deja escapar esa excepción.
         /// </summary>
         internal static ErrorDeApi ErrorDeCuerpoIlegible(string operacion, RespuestaCruda respuesta) =>
@@ -312,8 +314,10 @@ namespace Enrolamiento
                 respuesta.Status,
                 null,
                 null,
-                "La API respondió con un cuerpo que el SDK no puede leer: no es el JSON que espera la operación. " +
-                "El pedido pudo ejecutarse: consulte su estado antes de repetirlo. El cuerpo completo está en Cuerpo.",
+                "La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no puede leer: vacío, null o " +
+                "distinto del JSON que espera la operación. La operación pudo realizarse: verifique su resultado antes de " +
+                "repetirla, porque repetirla podría hacerla dos veces (por ejemplo, timbrar folios otra vez). El SDK no " +
+                "la reintenta. El cuerpo recibido está en Cuerpo.",
                 null,
                 CopiarCabeceras(respuesta.Cabeceras),
                 respuesta.Cuerpo);

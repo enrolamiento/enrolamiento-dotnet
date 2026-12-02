@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Enrolamiento.Tests.Fakes;
@@ -310,18 +311,55 @@ namespace Enrolamiento.Tests
         [InlineData("\"no es un objeto\"")]
         [InlineData("{\"Total\":\"tres mil\"}")]
         [InlineData("[1,2]")]
+        [InlineData("<html><body>DTE-OFGA</body></html>")]
         public async Task Un2xxQueNoEsElJsonDeLaOperacionEsErrorDeApiNuncaJsonException(string cuerpo)
         {
+            // Una sola respuesta programada: un segundo pedido haría fallar al transporte. stats es idempotente y
+            // MaxReintentos está en el tope: aun así no se reintenta.
             var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, cuerpo));
             using var http = new HttpClient(transporte);
-            using var cliente = Cliente(http);
+            using var cliente = Cliente(http, o => o.MaxReintentos = 10);
 
             var error = await Assert.ThrowsAsync<ErrorDeApi>(() => cliente.Certificaciones.V1.StatsAsync());
 
             Assert.Equal(200, error.Status);
             Assert.Equal(cuerpo, error.Cuerpo);
             Assert.Equal("certificaciones_v1_stats", error.Operacion);
-            Assert.Contains("no puede leer", error.Message);
+            AssertDiceQuePudoRealizarse(error, cuerpo);
+            Assert.Single(transporte.Pedidos);
+        }
+
+        /// <summary>
+        /// El mensaje de un 2xx ilegible dice que la API respondió con éxito, que la operación pudo realizarse y qué
+        /// hacer antes de repetirla (decisión 6); no copia el cuerpo.
+        /// </summary>
+        private static void AssertDiceQuePudoRealizarse(ErrorDeApi error, string cuerpo)
+        {
+            Assert.Contains("respondió con éxito", error.Message);
+            Assert.Contains("La operación pudo realizarse: verifique su resultado antes de repetirla", error.Message);
+            Assert.Contains("El SDK no la reintenta", error.Message);
+            if (cuerpo.Trim().Length > 4) Assert.DoesNotContain(cuerpo.Trim(), error.Message);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("null")]
+        [InlineData("{\"no\":\"es base64\"}")]
+        [InlineData("<html><body>DTE-OFGA</body></html>")]
+        public async Task DescargarCon2xxIlegibleNoSeReintentaYDiceQuePudoTimbrar(string cuerpo)
+        {
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, cuerpo));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o =>
+            {
+                o.Ambiente = Ambiente.Homologacion;
+                o.MaxReintentos = 10;
+            });
+
+            var error = await Assert.ThrowsAsync<ErrorDeApi>(() => cliente.Caf.DescargarAsync(Descargar()));
+
+            Assert.Equal("caf_v1_descargar", error.Operacion);
+            AssertDiceQuePudoRealizarse(error, cuerpo);
             Assert.Single(transporte.Pedidos);
         }
 
@@ -336,6 +374,27 @@ namespace Enrolamiento.Tests
                 cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 }));
 
             Assert.Equal(200, error.Status);
+            AssertDiceQuePudoRealizarse(error, "null");
+        }
+
+        [Fact]
+        public void ElComentarioDeAmbienteEsElDelSdkNoElDelContrato()
+        {
+            // Generated/Parametros.g.cs: el contrato dice «si se omite, opera en producción»; en el SDK es obligatorio.
+            var raiz = Path.GetDirectoryName(Path.GetDirectoryName(GeneratorTests.RutaDelContrato()))!;
+            var generado = File.ReadAllText(Path.Combine(raiz, "src", "Enrolamiento", "Generated", "Parametros.g.cs"));
+            var comentarios = Regex.Matches(generado, @"((?:[ \t]*///[^\n]*\n)+)[ \t]*public Ambiente\? ambiente \{")
+                .Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+
+            Assert.Equal(Catalogo.Operaciones.Values.Count(o => o.Ambiente != UbicacionAmbiente.Ninguna), comentarios.Count);
+            foreach (var comentario in comentarios)
+            {
+                Assert.DoesNotContain("opera en producción", comentario);
+                Assert.DoesNotContain("se omite", comentario);
+                Assert.Contains("Requerido", comentario);
+                Assert.Contains("0 = Homologación, 1 = Producción", comentario);
+                Assert.Contains("ErrorDeConfiguracion", comentario);
+            }
         }
 
         // --- La forma de la superficie, contra el catálogo ---

@@ -84,7 +84,9 @@ La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
   propiedades del cuerpo, con el nombre del contrato tal cual (`rut`, `Data`, `referencia_externa`, `Estapa`); una
   cabecera va sin `X-` y en PascalCase (`ConsultarSii` es `X-Consultar-Sii`, clave `consultarSii` en el
   diccionario). Todas son anulables (`int?`, `string?`, `Ambiente?`): `null` es «no viene», como `undefined` en Node.
-  Los tipos son los de los modelos (`Certificado?`, `IReadOnlyList<Set>?`); `ambiente` es siempre `Ambiente?`.
+  Los tipos son los de los modelos (`Certificado?`, `IReadOnlyList<Set>?`); `ambiente` es siempre `Ambiente?`, con
+  una descripción propia del generador (requerido, 0 = Homologación, 1 = Producción, `ErrorDeConfiguracion` antes de
+  enviar si falta) en vez de la del contrato, que dice que sin él la API opera en producción.
   `ToString()` es el de omisión (el nombre de la clase): nunca muestra valores.
 - Los grupos son `public sealed class Grupo<Camino>` (`GrupoCaf`, `GrupoCertificaciones`, `GrupoCertificacionesV1`),
   propiedades del cliente o del grupo padre (`cliente.Caf`, `cliente.Certificaciones.V1`), creados por el constructor
@@ -99,7 +101,9 @@ La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
 - La respuesta se lee con `Json.Opciones`. Un 2xx con cuerpo vacío, con `null` o con un JSON que no tiene la forma
   de `T` lanza `ErrorDeApi` con el status y el mensaje fijo de `Pedido.ErrorDeCuerpoIlegible` (el cuerpo queda en
   `Cuerpo`): el método promete un valor, así que no devuelve `null` ni `default` (Node devolvería `undefined` con un
-  cuerpo vacío). Nunca escapa una `JsonException`.
+  cuerpo vacío). Nunca escapa una `JsonException`. El mensaje dice que la API respondió con éxito, que la operación
+  pudo realizarse y que se verifique su resultado antes de repetirla (una no idempotente, como `Caf.DescargarAsync`,
+  timbraría folios otra vez); no se reintenta nunca, ni en las idempotentes.
 - El generador falla si una operación no tiene respuesta `200` `application/json`, si esa respuesta admite `null`, si
   un nombre no sirve como identificador de C#, si dos tipos generados se llaman igual o si dos operaciones dan el
   mismo método.

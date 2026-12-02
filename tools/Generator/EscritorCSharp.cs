@@ -266,8 +266,8 @@ namespace Enrolamiento.Generator
             };
             if (propiedad.Clave == "ambiente" && propiedad.Lugar != LugarDelParametro.Cuerpo)
             {
-                return lugar + " 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los " +
-                       "dos, la llamada lanza <see cref=\"ErrorDeConfiguracion\"/> sin enviar nada.";
+                return lugar + " Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los dos, la llamada lanza " +
+                       "<see cref=\"ErrorDeConfiguracion\"/> sin enviar nada.";
             }
             return op.Requeridos.Contains(propiedad.Clave) ? lugar + " Requerido." : lugar;
         }
