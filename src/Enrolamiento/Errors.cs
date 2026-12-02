@@ -28,7 +28,8 @@ namespace Enrolamiento
 
     /// <summary>
     /// No llegó respuesta de la API: falló la red, venció el tiempo de espera del SDK (<see cref="TiempoAgotado"/>
-    /// verdadero) o se canceló el pedido (<see cref="TiempoAgotado"/> falso).
+    /// verdadero) o se canceló el pedido (<see cref="TiempoAgotado"/> falso). También al llamar a un cliente ya
+    /// liberado (<see cref="ClienteEnrolamiento.Dispose"/>), sin enviar nada.
     /// </summary>
     public class ErrorDeConexion : EnrolamientoError
     {
@@ -40,7 +41,12 @@ namespace Enrolamiento
 
         /// <summary>Crea el error con el motivo exacto: el SDK distingue la cancelación y el cliente liberado.</summary>
         internal ErrorDeConexion(string? operacion, MotivoDeConexion motivo, Exception? causa)
-            : base(Mensaje(operacion, motivo), causa)
+            : this(operacion, motivo, causa, enviado: true)
+        {
+        }
+
+        private ErrorDeConexion(string? operacion, MotivoDeConexion motivo, Exception? causa, bool enviado)
+            : base(Mensaje(operacion, motivo, enviado), causa)
         {
             Operacion = operacion;
             Motivo = motivo;
@@ -59,10 +65,20 @@ namespace Enrolamiento
         /// <summary>Por qué no llegó respuesta. Lo cancelado y lo liberado nunca se reintentan.</summary>
         internal MotivoDeConexion Motivo { get; }
 
-        private static string Mensaje(string? operacion, MotivoDeConexion motivo)
+        /// <summary>
+        /// Se llamó a un cliente ya liberado: no se envió nada. Es un <see cref="ErrorDeConexion"/> con motivo
+        /// <see cref="MotivoDeConexion.Liberado"/>, no un <see cref="ObjectDisposedException"/>, porque todo lo que lanza
+        /// el SDK hereda de <see cref="EnrolamientoError"/> (decisión 5).
+        /// </summary>
+        internal static ErrorDeConexion ClienteYaLiberado(string operacion) =>
+            new ErrorDeConexion(operacion, MotivoDeConexion.Liberado, null, enviado: false);
+
+        private static string Mensaje(string? operacion, MotivoDeConexion motivo, bool enviado)
         {
             var detalle = motivo switch
             {
+                MotivoDeConexion.Liberado when !enviado =>
+                    "el cliente ya estaba liberado (Dispose) y no se envió el pedido. Cree otro cliente.",
                 MotivoDeConexion.TiempoAgotado => "se agotó el tiempo de espera sin respuesta de la API.",
                 MotivoDeConexion.Cancelado =>
                     "se canceló el pedido con el CancellationToken de la llamada y no se reintentó. La API pudo " +
@@ -88,7 +104,10 @@ namespace Enrolamiento
         /// <summary>Lo canceló quien llama, con su <c>CancellationToken</c>.</summary>
         Cancelado,
 
-        /// <summary>Se liberó el cliente (con su <c>HttpClient</c> propio) con el pedido en curso.</summary>
+        /// <summary>
+        /// Se liberó el cliente (con su <c>HttpClient</c> propio) con el pedido en curso, o se llamó a un cliente ya
+        /// liberado, sin enviar nada.
+        /// </summary>
         Liberado,
     }
 

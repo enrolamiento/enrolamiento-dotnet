@@ -60,7 +60,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<AnulacionMasivaRestultadoAnular> AnulacionMasivaAnularAsync(
@@ -91,7 +91,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ConsultaMasivaRestultadoListar> AnulacionMasivaListarAsync(
@@ -118,7 +118,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<RestultadoFoliosAnulados> AnuladosAsync(
@@ -145,7 +145,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> AnularAsync(
@@ -176,7 +176,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<RestultadoConsultaFolios> ConsultaAsync(
@@ -204,7 +204,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> DescargarAsync(
@@ -235,7 +235,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoDetalleFolios> DetalleFoliosAsync(
@@ -264,7 +264,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoDetalleFolios> DetalleFoliosTodosAsync(
@@ -291,7 +291,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoEstadoFolios> EstadoFoliosAsync(
@@ -320,7 +320,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ConsultaMasivaRestultadoListar> ListarAsync(
@@ -347,7 +347,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<int> OlvidarMemoriaAsync(
@@ -370,7 +370,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> ReobtenerAsync(
@@ -399,7 +399,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ResultadoCafVencidos> VencidosAsync(
@@ -453,7 +453,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ActualizarAsync(
@@ -485,7 +485,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ActualizarCasillasIntercambioAsync(
@@ -513,7 +513,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<IReadOnlyList<Certificacion>> BuscarAsync(
@@ -542,7 +542,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Certificacion> ConsultarAsync(
@@ -565,7 +565,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Certificacion> CrearAsync(
@@ -592,7 +592,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> DeclararCumplimientoAsync(
@@ -619,7 +619,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> IniciarAsync(
@@ -651,7 +651,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ReiniciarAsync(
@@ -685,7 +685,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Estadisticas> StatsAsync(
@@ -715,7 +715,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ActualizarAsync(
@@ -747,7 +747,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Certificacion> CrearAsync(
@@ -774,7 +774,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> IniciarAsync(
@@ -817,7 +817,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> DescargarECertAsync(
@@ -842,7 +842,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<string> SolicitarAsync(
@@ -866,7 +866,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> ValidarAsync(
@@ -904,7 +904,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<EmpresaInfo> DatosAsync(
@@ -930,7 +930,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<bool> PermisosAsync(
@@ -968,7 +968,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<SesionDePortabilidad> SesionesAsync(
@@ -1007,7 +1007,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<Respaldo> ConsultarAsync(
@@ -1030,7 +1030,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<DescargaDeRespaldo> DescargarAsync(
@@ -1053,7 +1053,7 @@ namespace Enrolamiento
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         /// <returns>La respuesta 200 de la operación.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
-        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API.</exception>
+        /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
         public Task<ListaDeRespaldos> ListarAsync(

@@ -349,7 +349,7 @@ namespace Enrolamiento.Generator
             texto.Append($"{s}/// <param name=\"cancellationToken\">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>\n");
             texto.Append($"{s}/// <returns>La respuesta 200 de la operación.</returns>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeConfiguracion\">Un parámetro o una opción no es válido; no se envió nada.</exception>\n");
-            texto.Append($"{s}/// <exception cref=\"ErrorDeConexion\">No llegó respuesta de la API.</exception>\n");
+            texto.Append($"{s}/// <exception cref=\"ErrorDeConexion\">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeApi\">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>\n");
             texto.Append($"{s}/// <seealso href=\"{Referencia}\">Referencia de la API</seealso>\n");
             var parametros = op.Requeridos.Count > 0 ? $"{clase} parametros" : $"{clase}? parametros = null";

@@ -273,12 +273,14 @@ Enrolamiento. Dónde se cumple cada una:
    página HTML del SII o de un intermediario) sale como `ErrorDeApi` con su status y un mensaje fijo, nunca como
    `JsonException`: lo valida `Pedido.ExigirJson` y el error lo arma `Pedido.ErrorDeCuerpoIlegible`, que la capa
    tipada (`ClienteEnrolamiento.LeerRespuesta`) usa también si el cuerpo viene vacío, es `null` o no tiene la forma de
-   la respuesta.
+   la respuesta. Llamar a un cliente ya liberado lanza `ErrorDeConexion` con motivo `Liberado`, sin enviar nada
+   (`ErrorDeConexion.ClienteYaLiberado`), y no `ObjectDisposedException`, que es lo habitual en .NET: la guía pide
+   que todo lo que lanza el SDK herede de `EnrolamientoError`, y así un `catch (EnrolamientoError)` lo atrapa.
 6. **Mensajes**: `src/Enrolamiento/Errors.cs` (los mensajes de los errores) y `src/Enrolamiento/Validacion.cs`
    (los de la validación: `Describir` da el largo de un texto, nunca su valor; la URL base no se copia);
    `Pedido.Armar` lanza un mensaje fijo si falla algo que no es del SDK. Los vectores lo comprueban en
    `ParametrosVectorTests.cs`. `ErrorDeConexion` distingue en el mensaje la red, el tiempo agotado, la cancelación
-   de quien llama y el cliente liberado con el pedido en curso.
+   de quien llama, el cliente liberado con el pedido en curso y el cliente que ya estaba liberado (no envió nada).
 7. **Webhooks**: `src/Enrolamiento/Webhooks.cs` (`Webhooks.Verificar`, `Webhooks.Firmar`); pruebas en
    `tests/Enrolamiento.Tests/WebhooksTests.cs` y vectores en
    `tests/Enrolamiento.Tests/Conformance/WebhooksVectorTests.cs`. Los receptores del README, compilados, en

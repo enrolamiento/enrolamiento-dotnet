@@ -164,20 +164,33 @@ namespace Enrolamiento.Tests
             Assert.Equal(2, transporte.Pedidos.Count);
         }
 
+        /// <summary>
+        /// Decisión 5: todo lo que lanza el SDK hereda de <see cref="EnrolamientoError"/>, también llamar a un cliente
+        /// liberado (no un <see cref="ObjectDisposedException"/>). El mensaje dice que el pedido no salió.
+        /// </summary>
         [Fact]
-        public async Task TrasDisposeLanzaObjectDisposedException()
+        public async Task TrasDisposeLanzaErrorDeConexionLiberadoSinEnviar()
         {
             var transporte = TransporteFalso.Ok();
             using var http = new HttpClient(transporte);
             var cliente = Cliente(http);
             cliente.Dispose();
             cliente.Dispose();
-            await Assert.ThrowsAsync<ObjectDisposedException>(() => Enviar(cliente, "certificaciones_v1_stats", Stats));
+            var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(cliente, "certificaciones_v1_stats", Stats));
+            var tipado = await Assert.ThrowsAsync<ErrorDeConexion>(() => cliente.Certificaciones.V1.StatsAsync());
             Assert.Empty(transporte.Pedidos);
+            Assert.Equal(MotivoDeConexion.Liberado, error.Motivo);
+            Assert.False(error.TiempoAgotado);
+            Assert.Equal("certificaciones_v1_stats", error.Operacion);
+            Assert.Equal(
+                "certificaciones_v1_stats: el cliente ya estaba liberado (Dispose) y no se envió el pedido. Cree otro cliente.",
+                error.Message);
+            Assert.Equal(error.Message, tipado.Message);
 
             var propio = new ClienteEnrolamiento(new OpcionesCliente { Usuario = "u", Apikey = "k" });
             propio.Dispose();
-            await Assert.ThrowsAsync<ObjectDisposedException>(() => Enviar(propio, "certificaciones_v1_stats", Stats));
+            var delPropio = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(propio, "certificaciones_v1_stats", Stats));
+            Assert.Equal(MotivoDeConexion.Liberado, delPropio.Motivo);
         }
 
         [Fact]

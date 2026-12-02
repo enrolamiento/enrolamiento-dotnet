@@ -12,8 +12,9 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
 
 - `ClienteEnrolamiento`, con `OpcionesCliente` (`Usuario`, `Apikey`, `Ambiente`, `UrlBase`, `TimeoutMs`,
   `MaxReintentos`, `EsperaMaximaMs`, `Cabeceras`, `HttpClient`). Sin `Usuario` ni `Apikey`, lee
-  `ENROLAMIENTO_USUARIO` y `ENROLAMIENTO_APIKEY` en el primer pedido. Implementa `IDisposable`; acepta un `HttpClient`
-  propio (también el de `IHttpClientFactory`), que nunca libera, y sin él usa un handler compartido entre clientes.
+  `ENROLAMIENTO_USUARIO` y `ENROLAMIENTO_APIKEY` en el primer pedido. Implementa `IDisposable`: llamar a un cliente
+  ya liberado lanza `ErrorDeConexion` sin enviar nada. Acepta un `HttpClient` propio (también el de
+  `IHttpClientFactory`), que nunca libera, y sin él usa un handler compartido entre clientes.
 - Un método `…Async` por operación del contrato 1.19.0 (34), en grupos del cliente (`cliente.Caf.DescargarAsync`,
   `cliente.Certificaciones.V1.ConsultarAsync`), con una clase de parámetros por operación
   (`CafDescargarParametros`) y la respuesta tipada con los modelos y los enums del contrato. Cada método acepta

@@ -99,8 +99,10 @@ namespace Enrolamiento
 
         /// <summary>
         /// Libera el <see cref="HttpClient"/> propio, nunca el handler compartido ni el
-        /// <see cref="OpcionesCliente.HttpClient"/> inyectado. Después, el cliente lanza
-        /// <see cref="ObjectDisposedException"/>.
+        /// <see cref="OpcionesCliente.HttpClient"/> inyectado. Un pedido en curso con el <see cref="HttpClient"/> propio
+        /// termina con <see cref="ErrorDeConexion"/>. Después, cada llamada lanza <see cref="ErrorDeConexion"/> sin
+        /// enviar nada (no <see cref="ObjectDisposedException"/>: todo lo que lanza el SDK hereda de
+        /// <see cref="EnrolamientoError"/>).
         /// </summary>
         public void Dispose()
         {
@@ -128,7 +130,7 @@ namespace Enrolamiento
             OpcionesLlamada? opciones,
             CancellationToken ct)
         {
-            if (Volatile.Read(ref _liberado) != 0) throw new ObjectDisposedException(nameof(ClienteEnrolamiento));
+            if (Volatile.Read(ref _liberado) != 0) throw ErrorDeConexion.ClienteYaLiberado(operacionId);
             if (!Catalogo.Operaciones.TryGetValue(operacionId, out var op))
             {
                 throw new ArgumentException("No hay una operación " + operacionId + " en el catálogo.", nameof(operacionId));

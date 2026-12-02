@@ -140,7 +140,7 @@ hereda además de `ErrorDeApi`, con `Status`, `Codigo`, `Subcodigo`, `Mensaje`, 
 | `ErrorDeTiempoAgotado` | HTTP 504 sin `X-Codigo-Error`: la capa de entrada cortó a los 60 segundos. El pedido puede seguir en curso. |
 | `ErrorDeFramework` | Cuerpo JSON con `Message`: ruta, verbo o parámetro inválido, o una excepción no controlada. |
 | `ErrorDeApi` | Un 2xx cuyo cuerpo no es el JSON de la operación (por ejemplo, una página HTML de un intermediario). La operación pudo realizarse: verifique su resultado antes de repetirla. |
-| `ErrorDeConexion` | No llegó respuesta: la conexión falló, venció `TimeoutMs` o el `Timeout` de su `HttpClient` (`TiempoAgotado` es `true`), o se canceló con su `CancellationToken` (`TiempoAgotado` es `false`). |
+| `ErrorDeConexion` | No llegó respuesta: la conexión falló, venció `TimeoutMs` o el `Timeout` de su `HttpClient` (`TiempoAgotado` es `true`), o se canceló con su `CancellationToken` (`TiempoAgotado` es `false`). También al llamar a un cliente ya liberado con `Dispose()`: no se envió nada. |
 | `ErrorDeConfiguracion` | El SDK no pudo armar el pedido (faltan credenciales o un parámetro requerido, falta `ambiente` o no es 0 ni 1, una opción fuera de rango) y no llamó a la API. También si falta el secreto de los webhooks. |
 | `ErrorDeFirma` | Un webhook no pasó la verificación. |
 
@@ -317,7 +317,7 @@ pedido no agota los sockets, pero una instancia basta.
 
 `ClienteEnrolamiento` implementa `IDisposable`. `Dispose()` libera solo lo suyo: nunca el handler compartido ni el
 `HttpClient` que usted le pasó. Sin `HttpClient` suyo, un pedido en curso al liberarlo termina con
-`ErrorDeConexion`.
+`ErrorDeConexion`. Llamar a un cliente ya liberado también lanza `ErrorDeConexion`, sin enviar nada.
 
 ```csharp
 // Program.cs: un cliente para toda la aplicación. Es seguro usarlo desde varios hilos a la vez.
