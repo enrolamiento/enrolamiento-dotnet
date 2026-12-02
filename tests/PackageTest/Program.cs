@@ -57,6 +57,8 @@ namespace PackageTest
             Console.WriteLine("Webhooks.Verificar: " + evento.Evento);
             if (evento.Evento != "prueba") throw new InvalidOperationException("Webhooks.Verificar no leyó el evento.");
 
+            Paquete.Verificar();
+
             Console.WriteLine("OK");
             return 0;
         }

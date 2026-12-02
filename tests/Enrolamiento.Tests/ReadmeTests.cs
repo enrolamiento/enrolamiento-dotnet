@@ -141,5 +141,29 @@ namespace Enrolamiento.Tests
             var runtime = SinSangria(appConfig.Substring(inicio, fin - inicio).Split('\n'));
             Assert.Contains(runtime, Bloques("xml"));
         }
+
+        /// <summary>
+        /// El README es también el del paquete en nuget.org (<c>PackageReadmeFile</c>), que borra los enlaces relativos
+        /// y deja los <c>#ancla</c> (con los identificadores de GitHub): cada enlace es una URL <c>https://</c> o el ancla
+        /// de un título del mismo README.
+        /// </summary>
+        [Fact]
+        public void LosEnlacesDelReadmeSirvenTambienEnNuGet()
+        {
+            var readme = Leer(Path.Combine(Raiz(), "README.md"));
+            var sinCodigo = Regex.Replace(readme, "^```.*?^```$", "", RegexOptions.Singleline | RegexOptions.Multiline);
+            var anclas = Regex.Matches(sinCodigo, "^#+ (.+)$", RegexOptions.Multiline).Cast<Match>()
+                .Select(m => "#" + Regex.Replace(Regex.Replace(m.Groups[1].Value.Trim().ToLowerInvariant(), @"[^\w\- ]", ""), " ", "-"))
+                .ToList();
+            var enlaces = Regex.Matches(sinCodigo, @"\]\(([^)\s]+)\)").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            Assert.NotEmpty(enlaces);
+            foreach (var enlace in enlaces)
+            {
+                Assert.True(enlace.StartsWith("https://", StringComparison.Ordinal) || anclas.Contains(enlace),
+                    "README.md: el enlace «" + enlace + "» no es https:// ni el ancla de un título del README.");
+            }
+            Assert.DoesNotContain("<a href", sinCodigo);
+            Assert.DoesNotContain("<img", sinCodigo);
+        }
     }
 }

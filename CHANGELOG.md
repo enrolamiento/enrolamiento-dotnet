@@ -33,3 +33,5 @@ Primera versión, 0.1.0, generada del contrato 1.19.0.
   sin cuenta.
 - Destinos `net8.0` (sin dependencias) y `netstandard2.0` (.NET Framework 4.6.2 o posterior, con
   `System.Text.Json` 8), con nombre fuerte.
+- Paquete con SourceLink (los fuentes del commit en GitHub al depurar) y símbolos en `.snupkg`, compilado de forma
+  determinista.

@@ -46,6 +46,14 @@
     <Reference Include="System.Net.Http" />
   </ItemGroup>
 
+  <!--
+    La lógica de tools/ReleaseNotes (las notas de una versión desde el CHANGELOG) se compila aquí también, para probarla
+    sin correr la consola: una referencia al proyecto metería un ensamblado sin nombre fuerte.
+  -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\ReleaseNotes\NotasDeVersion.cs" Link="ReleaseNotes\NotasDeVersion.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Enrolamiento\Enrolamiento.csproj"
                       SetTargetFramework="TargetFramework=$(EnsambladoBajoPrueba)" />

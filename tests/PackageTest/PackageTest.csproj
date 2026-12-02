@@ -24,16 +24,33 @@
     <PackageReference Include="Enrolamiento" Version="[$(VersionDelPaquete)]" />
   </ItemGroup>
 
-  <!-- Program.cs compara ClienteEnrolamiento.VERSION con este valor. -->
+  <!--
+    Program.cs compara ClienteEnrolamiento.VERSION con VersionDelPaquete; Paquete.cs lee el .nuspec del paquete
+    instalado (en la caché propia, con el id y la versión en minúsculas) y el .snupkg de artifacts/.
+  -->
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>VersionDelPaquete</_Parameter1>
       <_Parameter2>$(VersionDelPaquete)</_Parameter2>
     </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>SystemTextJsonVersion</_Parameter1>
+      <_Parameter2>$(SystemTextJsonVersion)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>CarpetaDelPaquete</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::Combine($(RestorePackagesPath), 'enrolamiento', $(VersionDelPaquete.ToLowerInvariant())))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>CarpetaDeArtifacts</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath($(MSBuildThisFileDirectory)../../artifacts))</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
 
 </Project>

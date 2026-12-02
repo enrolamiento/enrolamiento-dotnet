@@ -1,0 +1,198 @@
+name: Release
+
+# Publishes a version on NuGet when a version tag is pushed. Authentication is NuGet trusted publishing (OIDC):
+# there is no API key in this repository. The trusted publishing policy on nuget.org names this repository, this
+# workflow file name and the `release` environment; renaming the file or the environment breaks it.
+#
+# NuGet has no staged versions, so the human approval is the `release` environment: the `publish` job waits until a
+# required reviewer approves it in GitHub. Until then nothing reaches nuget.org. The job that can publish checks
+# nothing out and runs no code from the repository: it pushes the package that `verify` built and both verify jobs
+# tested.
+#
+# After publishing, the `github-release` job leaves a draft GitHub Release for the tag, with the tag's section of
+# CHANGELOG.md as its notes (tools/ReleaseNotes). The draft is not public until a maintainer publishes it.
+#
+# Cuando la versión aparezca en nuget.org, publique el borrador de GitHub Release (RELEASING.md).
+on:
+  push:
+    tags:
+      - 'v*'
+
+# Each job asks for its own permissions; nothing is granted at the workflow level.
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  # Strong naming signs with SHA-1; an OpenSSL policy that rejects SHA-1 must not break the signature (CONTRIBUTING.md).
+  OPENSSL_ENABLE_SHA1_SIGNATURES: '1'
+
+jobs:
+  verify:
+    name: Verify and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      # Pinned by commit: this job builds the package that gets published.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Conformance vectors (vectors-v1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: enrolamiento/sdk-conformance
+          ref: vectors-v1
+          path: sdk-conformance
+          persist-credentials: false
+      - name: The tag is VersionDelPaquete
+        run: |
+          version="$(dotnet msbuild src/Enrolamiento/Enrolamiento.csproj -getProperty:Version)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match VersionDelPaquete $version (Directory.Build.props)."
+            exit 1
+          fi
+      - name: The CHANGELOG has the version with its date
+        run: dotnet run --project tools/ReleaseNotes -c Release -- --verificar "${GITHUB_REF_NAME#v}"
+      - name: Contract in canonical format
+        run: dotnet run --project tools/Generator -- pull --from contract/openapi.json && git diff --exit-code contract/
+      - name: Generated code matches the contract
+        run: dotnet run --project tools/Generator -- generate --check
+      - name: Build (Release, warnings are errors)
+        run: dotnet build -c Release
+      - name: Test against net8.0
+        run: dotnet test
+        env:
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+      - name: Test against netstandard2.0
+        run: dotnet test -p:ProbarContra=netstandard2.0
+        env:
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+      # GITHUB_ACTIONS makes it a ContinuousIntegrationBuild: deterministic, with SourceLink to this commit.
+      - name: Pack
+        run: dotnet pack src/Enrolamiento -c Release -o artifacts
+      # Also checks the .nuspec (README, MIT, repository commit, dependency groups) and the .snupkg.
+      - name: Packed package on net8.0
+        run: dotnet run --project tests/PackageTest -f net8.0
+      - name: Notes from the CHANGELOG section of the tag
+        run: dotnet run --project tools/ReleaseNotes -c Release -- "${GITHUB_REF_NAME#v}" > notas.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete
+          path: |
+            artifacts/Enrolamiento.*.nupkg
+            artifacts/Enrolamiento.*.snupkg
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notas
+          path: notas.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # The same package, not a new pack: the suite on net48 and the packed package on net8.0 and net48.
+  verify-windows:
+    name: Verify the package on Windows
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Conformance vectors (vectors-v1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: enrolamiento/sdk-conformance
+          ref: vectors-v1
+          path: sdk-conformance
+          persist-credentials: false
+      - name: Test on net48
+        run: dotnet test tests/Enrolamiento.Tests -f net48
+        env:
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete
+          path: artifacts
+      - name: Packed package on net8.0
+        run: dotnet run --project tests/PackageTest -f net8.0
+      - name: Packed package on net48
+        run: dotnet run --project tests/PackageTest -f net48
+
+  publish:
+    name: Publish on NuGet
+    needs: [verify, verify-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits for a required reviewer. The trusted publishing policy only accepts tokens from this environment.
+    environment: release
+    permissions:
+      id-token: write # required for trusted publishing
+    steps:
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete
+          path: artifacts
+      # The nuget.org profile name (not the e-mail) of the account that created the trusted publishing policy, as a
+      # variable of the `release` environment: correcting it does not need a new tag, only a re-run of this job.
+      - name: NUGET_USER is set
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::error::Define the variable NUGET_USER in the release environment (RELEASING.md)."
+            exit 1
+          fi
+      # Pinned by commit: it exchanges this job's OIDC token for a NuGet API key that lasts one hour.
+      - name: NuGet login (OIDC, short-lived API key)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      # Pushes the .nupkg and, next to it, the .snupkg with the symbols.
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "artifacts/Enrolamiento.${GITHUB_REF_NAME#v}.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json
+
+  github-release:
+    name: Draft GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notas
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "$GITHUB_REF_NAME" --notes-file notas.md

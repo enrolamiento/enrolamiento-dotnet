@@ -60,6 +60,12 @@ Instala exactamente `VersionDelPaquete` (`Directory.Build.props`, la misma que u
 `Enrolamiento` solo de `artifacts/` (`packageSourceMapping`) y todo lo demás solo de nuget.org, así que nunca prueba
 una versión publicada ni un paquete ajeno con ese nombre. Dependabot ignora `Enrolamiento`.
 
+También revisa lo que publicaría nuget.org (`tests/PackageTest/Paquete.cs`): el `.nuspec` del paquete instalado
+trae el README, la licencia MIT, la URL del sitio, el repositorio con su commit (SourceLink) y los dos destinos, con
+`System.Text.Json` solo en `netstandard2.0`; y el `.snupkg` de `artifacts/` trae el `.pdb` de los dos. El README del
+paquete es el del repositorio: nuget.org borra los enlaces relativos, así que cada enlace es `https://` o el ancla de
+un título (`ReadmeTests`).
+
 En `net48` es una app clásica: `AutoGenerateBindingRedirects=false` y un `app.config` escrito a mano con los
 *binding redirects* que documenta el README. Si cambia `SystemTextJsonVersion`, cambian las versiones de ese
 bloque: actualice los dos (lo vigila `ReadmeTests`) y confírmelo en la integración continua de Windows.
@@ -75,7 +81,7 @@ Para cambiar un ejemplo, cambie la región y copie su texto, sin la sangría, al
 
 ## La integración continua
 
-`.github/workflows/ci.yml`, con las acciones fijadas por SHA y un comentario `# vN` (Dependabot actualiza los dos,
+`.github/workflows/ci.yml`, con las acciones fijadas por SHA y un comentario con su etiqueta (Dependabot actualiza los dos,
 cada semana, junto con los paquetes de NuGet). Define `OPENSSL_ENABLE_SHA1_SIGNATURES=1` para todo el workflow, como
 pide «El nombre fuerte», para que la política de OpenSSL del runner no haga fallar la firma:
 
@@ -85,6 +91,13 @@ pide «El nombre fuerte», para que la política de OpenSSL del runner no haga f
 - `sandbox` (Ubuntu): `SandboxTests`; informa y no frena el merge (`continue-on-error`). Es lo único que corre en la
   ejecución nocturna.
 - `package-windows`: la suite en `net48`, `dotnet pack` y `PackageTest` en `net8.0` y en `net48`.
+
+`.github/workflows/release.yml` publica una versión al empujar una etiqueta `v*` (ver [RELEASING.md](RELEASING.md)):
+`verify` repite lo de `build-test`, comprueba que la etiqueta sea `VersionDelPaquete` y que el CHANGELOG tenga la
+versión con fecha, arma el paquete y lo prueba en `net8.0`; `verify-windows` prueba ese mismo paquete en `net48`;
+`publish`, en el environment `release` (con revisor obligatorio), lo sube a NuGet; `github-release` deja el borrador
+de la Release. Cada job pide solo sus permisos: `id-token: write` solo `publish`, que no hace checkout, y
+`contents: write` solo `github-release`.
 
 ## Los vectores de conformidad
 
@@ -257,7 +270,13 @@ Enrolamiento. Dónde se cumple cada una:
 9. **Sandbox**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`URL_DEL_SANDBOX`) y `src/Enrolamiento/Validacion.cs`
    (`ResolverUrlBase`); pruebas en `PedidoTests.cs` y, contra el sandbox de verdad,
    `tests/Enrolamiento.SmokeTests/SandboxTests.cs`. El README lo muestra en «Probar sin cuenta».
-10. **Publicación**: pendiente (Task 8).
+10. **Publicación**: `.github/workflows/release.yml`, paso a paso en [RELEASING.md](RELEASING.md). Una etiqueta
+    `vX.Y.Z` vuelve a correr la verificación de la integración continua, arma el paquete (metadatos, SourceLink,
+    `.snupkg` y compilación determinista en `src/Enrolamiento/Enrolamiento.csproj`) y espera la aprobación del
+    environment `release`; aprobado, publica en NuGet con trusted publishing (OIDC, sin API key guardada) y deja un
+    borrador de GitHub Release con la sección del CHANGELOG (`tools/ReleaseNotes`). Pruebas en
+    `tests/Enrolamiento.Tests/NotasDeVersionTests.cs` (las notas y `--verificar`), `ReadmeTests.cs` (los enlaces del
+    README sirven en nuget.org) y `tests/PackageTest/Paquete.cs` (el `.nuspec` y el `.snupkg` del paquete armado).
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`),
     `src/Enrolamiento/Generated/Contrato.g.cs` (`VERSION_DEL_CONTRATO`, generado), `src/Enrolamiento/Pedido.cs`
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en

@@ -9,6 +9,38 @@
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../Enrolamiento.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
+  <!-- Lo que muestra nuget.org. tests/PackageTest lo comprueba en el .nuspec del paquete armado. -->
+  <PropertyGroup>
+    <Authors>Enrolamiento</Authors>
+    <Copyright>Copyright (c) 2026 Enrolamiento</Copyright>
+    <Description>SDK oficial de la API de Enrolamiento para .NET: certificaciones ante el SII, CAF, certificados, empresas, portabilidad y respaldos, con errores tipados, reintentos según el contrato y verificación de webhooks.</Description>
+    <PackageTags>enrolamiento sii chile dte caf factura-electronica certificacion api sdk</PackageTags>
+    <PackageProjectUrl>https://developers.enrolamiento.cl</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- El README del repositorio: ReadmeTests exige que sus enlaces sirvan también en nuget.org. -->
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/enrolamiento/enrolamiento-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <!--
+    SourceLink (incluido en el SDK de .NET 8): el .pdb apunta a los fuentes del commit en GitHub y el .nuspec lleva ese
+    commit. Los fuentes que git no sigue (los de obj/, como AssemblyInfo) van dentro del .pdb. Los símbolos salen en
+    un .snupkg aparte. En GitHub Actions la compilación es de integración continua: rutas normalizadas en el .pdb,
+    para que el mismo commit dé el mismo ensamblado.
+  -->
+  <PropertyGroup>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="System.Text.Json" Version="$(SystemTextJsonVersion)" />
   </ItemGroup>
