@@ -116,7 +116,7 @@ namespace Enrolamiento.Tests
             Assert.Single(transporte.Pedidos);
             Assert.IsAssignableFrom<OperationCanceledException>(error.InnerException);
             Assert.Contains("se canceló", error.Message);
-            Assert.DoesNotContain("no se pudo conectar", error.Message);
+            Assert.DoesNotContain("falló la conexión", error.Message);
         }
 
         [Fact]
@@ -165,7 +165,7 @@ namespace Enrolamiento.Tests
             using var cliente = Cliente(http);
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(cliente, "caf_v1_descargar", Descargar()));
             Assert.False(error.TiempoAgotado);
-            Assert.Equal("caf_v1_descargar: no se pudo conectar con la API.", error.Message);
+            Assert.Equal("caf_v1_descargar: falló la conexión con la API y no llegó respuesta. La API pudo recibirlo: consulte su estado antes de repetirlo.", error.Message);
             Assert.IsType<HttpRequestException>(error.InnerException);
         }
 

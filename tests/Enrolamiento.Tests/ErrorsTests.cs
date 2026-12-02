@@ -238,8 +238,8 @@ namespace Enrolamiento.Tests
         }
 
         [Theory]
-        [InlineData(true, "certificaciones_v1_consultar: se agotó el tiempo de espera sin respuesta de la API.")]
-        [InlineData(false, "certificaciones_v1_consultar: no se pudo conectar con la API.")]
+        [InlineData(true, "certificaciones_v1_consultar: se agotó el tiempo de espera sin respuesta de la API. La API pudo recibirlo: consulte su estado antes de repetirlo.")]
+        [InlineData(false, "certificaciones_v1_consultar: falló la conexión con la API y no llegó respuesta. La API pudo recibirlo: consulte su estado antes de repetirlo.")]
         public void ErrorDeConexion(bool tiempoAgotado, string mensaje)
         {
             var causa = new InvalidOperationException("causa");
@@ -268,7 +268,7 @@ namespace Enrolamiento.Tests
         {
             var error = new ErrorDeConexion(null, tiempoAgotado: true);
             Assert.Null(error.Operacion);
-            Assert.Equal("Se agotó el tiempo de espera sin respuesta de la API.", error.Message);
+            Assert.Equal("Se agotó el tiempo de espera sin respuesta de la API. La API pudo recibirlo: consulte su estado antes de repetirlo.", error.Message);
         }
 
         [Fact]

@@ -79,14 +79,18 @@ namespace Enrolamiento
             {
                 MotivoDeConexion.Liberado when !enviado =>
                     "el cliente ya estaba liberado (Dispose) y no se envió el pedido. Cree otro cliente.",
-                MotivoDeConexion.TiempoAgotado => "se agotó el tiempo de espera sin respuesta de la API.",
+                MotivoDeConexion.TiempoAgotado =>
+                    "se agotó el tiempo de espera sin respuesta de la API. La API pudo recibirlo: consulte su estado " +
+                    "antes de repetirlo.",
                 MotivoDeConexion.Cancelado =>
                     "se canceló el pedido con el CancellationToken de la llamada y no se reintentó. La API pudo " +
                     "recibirlo: consulte su estado antes de repetirlo.",
                 MotivoDeConexion.Liberado =>
                     "el cliente se liberó (Dispose) con el pedido en curso. La API pudo recibirlo: consulte su estado " +
                     "antes de repetirlo con otro cliente.",
-                _ => "no se pudo conectar con la API.",
+                // La conexión pudo cortarse después de enviar el pedido: tampoco se sabe si la API lo recibió.
+                _ => "falló la conexión con la API y no llegó respuesta. La API pudo recibirlo: consulte su estado " +
+                     "antes de repetirlo.",
             };
             return operacion is null ? char.ToUpperInvariant(detalle[0]) + detalle.Substring(1) : operacion + ": " + detalle;
         }
@@ -124,7 +128,11 @@ namespace Enrolamiento
         }
     }
 
-    /// <summary>La API respondió con un status que no es 2xx. Las subclases dicen de qué familia es.</summary>
+    /// <summary>
+    /// La API respondió con un status que no es 2xx, o con un 2xx cuyo cuerpo el SDK no puede leer (no es JSON, o no
+    /// tiene la forma de la respuesta): entonces es esta clase, sin subclase, y la operación pudo realizarse. Las
+    /// subclases dicen de qué familia es un error.
+    /// </summary>
     public class ErrorDeApi : EnrolamientoError
     {
         private const string GuiaDeErrores = "https://developers.enrolamiento.cl/docs/errores-y-reintentos/";
