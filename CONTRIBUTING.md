@@ -52,8 +52,9 @@ Enrolamiento. Dónde se cumple cada una:
 2. **`ambiente`**: pendiente (Task 4).
 3. **Claves desconocidas**: pendiente (Task 4).
 4. **Reintentos solo según el contrato**: pendiente (Task 5).
-5. **Errores**: pendiente (Task 2).
-6. **Mensajes**: pendiente (Task 2 y Task 4).
+5. **Errores**: `src/Enrolamiento/Errors.cs` (la jerarquía) y `src/Enrolamiento/ClasificadorDeErrores.cs` (la
+   clasificación de una respuesta, en el orden de la guía); pruebas en `tests/Enrolamiento.Tests/ErrorsTests.cs`.
+6. **Mensajes**: `src/Enrolamiento/Errors.cs` (los mensajes de los errores). Los de la validación: pendiente (Task 4).
 7. **Webhooks**: pendiente (Task 3).
 8. **Credenciales del entorno**: pendiente (Task 4).
 9. **Sandbox**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`URL_DEL_SANDBOX`). La validación de `UrlBase`:

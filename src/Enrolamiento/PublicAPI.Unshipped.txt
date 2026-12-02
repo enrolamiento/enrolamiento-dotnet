@@ -1,5 +1,37 @@
 #nullable enable
-const Enrolamiento.ClienteEnrolamiento.URL_DEL_SANDBOX = "https://sandbox.enrolamiento.cl" -> string!
-const Enrolamiento.ClienteEnrolamiento.VERSION = "0.1.0" -> string!
 Enrolamiento.ClienteEnrolamiento
 Enrolamiento.ClienteEnrolamiento.ClienteEnrolamiento() -> void
+Enrolamiento.EnrolamientoError
+Enrolamiento.EnrolamientoError.EnrolamientoError(string! mensaje, System.Exception? causa = null) -> void
+Enrolamiento.ErrorDeApi
+Enrolamiento.ErrorDeApi.Cabeceras.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Enrolamiento.ErrorDeApi.Codigo.get -> string?
+Enrolamiento.ErrorDeApi.Cuerpo.get -> string!
+Enrolamiento.ErrorDeApi.ErrorDeApi(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
+Enrolamiento.ErrorDeApi.Mensaje.get -> string!
+Enrolamiento.ErrorDeApi.Operacion.get -> string!
+Enrolamiento.ErrorDeApi.Reintentable.get -> string?
+Enrolamiento.ErrorDeApi.Status.get -> int
+Enrolamiento.ErrorDeApi.Subcodigo.get -> string?
+Enrolamiento.ErrorDeApi.UrlDeAyuda.get -> string!
+Enrolamiento.ErrorDeAutenticacion
+Enrolamiento.ErrorDeAutenticacion.ErrorDeAutenticacion(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
+Enrolamiento.ErrorDeConexion
+Enrolamiento.ErrorDeConexion.ErrorDeConexion(string? operacion, bool tiempoAgotado, System.Exception? causa = null) -> void
+Enrolamiento.ErrorDeConexion.Operacion.get -> string?
+Enrolamiento.ErrorDeConexion.TiempoAgotado.get -> bool
+Enrolamiento.ErrorDeConfiguracion
+Enrolamiento.ErrorDeConfiguracion.ErrorDeConfiguracion(string! mensaje) -> void
+Enrolamiento.ErrorDeFirma
+Enrolamiento.ErrorDeFirma.ErrorDeFirma(string! mensaje) -> void
+Enrolamiento.ErrorDeFramework
+Enrolamiento.ErrorDeFramework.ErrorDeFramework(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
+Enrolamiento.ErrorDeLimite
+Enrolamiento.ErrorDeLimite.ErrorDeLimite(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
+Enrolamiento.ErrorDeLimite.ReintentarEnMs.get -> int
+Enrolamiento.ErrorDeNegocio
+Enrolamiento.ErrorDeNegocio.ErrorDeNegocio(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
+Enrolamiento.ErrorDeTiempoAgotado
+Enrolamiento.ErrorDeTiempoAgotado.ErrorDeTiempoAgotado(string! operacion, int status, string? codigo, string? subcodigo, string! mensaje, string? reintentable, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! cabeceras, string! cuerpo) -> void
+const Enrolamiento.ClienteEnrolamiento.URL_DEL_SANDBOX = "https://sandbox.enrolamiento.cl" -> string!
+const Enrolamiento.ClienteEnrolamiento.VERSION = "0.1.0" -> string!

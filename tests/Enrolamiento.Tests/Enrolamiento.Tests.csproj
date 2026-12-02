@@ -16,6 +16,14 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
   </ItemGroup>
 
+  <!--
+    El ProjectReference con SetTargetFramework no trae las dependencias del destino netstandard2.0 al deps.json de las
+    pruebas (NuGet resuelve las del net8.0): se agregan aquí, con la misma versión.
+  -->
+  <ItemGroup Condition="'$(ProbarContra)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="$(SystemTextJsonVersion)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Enrolamiento\Enrolamiento.csproj"
                       SetTargetFramework="TargetFramework=$(ProbarContra)" />
