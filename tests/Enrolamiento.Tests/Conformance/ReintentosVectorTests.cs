@@ -1,0 +1,69 @@
+using System;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Enrolamiento.Tests.Fakes;
+using Xunit;
+
+namespace Enrolamiento.Tests.Conformance
+{
+    /// <summary>
+    /// Los casos de <c>reintentos.json</c>, según la sección «<c>reintentos.json</c>» del README de los vectores: el
+    /// transporte devuelve la secuencia del caso, la espera no espera y el azar vale 0,5.
+    /// </summary>
+    public class ReintentosVectorTests
+    {
+        public static TheoryData<string> Casos() => Vectores.Nombres("reintentos");
+
+        [Theory]
+        [MemberData(nameof(Casos))]
+        public async Task Caso(string nombre)
+        {
+            var caso = Vectores.Caso("reintentos", nombre);
+            var entrada = caso.GetProperty("entrada");
+            var esperado = caso.GetProperty("esperado");
+            var operacion = entrada.GetProperty("operacion").GetString()!;
+
+            var transporte = new TransporteFalso(entrada.GetProperty("respuestas").EnumerateArray().Select(Vectores.Respuesta).ToArray());
+            using var http = new HttpClient(transporte);
+            var opciones = new OpcionesCliente { Usuario = "11111111-1", Apikey = "apikey-de-prueba", HttpClient = http };
+            if (entrada.TryGetProperty("opcionesDelCliente", out var delCliente))
+            {
+                foreach (var opcion in delCliente.EnumerateObject())
+                {
+                    switch (opcion.Name)
+                    {
+                        case "maxReintentos": opciones.MaxReintentos = opcion.Value.GetInt32(); break;
+                        case "esperaMaximaMs": opciones.EsperaMaximaMs = opcion.Value.GetInt32(); break;
+                        default: throw new InvalidOperationException("Opción del cliente sin traducir en la prueba: " + opcion.Name);
+                    }
+                }
+            }
+            using var cliente = new ClienteEnrolamiento(opciones);
+            cliente.Esperar = (_, _) => Task.CompletedTask;
+            cliente.Azar = () => 0.5;
+
+            Task Llamar() => cliente.EnviarAsync(operacion, Vectores.Parametros(entrada), null, CancellationToken.None);
+            if (esperado.TryGetProperty("lanza", out var lanza))
+            {
+                var error = await Assert.ThrowsAnyAsync<EnrolamientoError>(Llamar);
+                Assert.Equal(lanza.GetString(), error.GetType().Name);
+            }
+            else
+            {
+                await Llamar();
+            }
+            Assert.Equal(esperado.GetProperty("intentos").GetInt32(), transporte.Pedidos.Count);
+            // Cada reintento repite el mismo pedido; Query lanza si un parámetro se repite.
+            var primero = transporte.Pedidos[0];
+            foreach (var pedido in transporte.Pedidos)
+            {
+                Assert.Equal(primero.Url, pedido.Url);
+                Assert.Equal(primero.Query, pedido.Query);
+                Assert.Equal(primero.Cuerpo, pedido.Cuerpo);
+            }
+        }
+    }
+}

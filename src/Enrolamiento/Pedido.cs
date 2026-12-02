@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -280,6 +281,68 @@ namespace Enrolamiento
                 cabeceras[nombre] = cabeceras.TryGetValue(nombre, out var anterior) ? anterior + ", " + valor : valor;
             }
             return cabeceras;
+        }
+
+        /// <summary>
+        /// Una copia de solo lectura de las cabeceras de una respuesta, sin distinguir mayúsculas: lo que guarda un
+        /// <see cref="ErrorDeApi"/>, que nadie puede cambiar después.
+        /// </summary>
+        internal static IReadOnlyDictionary<string, string> CopiarCabeceras(IReadOnlyDictionary<string, string> cabeceras)
+        {
+            var copia = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var cabecera in cabeceras) copia[cabecera.Key] = cabecera.Value;
+            return new ReadOnlyDictionary<string, string>(copia);
+        }
+
+        /// <summary>
+        /// Devuelve <paramref name="respuesta"/> (un 2xx) si su cuerpo es JSON o viene vacío; si no (una página HTML del
+        /// SII o de un intermediario, un JSON cortado), lanza <see cref="ErrorDeCuerpoIlegible"/>. Es el único lugar
+        /// donde un 2xx se valida como JSON: la capa tipada deserializa después de pasar por aquí.
+        /// </summary>
+        internal static RespuestaCruda ExigirJson(Operacion op, RespuestaCruda respuesta)
+        {
+            if (EsJsonOVacio(respuesta.Cuerpo)) return respuesta;
+            throw ErrorDeCuerpoIlegible(op.Id, respuesta);
+        }
+
+        /// <summary>
+        /// El error de un 2xx cuyo cuerpo el SDK no puede leer: no es JSON o no tiene la forma que espera la operación.
+        /// Es un <see cref="ErrorDeApi"/> con el status y un mensaje fijo, sin el cuerpo, que queda en
+        /// <see cref="ErrorDeApi.Cuerpo"/>. La capa tipada lo usa también cuando la deserialización lanza
+        /// <c>JsonException</c>: nunca deja escapar esa excepción.
+        /// </summary>
+        internal static ErrorDeApi ErrorDeCuerpoIlegible(string operacion, RespuestaCruda respuesta) =>
+            new ErrorDeApi(
+                operacion,
+                respuesta.Status,
+                null,
+                null,
+                "La API respondió con un cuerpo que el SDK no puede leer: no es el JSON que espera la operación. " +
+                "El pedido pudo ejecutarse: consulte su estado antes de repetirlo. El cuerpo completo está en Cuerpo.",
+                null,
+                CopiarCabeceras(respuesta.Cabeceras),
+                respuesta.Cuerpo);
+
+        /// <summary>
+        /// <see langword="true"/> si <paramref name="texto"/> es un solo valor JSON completo, o solo espacios. Lee sin
+        /// armar el documento.
+        /// </summary>
+        private static bool EsJsonOVacio(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) return true;
+            // Encoding.UTF8 reemplaza un surrogate suelto por U+FFFD, como al leer el cuerpo.
+            var lector = new Utf8JsonReader(Encoding.UTF8.GetBytes(texto), new JsonReaderOptions());
+            try
+            {
+                while (lector.Read())
+                {
+                }
+                return lector.BytesConsumed > 0;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
 
         /// <summary>El cuerpo de una respuesta como texto UTF-8, sin BOM, como <c>Response.text()</c>.</summary>

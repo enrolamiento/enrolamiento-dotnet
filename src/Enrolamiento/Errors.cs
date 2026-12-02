@@ -34,10 +34,17 @@ namespace Enrolamiento
     {
         /// <summary>Crea el error de la operación <paramref name="operacion"/>, con la excepción que lo causó.</summary>
         public ErrorDeConexion(string? operacion, bool tiempoAgotado, Exception? causa = null)
-            : base(Mensaje(operacion, tiempoAgotado), causa)
+            : this(operacion, tiempoAgotado ? MotivoDeConexion.TiempoAgotado : MotivoDeConexion.Red, causa)
+        {
+        }
+
+        /// <summary>Crea el error con el motivo exacto: el SDK distingue la cancelación y el cliente liberado.</summary>
+        internal ErrorDeConexion(string? operacion, MotivoDeConexion motivo, Exception? causa)
+            : base(Mensaje(operacion, motivo), causa)
         {
             Operacion = operacion;
-            TiempoAgotado = tiempoAgotado;
+            Motivo = motivo;
+            TiempoAgotado = motivo == MotivoDeConexion.TiempoAgotado;
         }
 
         /// <summary><c>operationId</c> de la operación que se llamó.</summary>
@@ -49,13 +56,40 @@ namespace Enrolamiento
         /// </summary>
         public bool TiempoAgotado { get; }
 
-        private static string Mensaje(string? operacion, bool tiempoAgotado)
+        /// <summary>Por qué no llegó respuesta. Lo cancelado y lo liberado nunca se reintentan.</summary>
+        internal MotivoDeConexion Motivo { get; }
+
+        private static string Mensaje(string? operacion, MotivoDeConexion motivo)
         {
-            var detalle = tiempoAgotado
-                ? "se agotó el tiempo de espera sin respuesta de la API."
-                : "no se pudo conectar con la API.";
+            var detalle = motivo switch
+            {
+                MotivoDeConexion.TiempoAgotado => "se agotó el tiempo de espera sin respuesta de la API.",
+                MotivoDeConexion.Cancelado =>
+                    "se canceló el pedido con el CancellationToken de la llamada y no se reintentó. La API pudo " +
+                    "recibirlo: consulte su estado antes de repetirlo.",
+                MotivoDeConexion.Liberado =>
+                    "el cliente se liberó (Dispose) con el pedido en curso. La API pudo recibirlo: consulte su estado " +
+                    "antes de repetirlo con otro cliente.",
+                _ => "no se pudo conectar con la API.",
+            };
             return operacion is null ? char.ToUpperInvariant(detalle[0]) + detalle.Substring(1) : operacion + ": " + detalle;
         }
+    }
+
+    /// <summary>Por qué un <see cref="ErrorDeConexion"/> no trae respuesta.</summary>
+    internal enum MotivoDeConexion
+    {
+        /// <summary>Falló la red o el transporte.</summary>
+        Red,
+
+        /// <summary>Venció el tiempo de espera del SDK o el <c>Timeout</c> del <c>HttpClient</c> inyectado.</summary>
+        TiempoAgotado,
+
+        /// <summary>Lo canceló quien llama, con su <c>CancellationToken</c>.</summary>
+        Cancelado,
+
+        /// <summary>Se liberó el cliente (con su <c>HttpClient</c> propio) con el pedido en curso.</summary>
+        Liberado,
     }
 
     /// <summary>

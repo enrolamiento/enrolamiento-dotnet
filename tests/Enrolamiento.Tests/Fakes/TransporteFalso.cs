@@ -50,6 +50,8 @@ namespace Enrolamiento.Tests.Fakes
                 respuesta = _respuestas.Dequeue();
             }
             if (respuesta.Red) throw new HttpRequestException("Falla de red simulada.");
+            // El token es el del HttpClient: lo cancela su Timeout, el del SDK o el de quien llama.
+            if (respuesta.DemoraMs > 0) await Task.Delay(respuesta.DemoraMs, cancellationToken);
             var mensaje = new HttpResponseMessage((HttpStatusCode)respuesta.Status)
             {
                 Content = new ByteArrayContent(Encoding.UTF8.GetBytes(respuesta.Cuerpo)),
@@ -68,15 +70,19 @@ namespace Enrolamiento.Tests.Fakes
         /// <summary>Una respuesta programada.</summary>
         internal sealed class Respuesta
         {
-            private Respuesta(bool red, int status, IReadOnlyDictionary<string, string> cabeceras, string cuerpo)
+            private Respuesta(bool red, int status, IReadOnlyDictionary<string, string> cabeceras, string cuerpo, int demoraMs = 0)
             {
                 Red = red;
                 Status = status;
                 Cabeceras = cabeceras;
                 Cuerpo = cuerpo;
+                DemoraMs = demoraMs;
             }
 
             public bool Red { get; }
+
+            /// <summary>Cuánto tarda en responder, en milisegundos; se corta si se cancela el pedido.</summary>
+            public int DemoraMs { get; }
             public int Status { get; }
             public IReadOnlyDictionary<string, string> Cabeceras { get; }
             public string Cuerpo { get; }
@@ -86,6 +92,10 @@ namespace Enrolamiento.Tests.Fakes
 
             public static Respuesta Json(int status, string cuerpo) =>
                 Con(status, cuerpo, new Dictionary<string, string> { ["Content-Type"] = "application/json" });
+
+            /// <summary>Un <c>200</c> con <c>{}</c> que tarda <paramref name="demoraMs"/> en llegar.</summary>
+            public static Respuesta Lenta(int demoraMs) =>
+                new Respuesta(false, 200, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{}", demoraMs);
 
             /// <summary>Falla de red: no hay respuesta.</summary>
             public static Respuesta FallaDeRed() => new Respuesta(true, 0, new Dictionary<string, string>(), "");
@@ -129,7 +139,10 @@ namespace Enrolamiento.Tests.Fakes
             }
         }
 
-        /// <summary>La query decodificada como la lee <c>URLSearchParams</c> (<c>+</c> es un espacio).</summary>
+        /// <summary>
+        /// La query decodificada como la lee <c>URLSearchParams</c> (<c>+</c> es un espacio). Una clave repetida lanza:
+        /// el SDK nunca envía dos veces el mismo parámetro.
+        /// </summary>
         public IReadOnlyDictionary<string, string> Query
         {
             get
@@ -144,7 +157,9 @@ namespace Enrolamiento.Tests.Fakes
                     var igual = par.IndexOf('=');
                     var nombre = igual < 0 ? par : par.Substring(0, igual);
                     var valor = igual < 0 ? "" : par.Substring(igual + 1);
-                    resultado[Decodificar(nombre)] = Decodificar(valor);
+                    var clave = Decodificar(nombre);
+                    if (resultado.ContainsKey(clave)) throw new InvalidOperationException("La query repite el parámetro `" + clave + "`.");
+                    resultado[clave] = Decodificar(valor);
                 }
                 return resultado;
             }

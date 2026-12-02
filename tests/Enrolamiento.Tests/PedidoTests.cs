@@ -400,7 +400,7 @@ namespace Enrolamiento.Tests
         {
             var transporte = new TransporteFalso(TransporteFalso.Respuesta.FallaDeRed());
             using var http = new HttpClient(transporte);
-            using var cliente = Cliente(http);
+            using var cliente = Cliente(http, o => o.MaxReintentos = 0);
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(cliente, "certificaciones_v1_stats", Stats));
             Assert.Equal("certificaciones_v1_stats", error.Operacion);
             Assert.False(error.TiempoAgotado);

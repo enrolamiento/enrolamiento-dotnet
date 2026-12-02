@@ -250,6 +250,19 @@ namespace Enrolamiento.Tests
             Assert.Same(causa, error.InnerException);
         }
 
+        [Theory]
+        [InlineData(true, "se canceló el pedido con el CancellationToken")]
+        [InlineData(false, "el cliente se liberó (Dispose)")]
+        public void ErrorDeConexionCanceladoOLiberadoNoEsTiempoAgotado(bool cancelado, string mensaje)
+        {
+            var motivo = cancelado ? MotivoDeConexion.Cancelado : MotivoDeConexion.Liberado;
+            var error = new ErrorDeConexion(Operacion, motivo, null);
+            Assert.False(error.TiempoAgotado);
+            Assert.Equal(motivo, error.Motivo);
+            Assert.StartsWith(Operacion + ": " + mensaje, error.Message);
+            Assert.Contains("consulte su estado antes de repetirlo", error.Message);
+        }
+
         [Fact]
         public void ErrorDeConexionSinOperacion()
         {

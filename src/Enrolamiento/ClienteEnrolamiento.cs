@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -73,6 +74,17 @@ namespace Enrolamiento
             }
         }
 
+        private static readonly Random Aleatorio = new Random();
+
+        /// <summary>
+        /// La espera entre intentos, en milisegundos, que corta el <see cref="CancellationToken"/> de quien llama. Las
+        /// pruebas la sustituyen para no esperar de verdad.
+        /// </summary>
+        internal Func<int, CancellationToken, Task> Esperar { get; set; } = (ms, ct) => Task.Delay(ms, ct);
+
+        /// <summary>Un número al azar en [0, 1) para el factor de la espera. Las pruebas lo fijan.</summary>
+        internal Func<double> Azar { get; set; } = AzarCompartido;
+
         /// <summary>El <see cref="HttpClient"/> que usa el cliente: el inyectado o el propio.</summary>
         internal HttpClient Http => _http;
 
@@ -92,8 +104,10 @@ namespace Enrolamiento
 
         /// <summary>
         /// La entrada por diccionario: valida <paramref name="parametros"/> (nombres del contrato; ruta, query, cabeceras
-        /// y cuerpo juntos), arma el pedido y lo envía. Lanza <see cref="ErrorDeConfiguracion"/> sin tocar la red si algo
-        /// no es válido, y <see cref="ErrorDeConexion"/> si no llega respuesta.
+        /// y cuerpo juntos), arma el pedido y lo envía, con los reintentos de la decisión 4. Devuelve la respuesta de un
+        /// 2xx con cuerpo JSON o vacío. Lanza <see cref="ErrorDeConfiguracion"/> sin tocar la red si algo no es válido,
+        /// <see cref="ErrorDeConexion"/> si no llega respuesta y el <see cref="ErrorDeApi"/> clasificado si la API
+        /// respondió con error o con un 2xx que no es JSON.
         /// </summary>
         /// <param name="operacionId"><c>operationId</c> del contrato.</param>
         /// <param name="parametros">
@@ -101,7 +115,7 @@ namespace Enrolamiento
         /// <see cref="System.Text.Json.JsonElement"/>. Un valor <see langword="null"/> cuenta como ausente.
         /// </param>
         /// <param name="opciones">Opciones de esta llamada.</param>
-        /// <param name="ct">Cancela el pedido.</param>
+        /// <param name="ct">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
         internal async Task<RespuestaCruda> EnviarAsync(
             string operacionId,
             IReadOnlyDictionary<string, object?> parametros,
@@ -114,13 +128,57 @@ namespace Enrolamiento
                 throw new ArgumentException("No hay una operación " + operacionId + " en el catálogo.", nameof(operacionId));
             }
             var pedido = Pedido.Armar(op, parametros, _opciones, opciones, ResolverAutorizacion);
-            return await IntentarAsync(op, pedido, ct).ConfigureAwait(false);
+            for (var intento = 1; ; intento++)
+            {
+                EnrolamientoError error;
+                try
+                {
+                    var respuesta = await IntentarAsync(op, pedido, ct).ConfigureAwait(false);
+                    // Un 2xx terminó: no se reintenta nunca, tampoco si el cuerpo no es JSON (el pedido se ejecutó).
+                    if (respuesta.Status >= 200 && respuesta.Status <= 299) return Pedido.ExigirJson(op, respuesta);
+                    error = ClasificadorDeErrores.Clasificar(
+                        op.Id, respuesta.Status, Pedido.CopiarCabeceras(respuesta.Cabeceras), respuesta.Cuerpo);
+                }
+                catch (ErrorDeConexion conexion)
+                {
+                    error = conexion;
+                }
+                // Lo que canceló quien llama no se repite, aunque la operación sea idempotente; tampoco con el cliente
+                // liberado.
+                if (ct.IsCancellationRequested
+                    || (error is ErrorDeConexion { Motivo: MotivoDeConexion.Cancelado or MotivoDeConexion.Liberado }))
+                {
+                    throw Relanzar(error);
+                }
+                var esperaMs = Reintentos.Decidir(op, error, intento, pedido.MaxReintentos, pedido.EsperaMaximaMs, Azar);
+                if (esperaMs is null) throw Relanzar(error);
+                await EsperarAntesDeReintentarAsync(op, esperaMs.Value, ct).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Espera <paramref name="esperaMs"/> antes del intento siguiente. Si quien llama cancela, o el cliente se libera
+        /// mientras tanto, lanza <see cref="ErrorDeConexion"/> y no hay otro intento.
+        /// </summary>
+        private async Task EsperarAntesDeReintentarAsync(Operacion op, int esperaMs, CancellationToken ct)
+        {
+            try
+            {
+                await Esperar(esperaMs, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException causa) when (ct.IsCancellationRequested)
+            {
+                throw new ErrorDeConexion(op.Id, MotivoDeConexion.Cancelado, causa);
+            }
+            if (ct.IsCancellationRequested) throw new ErrorDeConexion(op.Id, MotivoDeConexion.Cancelado, null);
+            if (Volatile.Read(ref _liberado) != 0) throw new ErrorDeConexion(op.Id, MotivoDeConexion.Liberado, null);
         }
 
         /// <summary>Un intento: envía el pedido y lee la respuesta. El tiempo de espera cubre también la lectura del cuerpo.</summary>
         private async Task<RespuestaCruda> IntentarAsync(Operacion op, PedidoArmado pedido, CancellationToken ct)
         {
             using var mensaje = pedido.CrearMensaje();
+            // El tiempo de espera de este intento, enlazado al token de quien llama.
             using var tiempo = CancellationTokenSource.CreateLinkedTokenSource(ct);
             tiempo.CancelAfter(pedido.TimeoutMs);
             try
@@ -139,10 +197,32 @@ namespace Enrolamiento
             }
             catch (Exception causa) when (!(causa is EnrolamientoError))
             {
-                // Una cancelación que no pidió el llamador es un tiempo agotado: el del SDK o el del HttpClient inyectado.
-                var tiempoAgotado = causa is OperationCanceledException && !ct.IsCancellationRequested;
-                throw new ErrorDeConexion(op.Id, tiempoAgotado, causa);
+                throw new ErrorDeConexion(op.Id, Motivo(causa, ct), causa);
             }
+        }
+
+        /// <summary>
+        /// Por qué falló un intento sin respuesta. Quien llama canceló: cancelado. Se liberó el <see cref="HttpClient"/>
+        /// propio, que corta lo que está en curso: liberado. Cualquier otra cancelación es un tiempo agotado, el del SDK
+        /// o el <c>Timeout</c> del <see cref="HttpClient"/> inyectado. Lo demás es la red.
+        /// </summary>
+        private MotivoDeConexion Motivo(Exception causa, CancellationToken ct)
+        {
+            if (ct.IsCancellationRequested) return MotivoDeConexion.Cancelado;
+            if (_httpPropio && Volatile.Read(ref _liberado) != 0) return MotivoDeConexion.Liberado;
+            return causa is OperationCanceledException ? MotivoDeConexion.TiempoAgotado : MotivoDeConexion.Red;
+        }
+
+        /// <summary>Relanza un error ya lanzado sin perder su traza; uno recién creado sale igual.</summary>
+        private static Exception Relanzar(EnrolamientoError error)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+            return error;
+        }
+
+        private static double AzarCompartido()
+        {
+            lock (Aleatorio) return Aleatorio.NextDouble();
         }
 
         /// <summary>

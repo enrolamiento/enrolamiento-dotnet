@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Enrolamiento.Tests.Fakes;
 using Xunit;
 
 namespace Enrolamiento.Tests.Conformance
@@ -59,6 +60,37 @@ namespace Enrolamiento.Tests.Conformance
         /// <summary>El caso de nombre <paramref name="nombre"/> del archivo.</summary>
         internal static JsonElement Caso(string archivo, string nombre) =>
             Casos(archivo).Single(c => c.GetProperty("nombre").GetString() == nombre);
+
+        /// <summary><c>entrada.params</c> como la entrada por diccionario del cliente: cada valor es su <see cref="JsonElement"/>.</summary>
+        internal static Dictionary<string, object?> Parametros(JsonElement entrada)
+        {
+            var parametros = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var propiedad in entrada.GetProperty("params").EnumerateObject()) parametros[propiedad.Name] = propiedad.Value;
+            return parametros;
+        }
+
+        /// <summary>
+        /// Una respuesta de los vectores para el <see cref="TransporteFalso"/>: <c>{ "red": true }</c> es una falla de red;
+        /// las demás traen <c>status</c>, <c>cabeceras</c> (si vienen) y <c>cuerpo</c>.
+        /// </summary>
+        internal static TransporteFalso.Respuesta Respuesta(JsonElement respuesta)
+        {
+            if (respuesta.TryGetProperty("red", out var red) && red.GetBoolean()) return TransporteFalso.Respuesta.FallaDeRed();
+            var cabeceras = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (respuesta.TryGetProperty("cabeceras", out var conCabeceras))
+            {
+                foreach (var cabecera in conCabeceras.EnumerateObject()) cabeceras[cabecera.Name] = cabecera.Value.GetString()!;
+            }
+            return TransporteFalso.Respuesta.Con(respuesta.GetProperty("status").GetInt32(), respuesta.GetProperty("cuerpo").GetString()!, cabeceras);
+        }
+
+        /// <summary>Los nombres de la clase de <paramref name="error"/> y de sus bases, de la propia a <c>EnrolamientoError</c>.</summary>
+        internal static IReadOnlyList<string> Jerarquia(Exception error)
+        {
+            var nombres = new List<string>();
+            for (var tipo = error.GetType(); tipo != typeof(Exception) && tipo != null; tipo = tipo.BaseType) nombres.Add(tipo.Name);
+            return nombres;
+        }
 
         /// <summary>
         /// Igualdad semántica de dos valores JSON: los objetos sin importar el orden de las claves, los números por

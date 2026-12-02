@@ -77,13 +77,24 @@ Enrolamiento. Dónde se cumple cada una:
    según `Operacion.Ambiente` del catálogo); vectores en `tests/Enrolamiento.Tests/Conformance/ParametrosVectorTests.cs`.
 3. **Claves desconocidas**: `src/Enrolamiento/Validacion.cs` (`RechazarDesconocidas`, `ParecidaA`); vectores en
    `ParametrosVectorTests.cs` y pruebas en `tests/Enrolamiento.Tests/PedidoTests.cs`.
-4. **Reintentos solo según el contrato**: pendiente (Task 5).
+4. **Reintentos solo según el contrato**: `src/Enrolamiento/Reintentos.cs` (`Reintentos.Decidir`: las reglas 1 a 6
+   en orden, los límites, la espera `500 · 2^(intento − 1)` ms con tope de 8000 y factor 0,75-1,25, y
+   `Retry-After` en segundos enteros) y `src/Enrolamiento/ClienteEnrolamiento.cs` (`EnviarAsync`: el ciclo de
+   intentos, el tiempo de espera por intento enlazado al `CancellationToken` de quien llama, y lo cancelado, que no
+   se repite nunca). Las pruebas sustituyen `Esperar` y `Azar` del cliente para no esperar de verdad. Pruebas en
+   `tests/Enrolamiento.Tests/ReintentosTests.cs` y vectores en
+   `tests/Enrolamiento.Tests/Conformance/ReintentosVectorTests.cs`.
 5. **Errores**: `src/Enrolamiento/Errors.cs` (la jerarquía) y `src/Enrolamiento/ClasificadorDeErrores.cs` (la
-   clasificación de una respuesta, en el orden de la guía); pruebas en `tests/Enrolamiento.Tests/ErrorsTests.cs`.
+   clasificación de una respuesta, en el orden de la guía); pruebas en `tests/Enrolamiento.Tests/ErrorsTests.cs` y
+   vectores en `tests/Enrolamiento.Tests/Conformance/ErroresVectorTests.cs`. Un 2xx cuyo cuerpo no es JSON (una
+   página HTML del SII o de un intermediario) sale como `ErrorDeApi` con su status y un mensaje fijo, nunca como
+   `JsonException`: lo valida `Pedido.ExigirJson` y el error lo arma `Pedido.ErrorDeCuerpoIlegible`, que la capa
+   tipada usa también si la deserialización falla.
 6. **Mensajes**: `src/Enrolamiento/Errors.cs` (los mensajes de los errores) y `src/Enrolamiento/Validacion.cs`
    (los de la validación: `Describir` da el largo de un texto, nunca su valor; la URL base no se copia);
    `Pedido.Armar` lanza un mensaje fijo si falla algo que no es del SDK. Los vectores lo comprueban en
-   `ParametrosVectorTests.cs`.
+   `ParametrosVectorTests.cs`. `ErrorDeConexion` distingue en el mensaje la red, el tiempo agotado, la cancelación
+   de quien llama y el cliente liberado con el pedido en curso.
 7. **Webhooks**: `src/Enrolamiento/Webhooks.cs` (`Webhooks.Verificar`, `Webhooks.Firmar`); pruebas en
    `tests/Enrolamiento.Tests/WebhooksTests.cs` y vectores en
    `tests/Enrolamiento.Tests/Conformance/WebhooksVectorTests.cs`.
@@ -97,5 +108,6 @@ Enrolamiento. Dónde se cumple cada una:
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en
     `tests/Enrolamiento.Tests/GeneratorTests.cs`. La integración continua que falla con diff: pendiente (Task 7).
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
-    `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`.
-    Pendiente: `errores.json`, `reintentos.json` (Task 5) y la integración continua (Task 7).
+    `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
+    `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. Pendiente: la
+    integración continua (Task 7).
