@@ -19,7 +19,9 @@ namespace Enrolamiento.Tests
 
         private static IReadOnlyDictionary<string, XElement> Cargar()
         {
-            var ruta = Path.ChangeExtension(typeof(ClienteEnrolamiento).Assembly.Location, ".xml");
+            // La carpeta de salida de las pruebas, no Assembly.Location: en net48 xUnit corre con shadow copy y Location
+            // apunta a la copia en caché, donde no está el .xml (como GeneratorTests.RutaDelContrato).
+            var ruta = Path.Combine(AppContext.BaseDirectory, "Enrolamiento.xml");
             Assert.True(File.Exists(ruta), "No está la documentación XML junto al ensamblado: " + ruta);
             var documento = XDocument.Load(ruta);
             Assert.Equal("Enrolamiento", documento.Root!.Element("assembly")!.Element("name")!.Value);
