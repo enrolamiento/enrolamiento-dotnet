@@ -40,7 +40,7 @@ namespace Enrolamiento.Tests.Fakes
             if (request.Content != null)
             {
                 foreach (var cabecera in request.Content.Headers) cabeceras.Add(new KeyValuePair<string, string>(cabecera.Key, string.Join(", ", cabecera.Value)));
-                cuerpo = Encoding.UTF8.GetString(await request.Content.ReadAsByteArrayAsync(cancellationToken));
+                cuerpo = Encoding.UTF8.GetString(await request.Content.ReadAsByteArrayAsync());
             }
             Respuesta respuesta;
             lock (_pedidos)
@@ -50,8 +50,14 @@ namespace Enrolamiento.Tests.Fakes
                 respuesta = _respuestas.Dequeue();
             }
             if (respuesta.Red) throw new HttpRequestException("Falla de red simulada.");
-            // El token es el del HttpClient: lo cancela su Timeout, el del SDK o el de quien llama.
-            if (respuesta.DemoraMs > 0) await Task.Delay(respuesta.DemoraMs, cancellationToken);
+            if (respuesta.Colgada)
+            {
+                // Nunca responde: solo termina cuando se cancela el token, que es el del HttpClient (lo cancelan su
+                // Timeout y CancelPendingRequests, el tiempo por intento del SDK o el token de quien llama). Ninguna
+                // respuesta compite con la cancelación, así que el resultado no depende de cuánto tarde la máquina.
+                respuesta.AlLlegar?.Invoke();
+                await Task.Delay(-1, cancellationToken);
+            }
             var mensaje = new HttpResponseMessage((HttpStatusCode)respuesta.Status)
             {
                 Content = new ByteArrayContent(Encoding.UTF8.GetBytes(respuesta.Cuerpo)),
@@ -70,19 +76,24 @@ namespace Enrolamiento.Tests.Fakes
         /// <summary>Una respuesta programada.</summary>
         internal sealed class Respuesta
         {
-            private Respuesta(bool red, int status, IReadOnlyDictionary<string, string> cabeceras, string cuerpo, int demoraMs = 0)
+            private Respuesta(bool red, int status, IReadOnlyDictionary<string, string> cabeceras, string cuerpo,
+                bool colgada = false, Action? alLlegar = null)
             {
                 Red = red;
                 Status = status;
                 Cabeceras = cabeceras;
                 Cuerpo = cuerpo;
-                DemoraMs = demoraMs;
+                Colgada = colgada;
+                AlLlegar = alLlegar;
             }
 
             public bool Red { get; }
 
-            /// <summary>Cuánto tarda en responder, en milisegundos; se corta si se cancela el pedido.</summary>
-            public int DemoraMs { get; }
+            /// <summary>No responde nunca: el pedido queda en curso hasta que se cancela.</summary>
+            public bool Colgada { get; }
+
+            /// <summary>Lo que hace el transporte de una respuesta colgada al recibir el pedido (p. ej. cancelarlo).</summary>
+            public Action? AlLlegar { get; }
             public int Status { get; }
             public IReadOnlyDictionary<string, string> Cabeceras { get; }
             public string Cuerpo { get; }
@@ -93,9 +104,12 @@ namespace Enrolamiento.Tests.Fakes
             public static Respuesta Json(int status, string cuerpo) =>
                 Con(status, cuerpo, new Dictionary<string, string> { ["Content-Type"] = "application/json" });
 
-            /// <summary>Un <c>200</c> con <c>{}</c> que tarda <paramref name="demoraMs"/> en llegar.</summary>
-            public static Respuesta Lenta(int demoraMs) =>
-                new Respuesta(false, 200, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{}", demoraMs);
+            /// <summary>
+            /// Una respuesta que no llega nunca. Al recibir el pedido, el transporte corre <paramref name="alLlegar"/>:
+            /// así una prueba cancela en el momento exacto en que el pedido está en curso, sin temporizadores.
+            /// </summary>
+            public static Respuesta Colgar(Action? alLlegar = null) =>
+                new Respuesta(false, 0, new Dictionary<string, string>(), "", colgada: true, alLlegar: alLlegar);
 
             /// <summary>Falla de red: no hay respuesta.</summary>
             public static Respuesta FallaDeRed() => new Respuesta(true, 0, new Dictionary<string, string>(), "");

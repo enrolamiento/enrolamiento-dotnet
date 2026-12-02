@@ -29,7 +29,7 @@ namespace Enrolamiento.Tests
                 .GetCustomAttributes(typeof(InternalsVisibleToAttribute), false)
                 .Cast<InternalsVisibleToAttribute>()
                 .Select(a => a.AssemblyName);
-            var esperado = "Enrolamiento.Tests, PublicKey=" + Convert.ToHexString(pruebas).ToLowerInvariant();
+            var esperado = "Enrolamiento.Tests, PublicKey=" + string.Concat(pruebas.Select(b => b.ToString("x2")));
             Assert.Contains(esperado, visibles, StringComparer.OrdinalIgnoreCase);
         }
     }

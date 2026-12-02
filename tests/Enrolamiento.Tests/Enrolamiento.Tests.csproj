@@ -1,14 +1,32 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!--
+      net48 (el piso real es .NET Framework 4.6.2) corre la suite contra el ensamblado netstandard2.0 con el
+      System.Text.Json del paquete, no con el del runtime 8. Se agrega en Windows, donde puede correr; en otro sistema,
+      -p:ConNet48=true solo sirve para compilarlo.
+    -->
+    <ConNet48 Condition="'$(ConNet48)' == '' and '$(OS)' == 'Windows_NT'">true</ConNet48>
+    <TargetFramework Condition="'$(ConNet48)' != 'true'">net8.0</TargetFramework>
+    <TargetFrameworks Condition="'$(ConNet48)' == 'true'">net8.0;net48</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)..\..\Enrolamiento.snk</AssemblyOriginatorKeyFile>
-    <!-- Destino de Enrolamiento contra el que corren las pruebas: net8.0 o netstandard2.0. -->
+    <!-- Destino de Enrolamiento contra el que corren las pruebas net8.0: net8.0 o netstandard2.0. -->
     <ProbarContra Condition="'$(ProbarContra)' == ''">net8.0</ProbarContra>
+    <!-- El destino de Enrolamiento que cargan estas pruebas: net48 solo puede cargar el netstandard2.0. -->
+    <EnsambladoBajoPrueba>$(ProbarContra)</EnsambladoBajoPrueba>
+    <EnsambladoBajoPrueba Condition="'$(TargetFramework)' == 'net48'">netstandard2.0</EnsambladoBajoPrueba>
   </PropertyGroup>
+
+  <!-- EnsambladoBajoPruebaTests compara este valor con el TargetFrameworkAttribute del Enrolamiento.dll cargado. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EnsambladoBajoPrueba</_Parameter1>
+      <_Parameter2>$(EnsambladoBajoPrueba)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -20,13 +38,17 @@
     El ProjectReference con SetTargetFramework no trae las dependencias del destino netstandard2.0 al deps.json de las
     pruebas (NuGet resuelve las del net8.0): se agregan aquí, con la misma versión.
   -->
-  <ItemGroup Condition="'$(ProbarContra)' == 'netstandard2.0'">
+  <ItemGroup Condition="'$(EnsambladoBajoPrueba)' == 'netstandard2.0'">
     <PackageReference Include="System.Text.Json" Version="$(SystemTextJsonVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Enrolamiento\Enrolamiento.csproj"
-                      SetTargetFramework="TargetFramework=$(ProbarContra)" />
+                      SetTargetFramework="TargetFramework=$(EnsambladoBajoPrueba)" />
   </ItemGroup>
 
 </Project>

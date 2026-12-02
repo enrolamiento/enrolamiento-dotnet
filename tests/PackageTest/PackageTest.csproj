@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Instala el Enrolamiento.0.1.0.nupkg de artifacts/ (dotnet pack src/Enrolamiento -c Release -o artifacts) como lo
+    haría un integrador y lo usa contra un transporte falso. No está en Enrolamiento.sln: necesita el paquete armado.
+    En net48 es una app clásica: sin binding redirects generados, solo los de app.config, que son los que documenta
+    el README.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net48</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../artifacts</RestoreAdditionalProjectSources>
+    <!-- Una caché propia: la global guardaría el primer 0.1.0 empaquetado y nunca vería uno nuevo. -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Enrolamiento" Version="0.1.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+</Project>

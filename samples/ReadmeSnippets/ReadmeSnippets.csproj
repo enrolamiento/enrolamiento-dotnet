@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Los bloques de C# del README, compilados: cada uno es una región «#region readme» de estos archivos, y
+    ReadmeTests (tests/Enrolamiento.Tests) falla si un bloque del README no es igual a una región. No se ejecutan.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Enrolamiento\Enrolamiento.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    El bloque de ASP.NET (.NET Framework) del README, compilado contra el destino netstandard2.0 del SDK y
+    System.Web: ReadmeTests compara el README con sus regiones «#region readme». No se ejecuta.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Web" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Enrolamiento\Enrolamiento.csproj" />
+  </ItemGroup>
+
+</Project>

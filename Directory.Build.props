@@ -8,4 +8,19 @@
     <!-- Versión de System.Text.Json del destino netstandard2.0; las pruebas contra ese destino usan la misma. -->
     <SystemTextJsonVersion>8.0.6</SystemTextJsonVersion>
   </PropertyGroup>
+
+  <!--
+    Las pruebas corridas con -p:ProbarContra=netstandard2.0 compilan y restauran en carpetas propias (bin/netstandard2.0/
+    y obj/netstandard2.0/ dentro de tests/Enrolamiento.Tests): si compartieran bin/ y obj/ con la corrida net8.0,
+    alternar las dos corridas podría probar el ensamblado de la otra. Va aquí y no en el .csproj porque
+    BaseIntermediateOutputPath tiene que fijarse antes de que se importe el SDK.
+  -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Enrolamiento.Tests' and '$(ProbarContra)' == 'netstandard2.0'">
+    <BaseOutputPath>$(MSBuildProjectDirectory)/bin/netstandard2.0/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/netstandard2.0/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <!-- Ninguna de las dos corridas toma como fuente lo que la otra generó en bin/ u obj/. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Enrolamiento.Tests'">
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
 </Project>

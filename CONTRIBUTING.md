@@ -9,8 +9,75 @@ dotnet build -c Release                        # los dos destinos, sin advertenc
 ```
 
 Las dos corridas de `dotnet test` tienen que pasar: `ProbarContra` elige contra cuál de los dos destinos de
-`src/Enrolamiento` corre el proyecto de pruebas, que siempre es `net8.0`. `net48` (el piso real es .NET Framework
-4.6.2) se prueba solo en la integración continua de Windows.
+`src/Enrolamiento` corren las pruebas `net8.0`. La corrida `netstandard2.0` compila y restaura en carpetas propias
+(`tests/Enrolamiento.Tests/bin/netstandard2.0/` y `obj/netstandard2.0/`, en `Directory.Build.props`), así que
+alternar las dos corridas, también con `--no-build`, nunca prueba el ensamblado de la otra. Lo comprueba
+`EnsambladoBajoPruebaTests`: compara el `TargetFrameworkAttribute` del `Enrolamiento.dll` cargado con el destino que
+pidió la corrida (con `--logger "console;verbosity=detailed"` escribe cuál cargó y desde dónde).
+
+En Windows el proyecto de pruebas suma el destino `net48` (el piso real es .NET Framework 4.6.2), que carga el
+ensamblado `netstandard2.0` con el `System.Text.Json` del paquete: `dotnet test tests/Enrolamiento.Tests -f net48`.
+En Linux, `-p:ConNet48=true` lo compila pero no puede correrlo; la integración continua lo corre en Windows. Las
+pruebas no pueden usar API que no existan en .NET Framework 4.8 (`Convert.ToHexString`,
+`ReadAsByteArrayAsync(CancellationToken)`…): compilar con `-p:ConNet48=true` lo detecta.
+
+Las pruebas de tiempos de espera y de cancelación no dependen de la velocidad de la máquina: el transporte falso
+(`TransporteFalso.Respuesta.Colgar`) no responde nunca y, al recibir el pedido, cancela lo que la prueba indique
+(`CancelPendingRequests` del `HttpClient`, que cancela el mismo token que su `Timeout`, o el `CancellationToken` de
+quien llama). Solo el tiempo por intento del SDK (`TimeoutMs`) es un temporizador de verdad, y nada compite con él.
+
+## El humo
+
+`tests/Enrolamiento.SmokeTests` llama al SDK contra un servidor de verdad. Cada prueba se salta, con el motivo, si
+falta su variable:
+
+```sh
+npx --yes @stoplight/prism-cli@5.14.2 mock contract/openapi.json -h 127.0.0.1 -p 4010 &   # la versión de Node
+ENROLAMIENTO_PRISM_URL=http://127.0.0.1:4010 ENROLAMIENTO_HUMO_SANDBOX=1 dotnet test tests/Enrolamiento.SmokeTests
+```
+
+Contra Prism (`PrismTests`), una operación por grupo del cliente: Prism sirve los ejemplos del contrato y responde
+un 4xx a un pedido que no lo cumple, así que pasar exige que el SDK arme un pedido válido y lea la respuesta 200 como
+su tipo. Contra el sandbox (`SandboxTests`, `ENROLAMIENTO_HUMO_SANDBOX=1`), `Certificaciones.V1.StatsAsync` con
+credenciales de prueba: es compartido (5 llamadas por segundo), así que en la integración continua corre en un job
+que no frena el merge, y además cada noche.
+
+## El paquete
+
+`tests/PackageTest` (fuera de `Enrolamiento.sln`) instala el `.nupkg` como lo haría un integrador y lo usa contra un
+transporte falso, en `net8.0` y en `net48`:
+
+```sh
+dotnet pack src/Enrolamiento -c Release -o artifacts
+rm -rf tests/PackageTest/obj/packages                 # su caché propia: sin esto, restaura el paquete anterior
+dotnet run --project tests/PackageTest -f net8.0
+dotnet run --project tests/PackageTest -f net48       # solo en Windows
+```
+
+En `net48` es una app clásica: `AutoGenerateBindingRedirects=false` y un `app.config` escrito a mano con los
+*binding redirects* que documenta el README. Si cambia `SystemTextJsonVersion`, cambian las versiones de ese
+bloque: actualice los dos (lo vigila `ReadmeTests`) y confírmelo en la integración continua de Windows.
+
+## Los bloques del README
+
+Cada bloque `csharp` del README es, tal cual, una región `#region readme` de `samples/ReadmeSnippets` (`net8.0`, con
+ASP.NET Core) o de `samples/ReadmeSnippets.NetFramework` (`net48`, con `System.Web`), proyectos que
+`Enrolamiento.sln` compila y nunca ejecuta. Las directivas `using` del comienzo de un bloque tienen que estar en el
+archivo de su región. `ReadmeTests` falla si un bloque no es una región, si una región no está en el README, si la
+tabla de métodos no es la del cliente o si el bloque de *binding redirects* no es el de `tests/PackageTest/app.config`.
+Para cambiar un ejemplo, cambie la región y copie su texto, sin la sangría, al README.
+
+## La integración continua
+
+`.github/workflows/ci.yml`, con las acciones fijadas por SHA y un comentario `# vN` (Dependabot actualiza los dos,
+cada semana, junto con los paquetes de NuGet):
+
+- `build-test` (Ubuntu): el contrato en formato canónico, `generate --check`, `dotnet build -c Release` y las dos
+  corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v1`.
+- `smoke` (Ubuntu): `PrismTests` contra Prism 5.14.2, con Node 22.
+- `sandbox` (Ubuntu): `SandboxTests`; informa y no frena el merge (`continue-on-error`). Es lo único que corre en la
+  ejecución nocturna.
+- `package-windows`: la suite en `net48`, `dotnet pack` y `PackageTest` en `net8.0` y en `net48`.
 
 ## Los vectores de conformidad
 
@@ -173,17 +240,22 @@ Enrolamiento. Dónde se cumple cada una:
    de quien llama y el cliente liberado con el pedido en curso.
 7. **Webhooks**: `src/Enrolamiento/Webhooks.cs` (`Webhooks.Verificar`, `Webhooks.Firmar`); pruebas en
    `tests/Enrolamiento.Tests/WebhooksTests.cs` y vectores en
-   `tests/Enrolamiento.Tests/Conformance/WebhooksVectorTests.cs`.
+   `tests/Enrolamiento.Tests/Conformance/WebhooksVectorTests.cs`. Los receptores del README, compilados, en
+   `samples/ReadmeSnippets/WebhooksController.cs` (ASP.NET Core) y
+   `samples/ReadmeSnippets.NetFramework/WebhookEnrolamiento.cs` (ASP.NET, `NameValueCollection`).
 8. **Credenciales del entorno**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`ResolverAutorizacion`, en el primer
    pedido); pruebas en `PedidoTests.cs` (`CredencialesDelEntornoTests`).
 9. **Sandbox**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`URL_DEL_SANDBOX`) y `src/Enrolamiento/Validacion.cs`
-   (`ResolverUrlBase`); pruebas en `PedidoTests.cs`.
+   (`ResolverUrlBase`); pruebas en `PedidoTests.cs` y, contra el sandbox de verdad,
+   `tests/Enrolamiento.SmokeTests/SandboxTests.cs`. El README lo muestra en «Probar sin cuenta».
 10. **Publicación**: pendiente (Task 8).
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`),
     `src/Enrolamiento/Generated/Contrato.g.cs` (`VERSION_DEL_CONTRATO`, generado), `src/Enrolamiento/Pedido.cs`
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en
-    `tests/Enrolamiento.Tests/GeneratorTests.cs`. La integración continua que falla con diff: pendiente (Task 7).
+    `tests/Enrolamiento.Tests/GeneratorTests.cs`. La integración continua falla si regenerar da diff (job `build-test`
+de `.github/workflows/ci.yml`: `generate --check` y el contrato en formato canónico).
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
-    `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. Pendiente: la
-    integración continua (Task 7).
+    `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
+    continua los corre fijados a `vectors-v1` (jobs `build-test`, contra los dos destinos, y `package-windows`, en
+    `net48`).

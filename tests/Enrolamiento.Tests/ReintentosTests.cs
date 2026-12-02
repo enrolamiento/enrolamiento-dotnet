@@ -57,9 +57,16 @@ namespace Enrolamiento.Tests
         [Fact]
         public async Task TimeoutDelHttpClientInyectadoEsTiempoAgotadoYNoSeRepiteEnCafDescargar()
         {
-            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Lenta(1000), TransporteFalso.Respuesta.Lenta(1000));
-            using var http = new HttpClient(transporte) { Timeout = TimeSpan.FromMilliseconds(50) };
-            using var cliente = Cliente(http);
+            // El Timeout del HttpClient y CancelPendingRequests cancelan el mismo token (el que el HttpClient le pasa a
+            // su handler, enlazado al del SDK), en .NET 8 y en .NET Framework: el transporte lo cancela al recibir el
+            // pedido, sin esperar un temporizador.
+            HttpClient? http = null;
+            var transporte = new TransporteFalso(
+                TransporteFalso.Respuesta.Colgar(() => http!.CancelPendingRequests()),
+                TransporteFalso.Respuesta.Colgar(() => http!.CancelPendingRequests()));
+            using var inyectado = new HttpClient(transporte);
+            http = inyectado;
+            using var cliente = Cliente(inyectado);
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(cliente, "caf_v1_descargar", Descargar()));
             Assert.True(error.TiempoAgotado);
             Assert.Equal("caf_v1_descargar", error.Operacion);
@@ -69,7 +76,9 @@ namespace Enrolamiento.Tests
         [Fact]
         public async Task TimeoutDelSdkEnUnaIdempotenteSeRepiteHastaMaxReintentos()
         {
-            var transporte = new TransporteFalso(Enumerable.Range(0, 4).Select(_ => TransporteFalso.Respuesta.Lenta(5000)).ToArray());
+            // El tiempo por intento del SDK es lo que se prueba, así que es un temporizador de verdad; el transporte no
+            // responde nunca, así que solo ese temporizador puede terminar cada intento.
+            var transporte = new TransporteFalso(Enumerable.Range(0, 4).Select(_ => TransporteFalso.Respuesta.Colgar()).ToArray());
             using var http = new HttpClient(transporte);
             using var cliente = Cliente(http, ajustar: o => o.TimeoutMs = 50);
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => Enviar(cliente, "certificaciones_v1_consultar", Consultar));
@@ -80,10 +89,13 @@ namespace Enrolamiento.Tests
         [Fact]
         public async Task CancelarQuienLlamaEsErrorDeConexionSinTiempoAgotadoYNoSeRepite()
         {
-            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Lenta(5000), TransporteFalso.Respuesta.Lenta(5000));
+            using var cancelar = new CancellationTokenSource();
+            // Quien llama cancela cuando el pedido ya está en curso: el transporte lo hace al recibirlo.
+            var transporte = new TransporteFalso(
+                TransporteFalso.Respuesta.Colgar(() => cancelar.Cancel()),
+                TransporteFalso.Respuesta.Colgar(() => cancelar.Cancel()));
             using var http = new HttpClient(transporte);
             using var cliente = Cliente(http);
-            using var cancelar = new CancellationTokenSource(50);
             var error = await Assert.ThrowsAsync<ErrorDeConexion>(
                 () => Enviar(cliente, "certificaciones_v1_consultar", Consultar, ct: cancelar.Token));
             Assert.False(error.TiempoAgotado);
@@ -96,7 +108,7 @@ namespace Enrolamiento.Tests
         [Fact]
         public async Task UnTokenYaCanceladoNoSeRepite()
         {
-            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Lenta(5000), TransporteFalso.Respuesta.Lenta(5000));
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Colgar(), TransporteFalso.Respuesta.Colgar());
             using var http = new HttpClient(transporte);
             using var cliente = Cliente(http);
             using var cancelar = new CancellationTokenSource();

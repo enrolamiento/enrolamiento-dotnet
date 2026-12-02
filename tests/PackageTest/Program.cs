@@ -1,0 +1,73 @@
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Reflection;
+using System.Runtime.Versioning;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Enrolamiento;
+
+namespace PackageTest
+{
+    /// <summary>
+    /// El paquete instalado funciona: una llamada tipada (lee JSON con System.Text.Json) y un webhook firmado y
+    /// verificado. Sale con 0 si todo calza; con una excepción si no.
+    /// </summary>
+    internal static class Program
+    {
+        private static int Main()
+        {
+            // Sin SynchronizationContext en una consola: igual que una app clásica que llama .GetAwaiter().GetResult().
+            return Probar().GetAwaiter().GetResult();
+        }
+
+        private static async Task<int> Probar()
+        {
+            var ensamblado = typeof(ClienteEnrolamiento).Assembly;
+            Console.WriteLine("Enrolamiento " + ClienteEnrolamiento.VERSION + " (" +
+                ensamblado.GetCustomAttribute<TargetFrameworkAttribute>()!.FrameworkName + ") desde " + ensamblado.Location);
+            Console.WriteLine("Contrato " + ClienteEnrolamiento.VERSION_DEL_CONTRATO);
+            if (ClienteEnrolamiento.VERSION != "0.1.0") throw new InvalidOperationException("Se esperaba el paquete 0.1.0.");
+
+            var transporte = new TransporteFalso();
+            using (var http = new HttpClient(transporte))
+            using (var cliente = new ClienteEnrolamiento(new OpcionesCliente
+            {
+                Usuario = "11111111-1",
+                Apikey = "apikey-de-prueba",
+                Ambiente = Ambiente.Homologacion,
+                HttpClient = http,
+            }))
+            {
+                var stats = await cliente.Certificaciones.V1.StatsAsync().ConfigureAwait(false);
+                Console.WriteLine("StatsAsync: Total " + stats.Total + ", " + transporte.Url);
+                if (stats.Total != 42) throw new InvalidOperationException("StatsAsync no leyó Total.");
+            }
+
+            var cuerpo = Encoding.UTF8.GetBytes("{\"evento\":\"prueba\"}");
+            var cabeceras = Webhooks.Firmar(cuerpo, "secreto-de-prueba");
+            var evento = Webhooks.Verificar(cuerpo, cabeceras, new OpcionesVerificar { Secreto = "secreto-de-prueba" });
+            Console.WriteLine("Webhooks.Verificar: " + evento.Evento);
+            if (evento.Evento != "prueba") throw new InvalidOperationException("Webhooks.Verificar no leyó el evento.");
+
+            Console.WriteLine("OK");
+            return 0;
+        }
+
+        private sealed class TransporteFalso : HttpMessageHandler
+        {
+            public string? Url { get; private set; }
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                Url = request.Method + " " + request.RequestUri;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"Total\":42,\"PorEstado\":{\"Completada\":40}}", Encoding.UTF8, "application/json"),
+                    RequestMessage = request,
+                });
+            }
+        }
+    }
+}

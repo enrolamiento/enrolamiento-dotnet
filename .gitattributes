@@ -1,0 +1,5 @@
+# LF en todos los sistemas: las pruebas leen fuentes, el README y el contrato, y generate --check compara bytes. En la
+# CI de Windows, git convertiría a CRLF sin esto.
+* text=auto eol=lf
+*.sln -text
+*.snk binary

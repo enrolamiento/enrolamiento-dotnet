@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      # System.Text.Json se queda en la 8 (el piso de .NET Framework 4.6.2 y la versión de las pruebas de
+      # netstandard2.0 la fija SystemTextJsonVersion en Directory.Build.props); subir de mayor es una decisión.
+      - dependency-name: System.Text.Json
+        update-types: ['version-update:semver-major']
+
+  # ci.yml fija las acciones por SHA con un comentario `# vN`:
+  # Dependabot actualiza el SHA y el comentario juntos.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
