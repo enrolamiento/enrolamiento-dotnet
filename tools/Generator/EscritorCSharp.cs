@@ -24,7 +24,9 @@ namespace Enrolamiento.Generator
                 ["Catalogo.g.cs"] = Catalogo(contrato),
                 ["Contrato.g.cs"] = Contrato(contrato),
                 ["Enums.g.cs"] = Enums(contrato),
+                ["Grupos.g.cs"] = Grupos(contrato),
                 ["Modelos.g.cs"] = Modelos(contrato),
+                ["Parametros.g.cs"] = Parametros(contrato),
                 ["PublicAPI.Unshipped.txt"] = ApiPublica(contrato, enviadas),
             };
 
@@ -53,6 +55,31 @@ namespace Enrolamiento.Generator
                 {
                     lineas.Add($"{clase}.{propiedad.NombreJson}.get -> {propiedad.TipoApi}");
                     lineas.Add($"{clase}.{propiedad.NombreJson}.set -> void");
+                }
+            }
+            foreach (var op in contrato.Operaciones)
+            {
+                var clase = "Enrolamiento." + LectorDeContrato.ClaseDeParametros(op);
+                lineas.Add(clase);
+                lineas.Add($"{clase}.{LectorDeContrato.ClaseDeParametros(op)}() -> void");
+                foreach (var propiedad in op.Propiedades)
+                {
+                    lineas.Add($"{clase}.{propiedad.Nombre}.get -> {propiedad.TipoApi}");
+                    lineas.Add($"{clase}.{propiedad.Nombre}.set -> void");
+                }
+            }
+            foreach (var grupo in ArbolDeGrupos(contrato))
+            {
+                var clase = "Enrolamiento." + LectorDeContrato.ClaseDeGrupo(grupo.Camino);
+                lineas.Add(clase);
+                var duenno = grupo.Camino.Count == 1 ? "Enrolamiento.ClienteEnrolamiento" : "Enrolamiento." + LectorDeContrato.ClaseDeGrupo(grupo.Camino.Take(grupo.Camino.Count - 1));
+                lineas.Add($"{duenno}.{LectorDeContrato.Pascal(grupo.Camino[grupo.Camino.Count - 1])}.get -> {clase}!");
+                foreach (var op in grupo.Operaciones)
+                {
+                    var parametros = "Enrolamiento." + LectorDeContrato.ClaseDeParametros(op) + (op.Requeridos.Count > 0 ? "! parametros" : "? parametros = null");
+                    lineas.Add($"{clase}.{LectorDeContrato.Pascal(op.Nombre)}Async({parametros}, Enrolamiento.OpcionesLlamada? opciones = null, " +
+                               "System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> " +
+                               $"System.Threading.Tasks.Task<{op.TipoRespuestaApi}>!");
                 }
             }
             var texto = new StringBuilder("#nullable enable\n");
@@ -170,6 +197,167 @@ namespace Enrolamiento.Generator
             }
             texto.Append("}\n");
             return texto.ToString();
+        }
+
+        /// <summary>Un grupo del cliente: su camino (<c>["certificaciones", "v1"]</c>), sus subgrupos y sus operaciones.</summary>
+        private sealed record Grupo(IReadOnlyList<string> Camino, IReadOnlyList<string> Subgrupos, IReadOnlyList<OperacionLeida> Operaciones);
+
+        /// <summary>Todos los grupos, también los que solo tienen subgrupos (<c>certificaciones</c>), ordenados por camino.</summary>
+        private static List<Grupo> ArbolDeGrupos(ContratoLeido contrato)
+        {
+            var caminos = new SortedSet<string>(System.StringComparer.Ordinal);
+            foreach (var op in contrato.Operaciones)
+            {
+                for (var i = 1; i <= op.Grupo.Count; i++) caminos.Add(string.Join(".", op.Grupo.Take(i)));
+            }
+            return caminos.Select(camino =>
+            {
+                var partes = camino.Split('.');
+                var subgrupos = caminos.Where(c => c.StartsWith(camino + ".", System.StringComparison.Ordinal) && c.Split('.').Length == partes.Length + 1)
+                    .Select(c => c.Split('.').Last()).ToList();
+                var operaciones = contrato.Operaciones.Where(o => string.Join(".", o.Grupo) == camino)
+                    .OrderBy(o => o.Nombre, System.StringComparer.Ordinal).ToList();
+                return new Grupo(partes, subgrupos, operaciones);
+            }).ToList();
+        }
+
+        private static string Parametros(ContratoLeido contrato)
+        {
+            var texto = new StringBuilder(Encabezado(contrato));
+            texto.Append('\n');
+            texto.Append("using System.Collections.Generic;\n\n");
+            texto.Append("namespace Enrolamiento\n{\n");
+            var primero = true;
+            foreach (var op in contrato.Operaciones.OrderBy(LectorDeContrato.ClaseDeParametros, System.StringComparer.Ordinal))
+            {
+                if (!primero) texto.Append('\n');
+                primero = false;
+                var clase = LectorDeContrato.ClaseDeParametros(op);
+                var metodo = "cliente." + string.Concat(op.Grupo.Select(g => LectorDeContrato.Pascal(g) + ".")) + LectorDeContrato.Pascal(op.Nombre) + "Async";
+                texto.Append("    /// <summary>\n");
+                texto.Append($"    /// Los parámetros de <c>{metodo}</c> (operación <c>{op.Id}</c>).\n");
+                texto.Append("    /// Ruta, query, cabeceras y cuerpo van juntos, con los nombres del contrato. Lo que queda en\n");
+                texto.Append("    /// <see langword=\"null\"/> no se envía; si falta un requerido, la llamada lanza\n");
+                texto.Append("    /// <see cref=\"ErrorDeConfiguracion\"/> sin enviar nada.\n");
+                texto.Append("    /// </summary>\n");
+                texto.Append($"    public sealed class {clase}\n    {{\n");
+                for (var i = 0; i < op.Propiedades.Count; i++)
+                {
+                    var propiedad = op.Propiedades[i];
+                    if (i > 0) texto.Append('\n');
+                    Documentar(texto, "        ", propiedad.Descripcion, Lugar(op, propiedad));
+                    texto.Append($"        public {propiedad.Tipo} {propiedad.Identificador} {{ get; set; }}\n");
+                }
+                texto.Append("    }\n");
+            }
+            texto.Append("}\n");
+            return texto.ToString();
+        }
+
+        /// <summary>El comentario de dónde va una propiedad de parámetros y si es requerida.</summary>
+        private static string Lugar(OperacionLeida op, PropiedadDeParametros propiedad)
+        {
+            var lugar = propiedad.Lugar switch
+            {
+                LugarDelParametro.Ruta => "Va en la ruta.",
+                LugarDelParametro.Query => "Va en la query.",
+                LugarDelParametro.Cabecera => $"Va en la cabecera <c>{Xml(propiedad.Cabecera!)}</c>.",
+                _ => "Va en el cuerpo JSON.",
+            };
+            if (propiedad.Clave == "ambiente" && propiedad.Lugar != LugarDelParametro.Cuerpo)
+            {
+                return lugar + " 0 = homologación, 1 = producción. Sin él vale el <c>Ambiente</c> del cliente; sin ninguno de los " +
+                       "dos, la llamada lanza <see cref=\"ErrorDeConfiguracion\"/> sin enviar nada.";
+            }
+            return op.Requeridos.Contains(propiedad.Clave) ? lugar + " Requerido." : lugar;
+        }
+
+        private static string Grupos(ContratoLeido contrato)
+        {
+            var arbol = ArbolDeGrupos(contrato);
+            var texto = new StringBuilder(Encabezado(contrato));
+            texto.Append('\n');
+            texto.Append("using System;\nusing System.Collections.Generic;\nusing System.Threading;\nusing System.Threading.Tasks;\n\n");
+            texto.Append("namespace Enrolamiento\n{\n");
+            texto.Append("    public sealed partial class ClienteEnrolamiento\n    {\n");
+            var raices = arbol.Where(g => g.Camino.Count == 1).ToList();
+            foreach (var grupo in raices)
+            {
+                var clase = LectorDeContrato.ClaseDeGrupo(grupo.Camino);
+                texto.Append($"        /// <summary>Las operaciones del grupo <c>{grupo.Camino[0]}</c> del contrato.</summary>\n");
+                texto.Append($"        public {clase} {LectorDeContrato.Pascal(grupo.Camino[0])} {{ get; private set; }} = null!;\n\n");
+            }
+            texto.Append("        /// <summary>Crea los grupos del cliente; lo llama el constructor.</summary>\n");
+            texto.Append("        private void CrearGrupos()\n        {\n");
+            foreach (var grupo in raices)
+            {
+                texto.Append($"            {LectorDeContrato.Pascal(grupo.Camino[0])} = new {LectorDeContrato.ClaseDeGrupo(grupo.Camino)}(this);\n");
+            }
+            texto.Append("        }\n    }\n");
+            foreach (var grupo in arbol)
+            {
+                var clase = LectorDeContrato.ClaseDeGrupo(grupo.Camino);
+                var camino = string.Join(".", grupo.Camino);
+                var acceso = "cliente." + string.Join(".", grupo.Camino.Select(LectorDeContrato.Pascal));
+                texto.Append('\n');
+                texto.Append($"    /// <summary>Las operaciones del grupo <c>{camino}</c> del contrato (<c>x-sdk-group</c>): <c>{acceso}</c>.</summary>\n");
+                texto.Append($"    public sealed class {clase}\n    {{\n");
+                if (grupo.Operaciones.Count > 0) texto.Append("        private readonly ClienteEnrolamiento _cliente;\n\n");
+                texto.Append($"        internal {clase}(ClienteEnrolamiento cliente)\n        {{\n");
+                if (grupo.Operaciones.Count > 0) texto.Append("            _cliente = cliente;\n");
+                foreach (var sub in grupo.Subgrupos)
+                {
+                    texto.Append($"            {LectorDeContrato.Pascal(sub)} = new {LectorDeContrato.ClaseDeGrupo(grupo.Camino.Concat(new[] { sub }))}(cliente);\n");
+                }
+                texto.Append("        }\n");
+                foreach (var sub in grupo.Subgrupos)
+                {
+                    texto.Append('\n');
+                    texto.Append($"        /// <summary>Las operaciones del grupo <c>{camino}.{sub}</c> del contrato.</summary>\n");
+                    texto.Append($"        public {LectorDeContrato.ClaseDeGrupo(grupo.Camino.Concat(new[] { sub }))} {LectorDeContrato.Pascal(sub)} {{ get; }}\n");
+                }
+                foreach (var op in grupo.Operaciones) Metodo(texto, op);
+                texto.Append("    }\n");
+            }
+            texto.Append("}\n");
+            return texto.ToString();
+        }
+
+        /// <summary>
+        /// Un método <c>…Async</c>: pasa al diccionario del núcleo cada propiedad con valor, con la clave del contrato,
+        /// y llama <c>EnviarTipadoAsync</c>, que valida igual que la entrada por diccionario. Sin <c>await</c>.
+        /// </summary>
+        private static void Metodo(StringBuilder texto, OperacionLeida op)
+        {
+            const string s = "        ";
+            var clase = LectorDeContrato.ClaseDeParametros(op);
+            texto.Append('\n');
+            Documentar(texto, s, op.Resumen ?? $"La operación {op.Id} del contrato.", null);
+            texto.Append($"{s}/// <remarks>Operación <c>{op.Id}</c> del contrato: <c>{op.MetodoHttp} {Xml(op.Ruta)}</c>.</remarks>\n");
+            texto.Append($"{s}/// <param name=\"parametros\">Ruta, query, cabeceras y cuerpo, con los nombres del contrato." +
+                         (op.Requeridos.Count > 0 ? "" : " Opcionales.") + "</param>\n");
+            texto.Append($"{s}/// <param name=\"opciones\">Opciones de esta llamada; ganan a las del cliente.</param>\n");
+            texto.Append($"{s}/// <param name=\"cancellationToken\">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>\n");
+            texto.Append($"{s}/// <returns>La respuesta 200 de la operación.</returns>\n");
+            texto.Append($"{s}/// <exception cref=\"ErrorDeConfiguracion\">Un parámetro o una opción no es válido; no se envió nada.</exception>\n");
+            texto.Append($"{s}/// <exception cref=\"ErrorDeConexion\">No llegó respuesta de la API.</exception>\n");
+            texto.Append($"{s}/// <exception cref=\"ErrorDeApi\">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>\n");
+            var parametros = op.Requeridos.Count > 0 ? $"{clase} parametros" : $"{clase}? parametros = null";
+            texto.Append($"{s}public Task<{op.TipoRespuesta}> {LectorDeContrato.Pascal(op.Nombre)}Async(\n");
+            texto.Append($"{s}    {parametros},\n{s}    OpcionesLlamada? opciones = null,\n{s}    CancellationToken cancellationToken = default)\n");
+            texto.Append($"{s}{{\n");
+            texto.Append($"{s}    var valores = new Dictionary<string, object?>(StringComparer.Ordinal);\n");
+            if (op.Propiedades.Count > 0)
+            {
+                texto.Append($"{s}    if (parametros != null)\n{s}    {{\n");
+                foreach (var propiedad in op.Propiedades)
+                {
+                    texto.Append($"{s}        ClienteEnrolamiento.Poner(valores, {Cadena(propiedad.Clave)}, parametros.{propiedad.Identificador});\n");
+                }
+                texto.Append($"{s}    }}\n");
+            }
+            texto.Append($"{s}    return _cliente.EnviarTipadoAsync<{op.TipoRespuesta}>({Cadena(op.Id)}, valores, opciones, cancellationToken);\n");
+            texto.Append($"{s}}}\n");
         }
 
         /// <summary>

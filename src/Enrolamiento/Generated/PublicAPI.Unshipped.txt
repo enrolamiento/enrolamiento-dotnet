@@ -34,6 +34,70 @@ Enrolamiento.AnulacionMasivaRestultadoAnular
 Enrolamiento.AnulacionMasivaRestultadoAnular.AnulacionMasivaRestultadoAnular() -> void
 Enrolamiento.AnulacionMasivaRestultadoAnular.Anulados.get -> int?
 Enrolamiento.AnulacionMasivaRestultadoAnular.Anulados.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros
+Enrolamiento.CafAnulacionMasivaAnularParametros.CafAnulacionMasivaAnularParametros() -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.ConsultarSii.get -> string?
+Enrolamiento.CafAnulacionMasivaAnularParametros.ConsultarSii.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.Contrasenna.get -> string?
+Enrolamiento.CafAnulacionMasivaAnularParametros.Contrasenna.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.Data.get -> string?
+Enrolamiento.CafAnulacionMasivaAnularParametros.Data.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafAnulacionMasivaAnularParametros.ambiente.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.folioFinal.get -> long?
+Enrolamiento.CafAnulacionMasivaAnularParametros.folioFinal.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.folioInicial.get -> long?
+Enrolamiento.CafAnulacionMasivaAnularParametros.folioInicial.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.mensaje.get -> string?
+Enrolamiento.CafAnulacionMasivaAnularParametros.mensaje.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.rut.get -> string?
+Enrolamiento.CafAnulacionMasivaAnularParametros.rut.set -> void
+Enrolamiento.CafAnulacionMasivaAnularParametros.tipoDocumento.get -> int?
+Enrolamiento.CafAnulacionMasivaAnularParametros.tipoDocumento.set -> void
+Enrolamiento.CafAnulacionMasivaListarParametros
+Enrolamiento.CafAnulacionMasivaListarParametros.CafAnulacionMasivaListarParametros() -> void
+Enrolamiento.CafAnulacionMasivaListarParametros.Contrasenna.get -> string?
+Enrolamiento.CafAnulacionMasivaListarParametros.Contrasenna.set -> void
+Enrolamiento.CafAnulacionMasivaListarParametros.Data.get -> string?
+Enrolamiento.CafAnulacionMasivaListarParametros.Data.set -> void
+Enrolamiento.CafAnulacionMasivaListarParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafAnulacionMasivaListarParametros.ambiente.set -> void
+Enrolamiento.CafAnulacionMasivaListarParametros.rut.get -> string?
+Enrolamiento.CafAnulacionMasivaListarParametros.rut.set -> void
+Enrolamiento.CafAnulacionMasivaListarParametros.tipoDocumento.get -> int?
+Enrolamiento.CafAnulacionMasivaListarParametros.tipoDocumento.set -> void
+Enrolamiento.CafAnuladosParametros
+Enrolamiento.CafAnuladosParametros.CafAnuladosParametros() -> void
+Enrolamiento.CafAnuladosParametros.Contrasenna.get -> string?
+Enrolamiento.CafAnuladosParametros.Contrasenna.set -> void
+Enrolamiento.CafAnuladosParametros.Data.get -> string?
+Enrolamiento.CafAnuladosParametros.Data.set -> void
+Enrolamiento.CafAnuladosParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafAnuladosParametros.ambiente.set -> void
+Enrolamiento.CafAnuladosParametros.rut.get -> string?
+Enrolamiento.CafAnuladosParametros.rut.set -> void
+Enrolamiento.CafAnuladosParametros.tipoDocumento.get -> int?
+Enrolamiento.CafAnuladosParametros.tipoDocumento.set -> void
+Enrolamiento.CafAnularParametros
+Enrolamiento.CafAnularParametros.CafAnularParametros() -> void
+Enrolamiento.CafAnularParametros.Contrasenna.get -> string?
+Enrolamiento.CafAnularParametros.Contrasenna.set -> void
+Enrolamiento.CafAnularParametros.Data.get -> string?
+Enrolamiento.CafAnularParametros.Data.set -> void
+Enrolamiento.CafAnularParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafAnularParametros.ambiente.set -> void
+Enrolamiento.CafAnularParametros.cafFinal.get -> int?
+Enrolamiento.CafAnularParametros.cafFinal.set -> void
+Enrolamiento.CafAnularParametros.cafInicial.get -> int?
+Enrolamiento.CafAnularParametros.cafInicial.set -> void
+Enrolamiento.CafAnularParametros.fin.get -> int?
+Enrolamiento.CafAnularParametros.fin.set -> void
+Enrolamiento.CafAnularParametros.inicio.get -> int?
+Enrolamiento.CafAnularParametros.inicio.set -> void
+Enrolamiento.CafAnularParametros.rut.get -> string?
+Enrolamiento.CafAnularParametros.rut.set -> void
+Enrolamiento.CafAnularParametros.tipoDocumento.get -> int?
+Enrolamiento.CafAnularParametros.tipoDocumento.set -> void
 Enrolamiento.CafAutorizado
 Enrolamiento.CafAutorizado.CafAutorizado() -> void
 Enrolamiento.CafAutorizado.Cantidad.get -> long?
@@ -44,6 +108,116 @@ Enrolamiento.CafAutorizado.FolioFinal.get -> long?
 Enrolamiento.CafAutorizado.FolioFinal.set -> void
 Enrolamiento.CafAutorizado.FolioInicial.get -> long?
 Enrolamiento.CafAutorizado.FolioInicial.set -> void
+Enrolamiento.CafConsultaParametros
+Enrolamiento.CafConsultaParametros.CafConsultaParametros() -> void
+Enrolamiento.CafConsultaParametros.Contrasenna.get -> string?
+Enrolamiento.CafConsultaParametros.Contrasenna.set -> void
+Enrolamiento.CafConsultaParametros.Data.get -> string?
+Enrolamiento.CafConsultaParametros.Data.set -> void
+Enrolamiento.CafConsultaParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafConsultaParametros.ambiente.set -> void
+Enrolamiento.CafConsultaParametros.mesesVentana.get -> int?
+Enrolamiento.CafConsultaParametros.mesesVentana.set -> void
+Enrolamiento.CafConsultaParametros.rut.get -> string?
+Enrolamiento.CafConsultaParametros.rut.set -> void
+Enrolamiento.CafConsultaParametros.tipoDocumento.get -> int?
+Enrolamiento.CafConsultaParametros.tipoDocumento.set -> void
+Enrolamiento.CafDescargarParametros
+Enrolamiento.CafDescargarParametros.CafDescargarParametros() -> void
+Enrolamiento.CafDescargarParametros.ConsultarSii.get -> string?
+Enrolamiento.CafDescargarParametros.ConsultarSii.set -> void
+Enrolamiento.CafDescargarParametros.Contrasenna.get -> string?
+Enrolamiento.CafDescargarParametros.Contrasenna.set -> void
+Enrolamiento.CafDescargarParametros.Data.get -> string?
+Enrolamiento.CafDescargarParametros.Data.set -> void
+Enrolamiento.CafDescargarParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafDescargarParametros.ambiente.set -> void
+Enrolamiento.CafDescargarParametros.cantidad.get -> int?
+Enrolamiento.CafDescargarParametros.cantidad.set -> void
+Enrolamiento.CafDescargarParametros.descargarCafAntiguos.get -> bool?
+Enrolamiento.CafDescargarParametros.descargarCafAntiguos.set -> void
+Enrolamiento.CafDescargarParametros.rut.get -> string?
+Enrolamiento.CafDescargarParametros.rut.set -> void
+Enrolamiento.CafDescargarParametros.tipoDocumento.get -> int?
+Enrolamiento.CafDescargarParametros.tipoDocumento.set -> void
+Enrolamiento.CafDescargarParametros.ultimoFolio.get -> int?
+Enrolamiento.CafDescargarParametros.ultimoFolio.set -> void
+Enrolamiento.CafDetalleFoliosParametros
+Enrolamiento.CafDetalleFoliosParametros.CafDetalleFoliosParametros() -> void
+Enrolamiento.CafDetalleFoliosParametros.Contrasenna.get -> string?
+Enrolamiento.CafDetalleFoliosParametros.Contrasenna.set -> void
+Enrolamiento.CafDetalleFoliosParametros.Data.get -> string?
+Enrolamiento.CafDetalleFoliosParametros.Data.set -> void
+Enrolamiento.CafDetalleFoliosParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafDetalleFoliosParametros.ambiente.set -> void
+Enrolamiento.CafDetalleFoliosParametros.folioFinal.get -> long?
+Enrolamiento.CafDetalleFoliosParametros.folioFinal.set -> void
+Enrolamiento.CafDetalleFoliosParametros.folioInicial.get -> long?
+Enrolamiento.CafDetalleFoliosParametros.folioInicial.set -> void
+Enrolamiento.CafDetalleFoliosParametros.rut.get -> string?
+Enrolamiento.CafDetalleFoliosParametros.rut.set -> void
+Enrolamiento.CafDetalleFoliosParametros.tipoDocumento.get -> int?
+Enrolamiento.CafDetalleFoliosParametros.tipoDocumento.set -> void
+Enrolamiento.CafDetalleFoliosTodosParametros
+Enrolamiento.CafDetalleFoliosTodosParametros.CafDetalleFoliosTodosParametros() -> void
+Enrolamiento.CafDetalleFoliosTodosParametros.Contrasenna.get -> string?
+Enrolamiento.CafDetalleFoliosTodosParametros.Contrasenna.set -> void
+Enrolamiento.CafDetalleFoliosTodosParametros.Data.get -> string?
+Enrolamiento.CafDetalleFoliosTodosParametros.Data.set -> void
+Enrolamiento.CafDetalleFoliosTodosParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafDetalleFoliosTodosParametros.ambiente.set -> void
+Enrolamiento.CafDetalleFoliosTodosParametros.rut.get -> string?
+Enrolamiento.CafDetalleFoliosTodosParametros.rut.set -> void
+Enrolamiento.CafDetalleFoliosTodosParametros.tipoDocumento.get -> int?
+Enrolamiento.CafDetalleFoliosTodosParametros.tipoDocumento.set -> void
+Enrolamiento.CafEstadoFoliosParametros
+Enrolamiento.CafEstadoFoliosParametros.CafEstadoFoliosParametros() -> void
+Enrolamiento.CafEstadoFoliosParametros.Contrasenna.get -> string?
+Enrolamiento.CafEstadoFoliosParametros.Contrasenna.set -> void
+Enrolamiento.CafEstadoFoliosParametros.Data.get -> string?
+Enrolamiento.CafEstadoFoliosParametros.Data.set -> void
+Enrolamiento.CafEstadoFoliosParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafEstadoFoliosParametros.ambiente.set -> void
+Enrolamiento.CafEstadoFoliosParametros.folioFinal.get -> long?
+Enrolamiento.CafEstadoFoliosParametros.folioFinal.set -> void
+Enrolamiento.CafEstadoFoliosParametros.folioInicial.get -> long?
+Enrolamiento.CafEstadoFoliosParametros.folioInicial.set -> void
+Enrolamiento.CafEstadoFoliosParametros.rut.get -> string?
+Enrolamiento.CafEstadoFoliosParametros.rut.set -> void
+Enrolamiento.CafEstadoFoliosParametros.tipoDocumento.get -> int?
+Enrolamiento.CafEstadoFoliosParametros.tipoDocumento.set -> void
+Enrolamiento.CafListarParametros
+Enrolamiento.CafListarParametros.CafListarParametros() -> void
+Enrolamiento.CafListarParametros.Contrasenna.get -> string?
+Enrolamiento.CafListarParametros.Contrasenna.set -> void
+Enrolamiento.CafListarParametros.Data.get -> string?
+Enrolamiento.CafListarParametros.Data.set -> void
+Enrolamiento.CafListarParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafListarParametros.ambiente.set -> void
+Enrolamiento.CafListarParametros.rut.get -> string?
+Enrolamiento.CafListarParametros.rut.set -> void
+Enrolamiento.CafListarParametros.tipoDocumento.get -> int?
+Enrolamiento.CafListarParametros.tipoDocumento.set -> void
+Enrolamiento.CafOlvidarMemoriaParametros
+Enrolamiento.CafOlvidarMemoriaParametros.CafOlvidarMemoriaParametros() -> void
+Enrolamiento.CafOlvidarMemoriaParametros.rut.get -> string?
+Enrolamiento.CafOlvidarMemoriaParametros.rut.set -> void
+Enrolamiento.CafReobtenerParametros
+Enrolamiento.CafReobtenerParametros.CafReobtenerParametros() -> void
+Enrolamiento.CafReobtenerParametros.Contrasenna.get -> string?
+Enrolamiento.CafReobtenerParametros.Contrasenna.set -> void
+Enrolamiento.CafReobtenerParametros.Data.get -> string?
+Enrolamiento.CafReobtenerParametros.Data.set -> void
+Enrolamiento.CafReobtenerParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafReobtenerParametros.ambiente.set -> void
+Enrolamiento.CafReobtenerParametros.descargarCafAntiguos.get -> bool?
+Enrolamiento.CafReobtenerParametros.descargarCafAntiguos.set -> void
+Enrolamiento.CafReobtenerParametros.folioInicial.get -> int?
+Enrolamiento.CafReobtenerParametros.folioInicial.set -> void
+Enrolamiento.CafReobtenerParametros.rut.get -> string?
+Enrolamiento.CafReobtenerParametros.rut.set -> void
+Enrolamiento.CafReobtenerParametros.tipoDocumento.get -> int?
+Enrolamiento.CafReobtenerParametros.tipoDocumento.set -> void
 Enrolamiento.CafSinRevisar
 Enrolamiento.CafSinRevisar.CafSinRevisar() -> void
 Enrolamiento.CafSinRevisar.FolioFinal.get -> long?
@@ -70,6 +244,18 @@ Enrolamiento.CafVencidoPorAnular.TipoDocumento.get -> int
 Enrolamiento.CafVencidoPorAnular.TipoDocumento.set -> void
 Enrolamiento.CafVencidoPorAnular.TramosDisponibles.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.RangoFolio!>?
 Enrolamiento.CafVencidoPorAnular.TramosDisponibles.set -> void
+Enrolamiento.CafVencidosParametros
+Enrolamiento.CafVencidosParametros.CafVencidosParametros() -> void
+Enrolamiento.CafVencidosParametros.Contrasenna.get -> string?
+Enrolamiento.CafVencidosParametros.Contrasenna.set -> void
+Enrolamiento.CafVencidosParametros.Data.get -> string?
+Enrolamiento.CafVencidosParametros.Data.set -> void
+Enrolamiento.CafVencidosParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CafVencidosParametros.ambiente.set -> void
+Enrolamiento.CafVencidosParametros.continuar.get -> string?
+Enrolamiento.CafVencidosParametros.continuar.set -> void
+Enrolamiento.CafVencidosParametros.rut.get -> string?
+Enrolamiento.CafVencidosParametros.rut.set -> void
 Enrolamiento.Certificacion
 Enrolamiento.Certificacion.Actecos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Acteco!>?
 Enrolamiento.Certificacion.Actecos.set -> void
@@ -118,17 +304,235 @@ Enrolamiento.Certificacion.Servicios.get -> System.Collections.Generic.IReadOnly
 Enrolamiento.Certificacion.Servicios.set -> void
 Enrolamiento.Certificacion.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
 Enrolamiento.Certificacion.Sets.set -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.CertificacionesV1ActualizarCasillasIntercambioParametros() -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.Contrasenna.get -> string?
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.Contrasenna.set -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.Data.get -> string?
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.Data.set -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.ambiente.set -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.correoContactoEmpresa.get -> string?
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.correoContactoEmpresa.set -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.correoContactoSii.get -> string?
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.correoContactoSii.set -> void
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros.rut.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros
+Enrolamiento.CertificacionesV1ActualizarParametros.CertificacionesV1ActualizarParametros() -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Certificado.get -> Enrolamiento.Certificado?
+Enrolamiento.CertificacionesV1ActualizarParametros.Certificado.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Direccion.get -> string?
+Enrolamiento.CertificacionesV1ActualizarParametros.Direccion.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.DireccionRegional.get -> string?
+Enrolamiento.CertificacionesV1ActualizarParametros.DireccionRegional.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Giro.get -> string?
+Enrolamiento.CertificacionesV1ActualizarParametros.Giro.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
+Enrolamiento.CertificacionesV1ActualizarParametros.Productos.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.RazonSocial.get -> string?
+Enrolamiento.CertificacionesV1ActualizarParametros.RazonSocial.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Referencia.get -> string?
+Enrolamiento.CertificacionesV1ActualizarParametros.Referencia.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Servicios.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Servicio!>?
+Enrolamiento.CertificacionesV1ActualizarParametros.Servicios.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV1ActualizarParametros.Sets.set -> void
+Enrolamiento.CertificacionesV1ActualizarParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1ActualizarParametros.rut.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros
+Enrolamiento.CertificacionesV1BuscarParametros.CertificacionesV1BuscarParametros() -> void
+Enrolamiento.CertificacionesV1BuscarParametros.Estado.get -> string?
+Enrolamiento.CertificacionesV1BuscarParametros.Estado.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros.Estapa.get -> string?
+Enrolamiento.CertificacionesV1BuscarParametros.Estapa.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros.Fecha.get -> string?
+Enrolamiento.CertificacionesV1BuscarParametros.Fecha.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros.PasoEnSII.get -> string?
+Enrolamiento.CertificacionesV1BuscarParametros.PasoEnSII.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros.RUT.get -> string?
+Enrolamiento.CertificacionesV1BuscarParametros.RUT.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros.cantidadPorPagina.get -> int?
+Enrolamiento.CertificacionesV1BuscarParametros.cantidadPorPagina.set -> void
+Enrolamiento.CertificacionesV1BuscarParametros.pagina.get -> int?
+Enrolamiento.CertificacionesV1BuscarParametros.pagina.set -> void
+Enrolamiento.CertificacionesV1ConsultarParametros
+Enrolamiento.CertificacionesV1ConsultarParametros.CertificacionesV1ConsultarParametros() -> void
+Enrolamiento.CertificacionesV1ConsultarParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1ConsultarParametros.rut.set -> void
+Enrolamiento.CertificacionesV1CrearParametros
+Enrolamiento.CertificacionesV1CrearParametros.CertData.get -> string?
+Enrolamiento.CertificacionesV1CrearParametros.CertData.set -> void
+Enrolamiento.CertificacionesV1CrearParametros.CertificacionesV1CrearParametros() -> void
+Enrolamiento.CertificacionesV1CrearParametros.Contrasenna.get -> string?
+Enrolamiento.CertificacionesV1CrearParametros.Contrasenna.set -> void
+Enrolamiento.CertificacionesV1CrearParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV1CrearParametros.Sets.set -> void
+Enrolamiento.CertificacionesV1CrearParametros.TodosSets.get -> bool?
+Enrolamiento.CertificacionesV1CrearParametros.TodosSets.set -> void
+Enrolamiento.CertificacionesV1CrearParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1CrearParametros.rut.set -> void
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.CertificacionesV1DeclararCumplimientoParametros() -> void
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.Contrasenna.get -> string?
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.Contrasenna.set -> void
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.Data.get -> string?
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.Data.set -> void
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.correoContactoEmpresa.get -> string?
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.correoContactoEmpresa.set -> void
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.correoContactoSii.get -> string?
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.correoContactoSii.set -> void
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1DeclararCumplimientoParametros.rut.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros
+Enrolamiento.CertificacionesV1IniciarParametros.CertificacionesV1IniciarParametros() -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Certificado.get -> Enrolamiento.Certificado?
+Enrolamiento.CertificacionesV1IniciarParametros.Certificado.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Direccion.get -> string?
+Enrolamiento.CertificacionesV1IniciarParametros.Direccion.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.DireccionRegional.get -> string?
+Enrolamiento.CertificacionesV1IniciarParametros.DireccionRegional.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Giro.get -> string?
+Enrolamiento.CertificacionesV1IniciarParametros.Giro.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
+Enrolamiento.CertificacionesV1IniciarParametros.Productos.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.RazonSocial.get -> string?
+Enrolamiento.CertificacionesV1IniciarParametros.RazonSocial.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Referencia.get -> string?
+Enrolamiento.CertificacionesV1IniciarParametros.Referencia.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Servicios.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Servicio!>?
+Enrolamiento.CertificacionesV1IniciarParametros.Servicios.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV1IniciarParametros.Sets.set -> void
+Enrolamiento.CertificacionesV1IniciarParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1IniciarParametros.rut.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros
+Enrolamiento.CertificacionesV1ReiniciarParametros.CertificacionesV1ReiniciarParametros() -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Certificado.get -> Enrolamiento.Certificado?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Certificado.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Direccion.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Direccion.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.DireccionRegional.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.DireccionRegional.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Giro.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Giro.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Motivo.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Motivo.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Paso.get -> Enrolamiento.ReiniciarProceso?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Paso.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Productos.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.RazonSocial.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.RazonSocial.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Referencia.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Referencia.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Servicios.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Servicio!>?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Servicios.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV1ReiniciarParametros.Sets.set -> void
+Enrolamiento.CertificacionesV1ReiniciarParametros.rut.get -> string?
+Enrolamiento.CertificacionesV1ReiniciarParametros.rut.set -> void
+Enrolamiento.CertificacionesV1StatsParametros
+Enrolamiento.CertificacionesV1StatsParametros.CertificacionesV1StatsParametros() -> void
+Enrolamiento.CertificacionesV2ActualizarParametros
+Enrolamiento.CertificacionesV2ActualizarParametros.CertificacionesV2ActualizarParametros() -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Certificado.get -> Enrolamiento.Certificado?
+Enrolamiento.CertificacionesV2ActualizarParametros.Certificado.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Direccion.get -> string?
+Enrolamiento.CertificacionesV2ActualizarParametros.Direccion.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.DireccionRegional.get -> string?
+Enrolamiento.CertificacionesV2ActualizarParametros.DireccionRegional.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Giro.get -> string?
+Enrolamiento.CertificacionesV2ActualizarParametros.Giro.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
+Enrolamiento.CertificacionesV2ActualizarParametros.Productos.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.RazonSocial.get -> string?
+Enrolamiento.CertificacionesV2ActualizarParametros.RazonSocial.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Referencia.get -> string?
+Enrolamiento.CertificacionesV2ActualizarParametros.Referencia.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Servicios.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Servicio!>?
+Enrolamiento.CertificacionesV2ActualizarParametros.Servicios.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV2ActualizarParametros.Sets.set -> void
+Enrolamiento.CertificacionesV2ActualizarParametros.rut.get -> string?
+Enrolamiento.CertificacionesV2ActualizarParametros.rut.set -> void
+Enrolamiento.CertificacionesV2CrearParametros
+Enrolamiento.CertificacionesV2CrearParametros.CertData.get -> string?
+Enrolamiento.CertificacionesV2CrearParametros.CertData.set -> void
+Enrolamiento.CertificacionesV2CrearParametros.CertificacionesV2CrearParametros() -> void
+Enrolamiento.CertificacionesV2CrearParametros.Contrasenna.get -> string?
+Enrolamiento.CertificacionesV2CrearParametros.Contrasenna.set -> void
+Enrolamiento.CertificacionesV2CrearParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV2CrearParametros.Sets.set -> void
+Enrolamiento.CertificacionesV2CrearParametros.TodosSets.get -> bool?
+Enrolamiento.CertificacionesV2CrearParametros.TodosSets.set -> void
+Enrolamiento.CertificacionesV2CrearParametros.rut.get -> string?
+Enrolamiento.CertificacionesV2CrearParametros.rut.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros
+Enrolamiento.CertificacionesV2IniciarParametros.CertificacionesV2IniciarParametros() -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Certificado.get -> Enrolamiento.Certificado?
+Enrolamiento.CertificacionesV2IniciarParametros.Certificado.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Direccion.get -> string?
+Enrolamiento.CertificacionesV2IniciarParametros.Direccion.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.DireccionRegional.get -> string?
+Enrolamiento.CertificacionesV2IniciarParametros.DireccionRegional.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Giro.get -> string?
+Enrolamiento.CertificacionesV2IniciarParametros.Giro.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
+Enrolamiento.CertificacionesV2IniciarParametros.Productos.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.RazonSocial.get -> string?
+Enrolamiento.CertificacionesV2IniciarParametros.RazonSocial.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Referencia.get -> string?
+Enrolamiento.CertificacionesV2IniciarParametros.Referencia.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Servicios.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Servicio!>?
+Enrolamiento.CertificacionesV2IniciarParametros.Servicios.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
+Enrolamiento.CertificacionesV2IniciarParametros.Sets.set -> void
+Enrolamiento.CertificacionesV2IniciarParametros.rut.get -> string?
+Enrolamiento.CertificacionesV2IniciarParametros.rut.set -> void
 Enrolamiento.Certificado
 Enrolamiento.Certificado.Certificado() -> void
 Enrolamiento.Certificado.Contrasenna.get -> string!
 Enrolamiento.Certificado.Contrasenna.set -> void
 Enrolamiento.Certificado.Data.get -> string!
 Enrolamiento.Certificado.Data.set -> void
+Enrolamiento.CertificadosDescargarECertParametros
+Enrolamiento.CertificadosDescargarECertParametros.CertificadosDescargarECertParametros() -> void
+Enrolamiento.CertificadosDescargarECertParametros.Contrasenna.get -> string?
+Enrolamiento.CertificadosDescargarECertParametros.Contrasenna.set -> void
+Enrolamiento.CertificadosDescargarECertParametros.ContrasennaPfx.get -> string?
+Enrolamiento.CertificadosDescargarECertParametros.ContrasennaPfx.set -> void
+Enrolamiento.CertificadosDescargarECertParametros.Usuario.get -> string?
+Enrolamiento.CertificadosDescargarECertParametros.Usuario.set -> void
+Enrolamiento.CertificadosSolicitarParametros
+Enrolamiento.CertificadosSolicitarParametros.CertificadosSolicitarParametros() -> void
+Enrolamiento.CertificadosSolicitarParametros.Empresa.get -> Enrolamiento.Empresa?
+Enrolamiento.CertificadosSolicitarParametros.Empresa.set -> void
+Enrolamiento.CertificadosSolicitarParametros.Subscriptor.get -> Enrolamiento.Subscriptor?
+Enrolamiento.CertificadosSolicitarParametros.Subscriptor.set -> void
+Enrolamiento.CertificadosValidarParametros
+Enrolamiento.CertificadosValidarParametros.CertificadosValidarParametros() -> void
+Enrolamiento.CertificadosValidarParametros.Contrasenna.get -> string?
+Enrolamiento.CertificadosValidarParametros.Contrasenna.set -> void
+Enrolamiento.CertificadosValidarParametros.Data.get -> string?
+Enrolamiento.CertificadosValidarParametros.Data.set -> void
+Enrolamiento.CertificadosValidarParametros.actualizar.get -> bool?
+Enrolamiento.CertificadosValidarParametros.actualizar.set -> void
+Enrolamiento.CertificadosValidarParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.CertificadosValidarParametros.ambiente.set -> void
+Enrolamiento.CertificadosValidarParametros.rut.get -> string?
+Enrolamiento.CertificadosValidarParametros.rut.set -> void
 Enrolamiento.ClasificacionError
 Enrolamiento.ClasificacionError.Admin = 2 -> Enrolamiento.ClasificacionError
 Enrolamiento.ClasificacionError.Cliente = 3 -> Enrolamiento.ClasificacionError
 Enrolamiento.ClasificacionError.Ninguno = 0 -> Enrolamiento.ClasificacionError
 Enrolamiento.ClasificacionError.Sistema = 1 -> Enrolamiento.ClasificacionError
+Enrolamiento.ClienteEnrolamiento.Caf.get -> Enrolamiento.GrupoCaf!
+Enrolamiento.ClienteEnrolamiento.Certificaciones.get -> Enrolamiento.GrupoCertificaciones!
+Enrolamiento.ClienteEnrolamiento.Certificados.get -> Enrolamiento.GrupoCertificados!
+Enrolamiento.ClienteEnrolamiento.Empresas.get -> Enrolamiento.GrupoEmpresas!
+Enrolamiento.ClienteEnrolamiento.Portabilidad.get -> Enrolamiento.GrupoPortabilidad!
+Enrolamiento.ClienteEnrolamiento.Respaldos.get -> Enrolamiento.GrupoRespaldos!
 Enrolamiento.ConsultaMasivaRestultadoCAF
 Enrolamiento.ConsultaMasivaRestultadoCAF.Cantidad.get -> long?
 Enrolamiento.ConsultaMasivaRestultadoCAF.Cantidad.set -> void
@@ -279,6 +683,28 @@ Enrolamiento.EmpresaInfo.RepresentantesLegales.get -> System.Collections.Generic
 Enrolamiento.EmpresaInfo.RepresentantesLegales.set -> void
 Enrolamiento.EmpresaInfo.Sucursales.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Sucursal!>?
 Enrolamiento.EmpresaInfo.Sucursales.set -> void
+Enrolamiento.EmpresasDatosParametros
+Enrolamiento.EmpresasDatosParametros.Contrasenna.get -> string?
+Enrolamiento.EmpresasDatosParametros.Contrasenna.set -> void
+Enrolamiento.EmpresasDatosParametros.Data.get -> string?
+Enrolamiento.EmpresasDatosParametros.Data.set -> void
+Enrolamiento.EmpresasDatosParametros.EmpresasDatosParametros() -> void
+Enrolamiento.EmpresasDatosParametros.representantes.get -> bool?
+Enrolamiento.EmpresasDatosParametros.representantes.set -> void
+Enrolamiento.EmpresasDatosParametros.rut.get -> string?
+Enrolamiento.EmpresasDatosParametros.rut.set -> void
+Enrolamiento.EmpresasPermisosParametros
+Enrolamiento.EmpresasPermisosParametros.Contrasenna.get -> string?
+Enrolamiento.EmpresasPermisosParametros.Contrasenna.set -> void
+Enrolamiento.EmpresasPermisosParametros.Data.get -> string?
+Enrolamiento.EmpresasPermisosParametros.Data.set -> void
+Enrolamiento.EmpresasPermisosParametros.EmpresasPermisosParametros() -> void
+Enrolamiento.EmpresasPermisosParametros.ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.EmpresasPermisosParametros.ambiente.set -> void
+Enrolamiento.EmpresasPermisosParametros.rutEmpresa.get -> string?
+Enrolamiento.EmpresasPermisosParametros.rutEmpresa.set -> void
+Enrolamiento.EmpresasPermisosParametros.rutUsuario.get -> string?
+Enrolamiento.EmpresasPermisosParametros.rutUsuario.set -> void
 Enrolamiento.ErrorFramework
 Enrolamiento.ErrorFramework.ErrorFramework() -> void
 Enrolamiento.ErrorFramework.ExceptionMessage.get -> string?
@@ -312,6 +738,50 @@ Enrolamiento.EtapaCertificacion.ConfiguracionSII = 2 -> Enrolamiento.EtapaCertif
 Enrolamiento.EtapaCertificacion.DeclaracionFinal = 3 -> Enrolamiento.EtapaCertificacion
 Enrolamiento.EtapaCertificacion.IngresoDatos = 1 -> Enrolamiento.EtapaCertificacion
 Enrolamiento.EtapaCertificacion.VerificacionSII = 0 -> Enrolamiento.EtapaCertificacion
+Enrolamiento.GrupoCaf
+Enrolamiento.GrupoCaf.AnulacionMasivaAnularAsync(Enrolamiento.CafAnulacionMasivaAnularParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.AnulacionMasivaRestultadoAnular!>!
+Enrolamiento.GrupoCaf.AnulacionMasivaListarAsync(Enrolamiento.CafAnulacionMasivaListarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ConsultaMasivaRestultadoListar!>!
+Enrolamiento.GrupoCaf.AnuladosAsync(Enrolamiento.CafAnuladosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.RestultadoFoliosAnulados!>!
+Enrolamiento.GrupoCaf.AnularAsync(Enrolamiento.CafAnularParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCaf.ConsultaAsync(Enrolamiento.CafConsultaParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.RestultadoConsultaFolios!>!
+Enrolamiento.GrupoCaf.DescargarAsync(Enrolamiento.CafDescargarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Enrolamiento.GrupoCaf.DetalleFoliosAsync(Enrolamiento.CafDetalleFoliosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ResultadoDetalleFolios!>!
+Enrolamiento.GrupoCaf.DetalleFoliosTodosAsync(Enrolamiento.CafDetalleFoliosTodosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ResultadoDetalleFolios!>!
+Enrolamiento.GrupoCaf.EstadoFoliosAsync(Enrolamiento.CafEstadoFoliosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ResultadoEstadoFolios!>!
+Enrolamiento.GrupoCaf.ListarAsync(Enrolamiento.CafListarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ConsultaMasivaRestultadoListar!>!
+Enrolamiento.GrupoCaf.OlvidarMemoriaAsync(Enrolamiento.CafOlvidarMemoriaParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Enrolamiento.GrupoCaf.ReobtenerAsync(Enrolamiento.CafReobtenerParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Enrolamiento.GrupoCaf.VencidosAsync(Enrolamiento.CafVencidosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ResultadoCafVencidos!>!
+Enrolamiento.GrupoCertificaciones
+Enrolamiento.GrupoCertificaciones.V1.get -> Enrolamiento.GrupoCertificacionesV1!
+Enrolamiento.GrupoCertificaciones.V2.get -> Enrolamiento.GrupoCertificacionesV2!
+Enrolamiento.GrupoCertificacionesV1
+Enrolamiento.GrupoCertificacionesV1.ActualizarAsync(Enrolamiento.CertificacionesV1ActualizarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificacionesV1.ActualizarCasillasIntercambioAsync(Enrolamiento.CertificacionesV1ActualizarCasillasIntercambioParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificacionesV1.BuscarAsync(Enrolamiento.CertificacionesV1BuscarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Enrolamiento.Certificacion!>!>!
+Enrolamiento.GrupoCertificacionesV1.ConsultarAsync(Enrolamiento.CertificacionesV1ConsultarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.Certificacion!>!
+Enrolamiento.GrupoCertificacionesV1.CrearAsync(Enrolamiento.CertificacionesV1CrearParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.Certificacion!>!
+Enrolamiento.GrupoCertificacionesV1.DeclararCumplimientoAsync(Enrolamiento.CertificacionesV1DeclararCumplimientoParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificacionesV1.IniciarAsync(Enrolamiento.CertificacionesV1IniciarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificacionesV1.ReiniciarAsync(Enrolamiento.CertificacionesV1ReiniciarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificacionesV1.StatsAsync(Enrolamiento.CertificacionesV1StatsParametros? parametros = null, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.Estadisticas!>!
+Enrolamiento.GrupoCertificacionesV2
+Enrolamiento.GrupoCertificacionesV2.ActualizarAsync(Enrolamiento.CertificacionesV2ActualizarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificacionesV2.CrearAsync(Enrolamiento.CertificacionesV2CrearParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.Certificacion!>!
+Enrolamiento.GrupoCertificacionesV2.IniciarAsync(Enrolamiento.CertificacionesV2IniciarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoCertificados
+Enrolamiento.GrupoCertificados.DescargarECertAsync(Enrolamiento.CertificadosDescargarECertParametros? parametros = null, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Enrolamiento.GrupoCertificados.SolicitarAsync(Enrolamiento.CertificadosSolicitarParametros? parametros = null, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Enrolamiento.GrupoCertificados.ValidarAsync(Enrolamiento.CertificadosValidarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoEmpresas
+Enrolamiento.GrupoEmpresas.DatosAsync(Enrolamiento.EmpresasDatosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.EmpresaInfo!>!
+Enrolamiento.GrupoEmpresas.PermisosAsync(Enrolamiento.EmpresasPermisosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Enrolamiento.GrupoPortabilidad
+Enrolamiento.GrupoPortabilidad.SesionesAsync(Enrolamiento.PortabilidadSesionesParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.SesionDePortabilidad!>!
+Enrolamiento.GrupoRespaldos
+Enrolamiento.GrupoRespaldos.ConsultarAsync(Enrolamiento.RespaldosConsultarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.Respaldo!>!
+Enrolamiento.GrupoRespaldos.DescargarAsync(Enrolamiento.RespaldosDescargarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.DescargaDeRespaldo!>!
+Enrolamiento.GrupoRespaldos.ListarAsync(Enrolamiento.RespaldosListarParametros? parametros = null, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.ListaDeRespaldos!>!
 Enrolamiento.ListaDeRespaldos
 Enrolamiento.ListaDeRespaldos.ListaDeRespaldos() -> void
 Enrolamiento.ListaDeRespaldos.respaldos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Respaldo!>!
@@ -343,6 +813,20 @@ Enrolamiento.PendienteDeUltimoFolio.Id.set -> void
 Enrolamiento.PendienteDeUltimoFolio.PendienteDeUltimoFolio() -> void
 Enrolamiento.PendienteDeUltimoFolio.Periodo.get -> string?
 Enrolamiento.PendienteDeUltimoFolio.Periodo.set -> void
+Enrolamiento.PortabilidadSesionesParametros
+Enrolamiento.PortabilidadSesionesParametros.PortabilidadSesionesParametros() -> void
+Enrolamiento.PortabilidadSesionesParametros.email.get -> string?
+Enrolamiento.PortabilidadSesionesParametros.email.set -> void
+Enrolamiento.PortabilidadSesionesParametros.escenario.get -> string?
+Enrolamiento.PortabilidadSesionesParametros.escenario.set -> void
+Enrolamiento.PortabilidadSesionesParametros.prueba.get -> bool?
+Enrolamiento.PortabilidadSesionesParametros.prueba.set -> void
+Enrolamiento.PortabilidadSesionesParametros.referencia_externa.get -> string?
+Enrolamiento.PortabilidadSesionesParametros.referencia_externa.set -> void
+Enrolamiento.PortabilidadSesionesParametros.rut.get -> string?
+Enrolamiento.PortabilidadSesionesParametros.rut.set -> void
+Enrolamiento.PortabilidadSesionesParametros.url_retorno.get -> string?
+Enrolamiento.PortabilidadSesionesParametros.url_retorno.set -> void
 Enrolamiento.Producto
 Enrolamiento.Producto.Nombre.get -> string?
 Enrolamiento.Producto.Nombre.set -> void
@@ -411,6 +895,18 @@ Enrolamiento.RespaldoDocumentos.faltantes.get -> int?
 Enrolamiento.RespaldoDocumentos.faltantes.set -> void
 Enrolamiento.RespaldoDocumentos.recibidos.get -> int?
 Enrolamiento.RespaldoDocumentos.recibidos.set -> void
+Enrolamiento.RespaldosConsultarParametros
+Enrolamiento.RespaldosConsultarParametros.RespaldosConsultarParametros() -> void
+Enrolamiento.RespaldosConsultarParametros.id.get -> string?
+Enrolamiento.RespaldosConsultarParametros.id.set -> void
+Enrolamiento.RespaldosDescargarParametros
+Enrolamiento.RespaldosDescargarParametros.RespaldosDescargarParametros() -> void
+Enrolamiento.RespaldosDescargarParametros.id.get -> string?
+Enrolamiento.RespaldosDescargarParametros.id.set -> void
+Enrolamiento.RespaldosListarParametros
+Enrolamiento.RespaldosListarParametros.RespaldosListarParametros() -> void
+Enrolamiento.RespaldosListarParametros.rut.get -> string?
+Enrolamiento.RespaldosListarParametros.rut.set -> void
 Enrolamiento.RestultadoConsultaFolios
 Enrolamiento.RestultadoConsultaFolios.Cafs.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.CafAutorizado!>?
 Enrolamiento.RestultadoConsultaFolios.Cafs.set -> void

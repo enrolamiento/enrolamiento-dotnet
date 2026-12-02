@@ -6,7 +6,31 @@ using System.Text.RegularExpressions;
 
 namespace Enrolamiento.Generator
 {
-    /// <summary>Lo que el SDK necesita de una operación; es lo que va a <c>Catalogo.g.cs</c>.</summary>
+    /// <summary>Dónde va una propiedad de una clase <c>…Parametros</c>.</summary>
+    internal enum LugarDelParametro { Ruta, Query, Cabecera, Cuerpo }
+
+    /// <summary>
+    /// Una propiedad de la clase <c>…Parametros</c> de una operación. <paramref name="Clave"/> es su clave en el
+    /// diccionario del núcleo (el nombre del contrato; de una cabecera, su nombre en camelCase);
+    /// <paramref name="Nombre"/>, el de la propiedad (el del contrato; de una cabecera, en PascalCase), e
+    /// <paramref name="Identificador"/>, el mismo con <c>@</c> si es palabra reservada. <paramref name="Tipo"/> y
+    /// <paramref name="TipoApi"/> ya son anulables. <paramref name="Cabecera"/> es la cabecera HTTP, si va en una.
+    /// </summary>
+    internal sealed record PropiedadDeParametros(
+        string Clave,
+        string Nombre,
+        string Identificador,
+        string Tipo,
+        string TipoApi,
+        LugarDelParametro Lugar,
+        string? Cabecera,
+        string? Descripcion);
+
+    /// <summary>
+    /// Lo que el SDK necesita de una operación: lo que va a <c>Catalogo.g.cs</c> y, para la capa tipada, su resumen,
+    /// las propiedades de su clase <c>…Parametros</c> (ruta, query, cabeceras y cuerpo, en ese orden) y el tipo de su
+    /// respuesta 200 (texto de C# y de <c>PublicAPI.Unshipped.txt</c>).
+    /// </summary>
     internal sealed record OperacionLeida(
         string Id,
         string MetodoHttp,
@@ -23,7 +47,11 @@ namespace Enrolamiento.Generator
         IReadOnlyList<string> Nunca,
         IReadOnlyList<string> Grupo,
         string Nombre,
-        IReadOnlyList<KeyValuePair<string, string>> QueryFija);
+        IReadOnlyList<KeyValuePair<string, string>> QueryFija,
+        string? Resumen,
+        IReadOnlyList<PropiedadDeParametros> Propiedades,
+        string TipoRespuesta,
+        string TipoRespuestaApi);
 
     /// <summary>El contrato leído: su versión, sus operaciones (ordenadas por <c>operationId</c>) y sus esquemas.</summary>
     internal sealed record ContratoLeido(string Version, IReadOnlyList<OperacionLeida> Operaciones, EsquemasLeidos Esquemas);
@@ -38,6 +66,7 @@ namespace Enrolamiento.Generator
         private static readonly string[] Metodos = { "get", "post", "put", "delete" };
         private static readonly Regex Identificador = new Regex("^[A-Za-z_$][A-Za-z0-9_$]*$");
         private static readonly Regex ParametroDeRuta = new Regex("\\{([^}]+)\\}");
+        private static readonly Regex IdentificadorDeCSharp = new Regex("^[A-Za-z_][A-Za-z0-9_]*$");
 
         internal static ContratoLeido Leer(JsonElement contrato, IReadOnlyDictionary<string, Override> overrides)
         {
@@ -92,6 +121,7 @@ namespace Enrolamiento.Generator
             }
             RevisarMetodos(operaciones, errores);
             var esquemas = LectorDeEsquemas.Leer(contrato, errores);
+            RevisarNombresDeTipos(operaciones, esquemas, errores);
 
             if (errores.Count > 0) throw new ContratoInvalidoException(errores);
             return new ContratoLeido(version!, operaciones, esquemas);
@@ -149,9 +179,10 @@ namespace Enrolamiento.Generator
 
             var delCuerpo = new List<string>();
             var requeridosDelCuerpo = new List<string>();
+            var esquemasDelCuerpo = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
             if (op.TryGetProperty("requestBody", out var requestBody))
             {
-                (delCuerpo, requeridosDelCuerpo) = LeerCuerpo(contrato, id, requestBody, deRuta.Concat(deQuery).ToList(), errores);
+                (delCuerpo, requeridosDelCuerpo, esquemasDelCuerpo) = LeerCuerpo(contrato, id, requestBody, deRuta.Concat(deQuery).ToList(), errores);
             }
 
             var cabeceras = LeerCabeceras(id, todos.Where(p => Texto(p, "in") == "header").Select(p => Texto(p, "name")!).ToList(),
@@ -173,7 +204,32 @@ namespace Enrolamiento.Generator
                 .OrderBy(n => n, StringComparer.Ordinal));
             requeridos.AddRange(requeridosDelCuerpo);
 
-            if (errores.Count > cantidadDeErrores || reintentable is null) return null;
+            var porNombre = todos.ToDictionary(p => Texto(p, "in") + ":" + Texto(p, "name"), p => p, StringComparer.Ordinal);
+            var propiedades = new List<PropiedadDeParametros>();
+            foreach (var nombre in enRuta)
+            {
+                AgregarPropiedad(contrato, id, propiedades, nombre, nombre, porNombre["path:" + nombre], LugarDelParametro.Ruta, null, errores);
+            }
+            foreach (var nombre in enQuery)
+            {
+                AgregarPropiedad(contrato, id, propiedades, nombre, nombre, porNombre["query:" + nombre], LugarDelParametro.Query, null, errores);
+            }
+            foreach (var cabecera in cabeceras)
+            {
+                AgregarPropiedad(contrato, id, propiedades, cabecera.Key, Pascal(cabecera.Key), porNombre["header:" + cabecera.Value],
+                    LugarDelParametro.Cabecera, cabecera.Value, errores);
+            }
+            foreach (var nombre in delCuerpo)
+            {
+                AgregarPropiedad(contrato, id, propiedades, nombre, nombre, esquemasDelCuerpo[nombre], LugarDelParametro.Cuerpo, null, errores);
+            }
+            foreach (var repetido in propiedades.GroupBy(p => p.Nombre, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            {
+                errores.Add($"{id}: dos parámetros darían la propiedad `{repetido.Key}`");
+            }
+            var respuesta = LeerRespuesta(contrato, id, op, errores);
+
+            if (errores.Count > cantidadDeErrores || reintentable is null || respuesta is null) return null;
             return new OperacionLeida(
                 id,
                 metodo,
@@ -190,8 +246,134 @@ namespace Enrolamiento.Generator
                 reintentable.Value.Nunca,
                 grupo,
                 nombreDelMetodo,
-                (ajuste?.QueryFija ?? new Dictionary<string, string>()).OrderBy(p => p.Key, StringComparer.Ordinal).ToList());
+                (ajuste?.QueryFija ?? new Dictionary<string, string>()).OrderBy(p => p.Key, StringComparer.Ordinal).ToList(),
+                Texto(op, "summary"),
+                propiedades,
+                respuesta.ConNulo,
+                respuesta.ApiConNulo);
         }
+
+        /// <summary>
+        /// Agrega la propiedad de un parámetro (o de una propiedad del cuerpo) a la clase <c>…Parametros</c>, con su
+        /// tipo anulable: lo que el llamador deja en <see langword="null"/> no se envía. <c>ambiente</c> es siempre
+        /// <c>Ambiente?</c> (decisión 2).
+        /// </summary>
+        private static void AgregarPropiedad(
+            JsonElement contrato, string id, List<PropiedadDeParametros> propiedades, string clave, string nombre, JsonElement fuente,
+            LugarDelParametro lugar, string? cabecera, List<string> errores)
+        {
+            var donde = $"{id}, parámetro {nombre}";
+            if (!IdentificadorDeCSharp.IsMatch(nombre))
+            {
+                errores.Add($"{donde}: el nombre no sirve como identificador de C#");
+                return;
+            }
+            string tipo, api;
+            if (clave == "ambiente" && lugar != LugarDelParametro.Cuerpo)
+            {
+                (tipo, api) = ("Ambiente?", "Enrolamiento.Ambiente?");
+            }
+            else
+            {
+                // Un parámetro lleva su esquema en `schema`; una propiedad del cuerpo es el esquema.
+                var esquema = lugar == LugarDelParametro.Cuerpo ? fuente : fuente.TryGetProperty("schema", out var s) ? s : (JsonElement?)null;
+                if (esquema is null)
+                {
+                    errores.Add($"{donde}: no tiene schema");
+                    return;
+                }
+                var traducido = LectorDeEsquemas.TraducirFuera(contrato, esquema.Value, donde, errores);
+                if (traducido is null) return;
+                var anulable = traducido with { Anulable = true };
+                (tipo, api) = (anulable.ConNulo, anulable.ApiConNulo);
+            }
+            var descripcion = Texto(fuente, "description") ??
+                (lugar != LugarDelParametro.Cuerpo && fuente.TryGetProperty("schema", out var s2) ? Texto(s2, "description") : null);
+            propiedades.Add(new PropiedadDeParametros(
+                clave,
+                nombre,
+                LectorDeEsquemas.PalabrasReservadas.Contains(nombre) ? "@" + nombre : nombre,
+                tipo,
+                api,
+                lugar,
+                cabecera,
+                descripcion));
+        }
+
+        /// <summary>
+        /// El tipo de la respuesta <c>200</c> <c>application/json</c> (la que Node toma), no anulable: el método promete
+        /// un valor. Sin ella, o anulable, la operación no se genera.
+        /// </summary>
+        private static LectorDeEsquemas.Tipo? LeerRespuesta(JsonElement contrato, string id, JsonElement op, List<string> errores)
+        {
+            if (!op.TryGetProperty("responses", out var respuestas) || !respuestas.TryGetProperty("200", out var crudo))
+            {
+                errores.Add($"{id}: no tiene respuesta 200");
+                return null;
+            }
+            var respuesta = Resolver(contrato, crudo, id, errores);
+            if (respuesta is null) return null;
+            if (!respuesta.Value.TryGetProperty("content", out var contenido) || !contenido.TryGetProperty("application/json", out var json) ||
+                !json.TryGetProperty("schema", out var esquema))
+            {
+                errores.Add($"{id}: la respuesta 200 no es application/json con schema");
+                return null;
+            }
+            var tipo = LectorDeEsquemas.TraducirFuera(contrato, esquema, $"{id}, respuesta 200", errores);
+            if (tipo is null) return null;
+            if (tipo.Anulable)
+            {
+                errores.Add($"{id}: la respuesta 200 admite null, y el método promete un valor");
+                return null;
+            }
+            return tipo;
+        }
+
+        /// <summary>
+        /// Los tipos de la capa tipada (<c>…Parametros</c> y <c>Grupo…</c>) no pueden llamarse como otro tipo generado,
+        /// una propiedad no puede llamarse como su clase (CS0542) y dos operaciones no pueden dar el mismo método
+        /// <c>…Async</c> (en PascalCase).
+        /// </summary>
+        private static void RevisarNombresDeTipos(IReadOnlyList<OperacionLeida> operaciones, EsquemasLeidos esquemas, List<string> errores)
+        {
+            var tipos = new Dictionary<string, string>(StringComparer.Ordinal);
+            void Registrar(string nombre, string origen)
+            {
+                if (tipos.TryGetValue(nombre, out var otro))
+                {
+                    if (otro != origen) errores.Add($"{origen}: el tipo {nombre} ya es de {otro}");
+                }
+                else
+                {
+                    tipos[nombre] = origen;
+                }
+            }
+            foreach (var e in esquemas.Enums) Registrar(e.Nombre, "esquema " + e.Nombre);
+            foreach (var m in esquemas.Modelos) Registrar(m.Nombre, "esquema " + m.Nombre);
+            var metodos = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var op in operaciones)
+            {
+                var metodo = ClaseDeGrupo(op.Grupo) + "." + Pascal(op.Nombre) + "Async";
+                if (metodos.TryGetValue(metodo, out var otra)) errores.Add($"{op.Id}: el método {metodo} ya es de {otra}");
+                else metodos[metodo] = op.Id;
+                var clase = ClaseDeParametros(op);
+                Registrar(clase, op.Id);
+                foreach (var propiedad in op.Propiedades.Where(p => p.Nombre == clase))
+                {
+                    errores.Add($"{op.Id}: la propiedad {propiedad.Nombre} se llama como su clase, y C# no lo permite");
+                }
+                for (var i = 1; i <= op.Grupo.Count; i++) Registrar(ClaseDeGrupo(op.Grupo.Take(i)), "grupo " + string.Join(".", op.Grupo.Take(i)));
+            }
+        }
+
+        /// <summary>La primera letra en mayúscula: <c>anulacionMasivaAnular</c> → <c>AnulacionMasivaAnular</c>.</summary>
+        internal static string Pascal(string nombre) => nombre.Length == 0 ? nombre : char.ToUpperInvariant(nombre[0]) + nombre.Substring(1);
+
+        /// <summary>La clase de parámetros: <c>&lt;Grupo&gt;&lt;Nombre&gt;Parametros</c>, p. ej. <c>CertificacionesV1ConsultarParametros</c>.</summary>
+        internal static string ClaseDeParametros(OperacionLeida op) => string.Concat(op.Grupo.Select(Pascal)) + Pascal(op.Nombre) + "Parametros";
+
+        /// <summary>La clase de un grupo: <c>Grupo&lt;Camino&gt;</c>, p. ej. <c>GrupoCertificacionesV1</c>.</summary>
+        internal static string ClaseDeGrupo(IEnumerable<string> camino) => "Grupo" + string.Concat(camino.Select(Pascal));
 
         private static bool EsRequerido(JsonElement parametro) =>
             parametro.TryGetProperty("required", out var requerido) && requerido.ValueKind == JsonValueKind.True;
@@ -201,10 +383,10 @@ namespace Enrolamiento.Generator
         /// obligatorias de su esquema (ordenadas). El cuerpo tiene que ser un objeto JSON con propiedades, y ninguna
         /// puede llamarse como un parámetro de ruta o de query, ni como <c>ambiente</c> sin distinguir mayúsculas.
         /// </summary>
-        private static (List<string> Propiedades, List<string> Requeridas) LeerCuerpo(
+        private static (List<string> Propiedades, List<string> Requeridas, Dictionary<string, JsonElement> Esquemas) LeerCuerpo(
             JsonElement contrato, string id, JsonElement requestBody, IReadOnlyList<string> parametros, List<string> errores)
         {
-            var vacio = (new List<string>(), new List<string>());
+            var vacio = (new List<string>(), new List<string>(), new Dictionary<string, JsonElement>(StringComparer.Ordinal));
             var cuerpo = Resolver(contrato, requestBody, id, errores);
             if (cuerpo is null) return vacio;
             if (!cuerpo.Value.TryGetProperty("content", out var contenido) || !contenido.TryGetProperty("application/json", out var json) ||
@@ -242,7 +424,8 @@ namespace Enrolamiento.Generator
                     .OrderBy(n => n, StringComparer.Ordinal)
                     .ToList();
             }
-            return (propiedades, requeridas);
+            var esquemas = propiedades.ToDictionary(n => n, n => props.GetProperty(n), StringComparer.Ordinal);
+            return (propiedades, requeridas, esquemas);
         }
 
         /// <summary>
@@ -304,7 +487,8 @@ namespace Enrolamiento.Generator
         {
             var grupoCrudo = Texto(op, "x-sdk-group");
             var grupo = grupoCrudo is null ? new List<string>() : grupoCrudo.Split('.').ToList();
-            if (grupo.Count == 0 || !grupo.All(parte => Identificador.IsMatch(parte)))
+            // Los nombres van a clases y métodos de C#: sin el `$` que JavaScript admite.
+            if (grupo.Count == 0 || !grupo.All(parte => IdentificadorDeCSharp.IsMatch(parte)))
             {
                 errores.Add($"{id}: x-sdk-group {grupoCrudo ?? "(falta)"} no da un grupo válido en el SDK");
             }
@@ -313,7 +497,7 @@ namespace Enrolamiento.Generator
                 ? ""
                 : string.Concat(Regex.Split(nombreCrudo, "[._]").Select((parte, i) =>
                     i == 0 || parte.Length == 0 ? parte : char.ToUpperInvariant(parte[0]) + parte.Substring(1)));
-            if (!Identificador.IsMatch(nombre))
+            if (!IdentificadorDeCSharp.IsMatch(nombre))
             {
                 errores.Add($"{id}: x-sdk-name {nombreCrudo ?? "(falta)"} no da un nombre de método válido en el SDK");
             }

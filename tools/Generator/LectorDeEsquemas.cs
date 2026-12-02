@@ -62,7 +62,7 @@ namespace Enrolamiento.Generator
             "type", "format", "enum", "$ref", "anyOf", "items", "properties", "required", "additionalProperties", "propertyNames",
         };
 
-        private static readonly HashSet<string> PalabrasReservadas = new HashSet<string>(StringComparer.Ordinal)
+        internal static readonly HashSet<string> PalabrasReservadas = new HashSet<string>(StringComparer.Ordinal)
         {
             "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue",
             "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
@@ -77,7 +77,7 @@ namespace Enrolamiento.Generator
         /// Un tipo traducido: su texto en C# y en <c>PublicAPI.Unshipped.txt</c> (los dos sin <c>?</c> ni <c>!</c>), si es
         /// tipo valor y si el contrato lo admite <c>null</c>.
         /// </summary>
-        private sealed record Tipo(string Texto, string Api, bool EsValor, bool Anulable)
+        internal sealed record Tipo(string Texto, string Api, bool EsValor, bool Anulable)
         {
             internal string ConNulo => Anulable ? Texto + "?" : Texto;
 
@@ -98,26 +98,7 @@ namespace Enrolamiento.Generator
             }
 
             // Primero qué es cada esquema, para traducir los $ref.
-            var clases = new Dictionary<string, Clase>(StringComparer.Ordinal);
-            foreach (var esquema in esquemas.EnumerateObject())
-            {
-                var nombre = esquema.Name;
-                if (!Identificador.IsMatch(nombre) || PalabrasReservadas.Contains(nombre))
-                {
-                    errores.Add($"esquema {nombre}: el nombre no sirve como nombre de tipo de C#");
-                    continue;
-                }
-                if (esquema.Value.ValueKind != JsonValueKind.Object)
-                {
-                    errores.Add($"esquema {nombre}: no es un objeto");
-                    continue;
-                }
-                if (esquema.Value.TryGetProperty("x-enum-varnames", out _)) clases[nombre] = Clase.Enum;
-                else if (Texto(esquema.Value, "type") == "object") clases[nombre] = Clase.Objeto;
-                else if ((Texto(esquema.Value, "type") is "string" or "integer" or "boolean") && !esquema.Value.TryGetProperty("enum", out _)) clases[nombre] = Clase.Primitivo;
-                else errores.Add($"esquema {nombre}: no es un objeto, ni un enum con x-enum-varnames, ni un string/integer/boolean sin enum");
-            }
-
+            var clases = Clases(esquemas, errores);
             var lector = new Lector(esquemas, clases, errores, modelos);
             foreach (var nombre in clases.Keys.OrderBy(n => n, StringComparer.Ordinal))
             {
@@ -144,6 +125,53 @@ namespace Enrolamiento.Generator
             }
             modelos.Sort((a, b) => string.CompareOrdinal(a.Nombre, b.Nombre));
             return new EsquemasLeidos(enums, modelos);
+        }
+
+        /// <summary>
+        /// El tipo de C# de un esquema fuera de <c>components/schemas</c>: un parámetro, una propiedad del cuerpo o una
+        /// respuesta. Se traduce como una propiedad de un modelo; un objeto en línea con <c>properties</c> es un error
+        /// (no tendría un nombre de clase razonable). Los errores de los esquemas mismos los informa <see cref="Leer"/>.
+        /// </summary>
+        internal static Tipo? TraducirFuera(JsonElement contrato, JsonElement esquema, string contexto, List<string> errores)
+        {
+            if (!contrato.TryGetProperty("components", out var componentes) || !componentes.TryGetProperty("schemas", out var esquemas) ||
+                esquemas.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+            var enLinea = new List<ModeloLeido>();
+            var tipo = new Lector(esquemas, Clases(esquemas, new List<string>()), errores, enLinea).Traducir(esquema, contexto, "EnLinea");
+            if (enLinea.Count > 0)
+            {
+                errores.Add($"{contexto}: un objeto en línea con properties solo se traduce dentro de components/schemas");
+                return null;
+            }
+            return tipo;
+        }
+
+        /// <summary>Qué es cada esquema de <c>components/schemas</c>: enum, objeto o primitivo.</summary>
+        private static Dictionary<string, Clase> Clases(JsonElement esquemas, List<string> errores)
+        {
+            var clases = new Dictionary<string, Clase>(StringComparer.Ordinal);
+            foreach (var esquema in esquemas.EnumerateObject())
+            {
+                var nombre = esquema.Name;
+                if (!Identificador.IsMatch(nombre) || PalabrasReservadas.Contains(nombre))
+                {
+                    errores.Add($"esquema {nombre}: el nombre no sirve como nombre de tipo de C#");
+                    continue;
+                }
+                if (esquema.Value.ValueKind != JsonValueKind.Object)
+                {
+                    errores.Add($"esquema {nombre}: no es un objeto");
+                    continue;
+                }
+                if (esquema.Value.TryGetProperty("x-enum-varnames", out _)) clases[nombre] = Clase.Enum;
+                else if (Texto(esquema.Value, "type") == "object") clases[nombre] = Clase.Objeto;
+                else if ((Texto(esquema.Value, "type") is "string" or "integer" or "boolean") && !esquema.Value.TryGetProperty("enum", out _)) clases[nombre] = Clase.Primitivo;
+                else errores.Add($"esquema {nombre}: no es un objeto, ni un enum con x-enum-varnames, ni un string/integer/boolean sin enum");
+            }
+            return clases;
         }
 
         private static EnumLeido? LeerEnum(string nombre, JsonElement esquema, List<string> errores)

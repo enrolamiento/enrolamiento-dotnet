@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Runtime.ExceptionServices;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -72,6 +73,8 @@ namespace Enrolamiento
                 _http = new HttpClient(_handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
                 _httpPropio = true;
             }
+            // Los grupos de métodos (cliente.Caf, cliente.Certificaciones.V1, …), en Generated/Grupos.g.cs.
+            CrearGrupos();
         }
 
         private static readonly Random Aleatorio = new Random();
@@ -154,6 +157,51 @@ namespace Enrolamiento
                 if (esperaMs is null) throw Relanzar(error);
                 await EsperarAntesDeReintentarAsync(op, esperaMs.Value, ct).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// La entrada de los métodos <c>…Async</c> generados: envía por <see cref="EnviarAsync"/> (la misma validación
+        /// que el diccionario) y lee la respuesta como <typeparamref name="T"/>, el tipo de la respuesta 200 del contrato.
+        /// </summary>
+        internal async Task<T> EnviarTipadoAsync<T>(
+            string operacionId,
+            IReadOnlyDictionary<string, object?> parametros,
+            OpcionesLlamada? opciones,
+            CancellationToken ct)
+        {
+            var respuesta = await EnviarAsync(operacionId, parametros, opciones, ct).ConfigureAwait(false);
+            return LeerRespuesta<T>(operacionId, respuesta);
+        }
+
+        /// <summary>
+        /// El cuerpo de un 2xx como <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. Un cuerpo vacío, un
+        /// <c>null</c> de JSON o un JSON que no tiene la forma de <typeparamref name="T"/> lanzan
+        /// <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el
+        /// método promete un valor, y nunca deja escapar una <see cref="JsonException"/>.
+        /// </summary>
+        internal static T LeerRespuesta<T>(string operacionId, RespuestaCruda respuesta)
+        {
+            if (string.IsNullOrWhiteSpace(respuesta.Cuerpo)) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            T? valor;
+            try
+            {
+                valor = JsonSerializer.Deserialize<T>(respuesta.Cuerpo, Json.Opciones);
+            }
+            catch (Exception causa) when (!(causa is EnrolamientoError))
+            {
+                throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            }
+            if (valor is null) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            return valor;
+        }
+
+        /// <summary>
+        /// Pone <paramref name="valor"/> en el diccionario de un método generado solo si no es <see langword="null"/>:
+        /// una propiedad que el llamador no llenó no existe para el núcleo, como una clave ausente del diccionario.
+        /// </summary>
+        internal static void Poner(Dictionary<string, object?> valores, string clave, object? valor)
+        {
+            if (valor != null) valores[clave] = valor;
         }
 
         /// <summary>

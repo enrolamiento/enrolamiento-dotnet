@@ -50,8 +50,9 @@ trae algo que no sabe traducir, el generador lista cada problema y sale con 1.
 
 Lo generado hoy: `Generated/Catalogo.g.cs` (`Catalogo.Operaciones`, lo que el núcleo necesita de cada operación),
 `Generated/Contrato.g.cs` (`ClienteEnrolamiento.VERSION_DEL_CONTRATO`), `Generated/Enums.g.cs` y
-`Generated/Modelos.g.cs` (los esquemas de `components/schemas`) y `Generated/PublicAPI.Unshipped.txt` (lo público de
-todo lo anterior).
+`Generated/Modelos.g.cs` (los esquemas de `components/schemas`), `Generated/Parametros.g.cs` y
+`Generated/Grupos.g.cs` (la capa tipada, abajo) y `Generated/PublicAPI.Unshipped.txt` (lo público de todo lo
+anterior).
 
 Los esquemas se traducen así (`tools/Generator/LectorDeEsquemas.cs`), y cualquier otra forma hace fallar el generador
 con el esquema y la propiedad, en vez de adivinar:
@@ -73,6 +74,35 @@ con el esquema y la propiedad, en vez de adivinar:
   enums (`Homologacion`, `Creada`). Una referencia no anulable que sí está en `required` se inicializa con `null!`;
   un tipo valor no anulable y requerido queda sin `?`.
 - Un esquema primitivo (`ErrorTextoPlano`) no da un tipo: un `$ref` a él es su tipo primitivo.
+
+La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
+
+- Una `public sealed class <Grupo><Nombre>Parametros` por operación (`CafDescargarParametros`,
+  `CertificacionesV1ConsultarParametros`; `x-sdk-group` sin puntos y `x-sdk-name`, en PascalCase), también la de
+  `certificaciones_v1_stats`, que no tiene propiedades: así agregar un parámetro opcional al contrato no cambia la
+  firma del método. Sus propiedades son, en orden, los parámetros de ruta, los de query, las cabeceras y las
+  propiedades del cuerpo, con el nombre del contrato tal cual (`rut`, `Data`, `referencia_externa`, `Estapa`); una
+  cabecera va sin `X-` y en PascalCase (`ConsultarSii` es `X-Consultar-Sii`, clave `consultarSii` en el
+  diccionario). Todas son anulables (`int?`, `string?`, `Ambiente?`): `null` es «no viene», como `undefined` en Node.
+  Los tipos son los de los modelos (`Certificado?`, `IReadOnlyList<Set>?`); `ambiente` es siempre `Ambiente?`.
+  `ToString()` es el de omisión (el nombre de la clase): nunca muestra valores.
+- Los grupos son `public sealed class Grupo<Camino>` (`GrupoCaf`, `GrupoCertificaciones`, `GrupoCertificacionesV1`),
+  propiedades del cliente o del grupo padre (`cliente.Caf`, `cliente.Certificaciones.V1`), creados por el constructor
+  del cliente (`CrearGrupos`).
+- Cada método es `Task<T> <Nombre>Async(<Clase>Parametros parametros, OpcionesLlamada? opciones = null,
+  CancellationToken cancellationToken = default)`; `parametros` es opcional (`= null`) solo si la operación no tiene
+  requeridos. `T` es el tipo de la respuesta `200` `application/json` (un modelo, `bool`, `int`, `string` o
+  `IReadOnlyList<T>`). El método copia a un diccionario solo las propiedades con valor, con la clave del contrato, y
+  llama `ClienteEnrolamiento.EnviarTipadoAsync<T>`, que pasa por `EnviarAsync`: la misma validación, los mismos
+  errores y los mismos reintentos que la entrada por diccionario de los vectores. Un `parametros` en `null` cuenta
+  como vacío: falta el requerido, con el mismo mensaje.
+- La respuesta se lee con `Json.Opciones`. Un 2xx con cuerpo vacío, con `null` o con un JSON que no tiene la forma
+  de `T` lanza `ErrorDeApi` con el status y el mensaje fijo de `Pedido.ErrorDeCuerpoIlegible` (el cuerpo queda en
+  `Cuerpo`): el método promete un valor, así que no devuelve `null` ni `default` (Node devolvería `undefined` con un
+  cuerpo vacío). Nunca escapa una `JsonException`.
+- El generador falla si una operación no tiene respuesta `200` `application/json`, si esa respuesta admite `null`, si
+  un nombre no sirve como identificador de C#, si dos tipos generados se llaman igual o si dos operaciones dan el
+  mismo método.
 
 `Json.Opciones` (`src/Enrolamiento/Json.cs`) son las opciones de `System.Text.Json` del SDK: sin política de
 nombres, distinguiendo mayúsculas, sin convertidores (enums como número), sin escribir las propiedades `null` (como
@@ -105,8 +135,15 @@ Enrolamiento. Dónde se cumple cada una:
 
 1. **Nombres**: los modelos y los enums, en `src/Enrolamiento/Generated/Modelos.g.cs` y `Enums.g.cs` (nombres de
    esquemas, propiedades y miembros tal cual el contrato; `tools/Generator/LectorDeEsquemas.cs`), con
-   `src/Enrolamiento/Json.cs` sin política de nombres; pruebas en `tests/Enrolamiento.Tests/ModelosTests.cs`.
-   Parámetros, grupos y métodos: pendiente (Task 6b).
+   `src/Enrolamiento/Json.cs` sin política de nombres; pruebas en `tests/Enrolamiento.Tests/ModelosTests.cs`. Los
+   parámetros, los grupos y los métodos `…Async`, en `src/Enrolamiento/Generated/Parametros.g.cs` y `Grupos.g.cs`
+   (`tools/Generator/LectorDeContrato.cs` y `EscritorCSharp.cs`), sobre `EnviarTipadoAsync` de
+   `src/Enrolamiento/ClienteEnrolamiento.cs`; pruebas en `tests/Enrolamiento.Tests/CapaTipadaTests.cs` (un método por
+   operación del catálogo, las propiedades de cada clase contra el catálogo, `ambiente` y los requeridos por la capa
+   tipada), `AsyncTests.cs` (un `SynchronizationContext` de un hilo con `.GetAwaiter().GetResult()` no se cuelga; todo
+   `await` de `src/Enrolamiento`, también lo generado, lleva `.ConfigureAwait(false)`) y `SinSecretosTests.cs`
+   (ningún tipo público es `record`; `ToString()` y `[DebuggerDisplay]` no muestran textos de opciones, parámetros ni
+   modelos).
 2. **`ambiente`**: `src/Enrolamiento/Validacion.cs` (`ResolverAmbiente`) y `src/Enrolamiento/Pedido.cs` (dónde va,
    según `Operacion.Ambiente` del catálogo); vectores en `tests/Enrolamiento.Tests/Conformance/ParametrosVectorTests.cs`.
 3. **Claves desconocidas**: `src/Enrolamiento/Validacion.cs` (`RechazarDesconocidas`, `ParecidaA`); vectores en
@@ -123,7 +160,8 @@ Enrolamiento. Dónde se cumple cada una:
    vectores en `tests/Enrolamiento.Tests/Conformance/ErroresVectorTests.cs`. Un 2xx cuyo cuerpo no es JSON (una
    página HTML del SII o de un intermediario) sale como `ErrorDeApi` con su status y un mensaje fijo, nunca como
    `JsonException`: lo valida `Pedido.ExigirJson` y el error lo arma `Pedido.ErrorDeCuerpoIlegible`, que la capa
-   tipada usa también si la deserialización falla.
+   tipada (`ClienteEnrolamiento.LeerRespuesta`) usa también si el cuerpo viene vacío, es `null` o no tiene la forma de
+   la respuesta.
 6. **Mensajes**: `src/Enrolamiento/Errors.cs` (los mensajes de los errores) y `src/Enrolamiento/Validacion.cs`
    (los de la validación: `Describir` da el largo de un texto, nunca su valor; la URL base no se copia);
    `Pedido.Armar` lanza un mensaje fijo si falla algo que no es del SDK. Los vectores lo comprueban en
