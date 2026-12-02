@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -36,6 +37,36 @@ namespace Enrolamiento.Tests
             await Enviar(cliente, "certificaciones_v1_stats", Stats);
             var esperado = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("11111111-1:contraseña"));
             Assert.Equal(esperado, Assert.Single(transporte.Pedidos).Cabecera("Authorization"));
+        }
+
+        /// <summary>
+        /// Un solo cliente desde muchos hilos a la vez («Una sola instancia» del README): 200 llamadas simultáneas
+        /// terminan bien, cada una con su pedido, y todas con la misma cabecera <c>Authorization</c>, que se resuelve
+        /// en el primer pedido.
+        /// </summary>
+        [Fact]
+        public async Task DoscientasLlamadasSimultaneasConUnSoloCliente()
+        {
+            const int llamadas = 200;
+            var respuestas = Enumerable.Range(0, llamadas).Select(_ => TransporteFalso.Respuesta.Json(200, "{\"Total\":1}")).ToArray();
+            var transporte = new TransporteFalso(respuestas);
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+            using var largada = new ManualResetEventSlim(false);
+
+            var tareas = Enumerable.Range(0, llamadas).Select(_ => Task.Run(async () =>
+            {
+                largada.Wait();
+                return await cliente.Certificaciones.V1.StatsAsync();
+            })).ToArray();
+            largada.Set();
+            var resultados = await Task.WhenAll(tareas);
+
+            Assert.All(resultados, r => Assert.Equal(1, r.Total));
+            Assert.Equal(llamadas, transporte.Pedidos.Count);
+            var esperado = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("11111111-1:apikey-de-prueba"));
+            Assert.Equal(new[] { esperado }, transporte.Pedidos.Select(p => p.Cabecera("Authorization")).Distinct());
+            Assert.All(transporte.Pedidos, p => Assert.Single(p.Cabeceras, c => c.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase)));
         }
 
         [Fact]
