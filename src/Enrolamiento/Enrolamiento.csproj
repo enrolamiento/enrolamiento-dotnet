@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <RootNamespace>Enrolamiento</RootNamespace>
+    <PackageId>Enrolamiento</PackageId>
+    <Version>0.1.0</Version>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../Enrolamiento.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Enrolamiento.Tests" Key="00240000048000009400000006020000002400005253413100040000010001006306a7229f8056d00e09324f50ca1dfdf63f4fa668e0422251a1ae06f8ed37873bbc0e024baab6c88052efaa91db6f75b743c32fcc735cef6797c9deee93ed9474915661bcf06e5e516084c3ceef3ffc54b07aed04d2b924e2dfd2c0b0e0fe18114429b204645b3a3299c6f2f176b9d30bbaaab70e6793fda259b071649664e6" />
+  </ItemGroup>
+
+</Project>

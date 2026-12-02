@@ -1,0 +1,5 @@
+#nullable enable
+const Enrolamiento.ClienteEnrolamiento.URL_DEL_SANDBOX = "https://sandbox.enrolamiento.cl" -> string!
+const Enrolamiento.ClienteEnrolamiento.VERSION = "0.1.0" -> string!
+Enrolamiento.ClienteEnrolamiento
+Enrolamiento.ClienteEnrolamiento.ClienteEnrolamiento() -> void

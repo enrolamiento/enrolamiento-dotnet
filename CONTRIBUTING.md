@@ -1,0 +1,65 @@
+# Desarrollo
+
+Cómo trabajar en este repositorio. Requiere el SDK de .NET 8 (la versión exacta la fija `global.json`).
+
+```sh
+dotnet test                                    # pruebas contra el ensamblado net8.0
+dotnet test -p:ProbarContra=netstandard2.0     # las mismas pruebas contra el ensamblado netstandard2.0
+dotnet build -c Release                        # los dos destinos, sin advertencias
+```
+
+Las dos corridas de `dotnet test` tienen que pasar: `ProbarContra` elige contra cuál de los dos destinos de
+`src/Enrolamiento` corre el proyecto de pruebas, que siempre es `net8.0`. `net48` (el piso real es .NET Framework
+4.6.2) se prueba solo en la integración continua de Windows.
+
+## Los vectores de conformidad
+
+Pendiente (Task 3). Las pruebas de conformidad leen los vectores de
+[enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la ruta de la variable
+`ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v1`.
+
+## El código generado
+
+Pendiente (Task 4). `contract/openapi.json` y `src/Enrolamiento/Generated/**` no se editan a mano: salen de
+`dotnet run --project tools/Generator -- pull` (baja el contrato publicado) y
+`dotnet run --project tools/Generator -- generate` (regenera el código). `generate --check` sale con 1 si regenerar
+produce un diff. Cuando el contrato cambia, corra los dos, revise el diff y publique una versión con su entrada en
+`CHANGELOG.md`.
+
+## La superficie pública
+
+`Microsoft.CodeAnalysis.PublicApiAnalyzers` vigila todo símbolo público y las advertencias son errores. Lo público
+que se agrega va en `src/Enrolamiento/PublicAPI.Unshipped.txt`, también lo generado; al publicar una versión, esas
+líneas pasan a `PublicAPI.Shipped.txt`.
+
+## El nombre fuerte
+
+`Enrolamiento.snk` está en el repositorio a propósito: el nombre fuerte da identidad al ensamblado, no seguridad, y
+quien compila el paquete tiene que poder firmarlo igual. El proyecto de pruebas se firma con la misma clave y
+`InternalsVisibleTo` lo nombra con su clave pública completa.
+
+En Fedora y RHEL, la política de cifrado `DEFAULT` de OpenSSL rechaza las firmas SHA-1 que usa el nombre fuerte y
+el compilador termina con `invalid digest`. Compile con la variable `OPENSSL_ENABLE_SHA1_SIGNATURES=1` y, si el
+servidor de compilación ya estaba corriendo sin ella, deténgalo antes con `dotnet build-server shutdown`.
+
+## Las doce decisiones
+
+Este SDK cumple las doce decisiones de la
+[guía de diseño](https://github.com/enrolamiento/sdk-conformance/blob/main/GUIDELINES.md) de los SDK de
+Enrolamiento. Dónde se cumple cada una:
+
+1. **Nombres**: pendiente (Task 6b). `src/Enrolamiento/Generated/`, generado por `tools/Generator`.
+2. **`ambiente`**: pendiente (Task 4).
+3. **Claves desconocidas**: pendiente (Task 4).
+4. **Reintentos solo según el contrato**: pendiente (Task 5).
+5. **Errores**: pendiente (Task 2).
+6. **Mensajes**: pendiente (Task 2 y Task 4).
+7. **Webhooks**: pendiente (Task 3).
+8. **Credenciales del entorno**: pendiente (Task 4).
+9. **Sandbox**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`URL_DEL_SANDBOX`). La validación de `UrlBase`:
+   pendiente (Task 4).
+10. **Publicación**: pendiente (Task 8).
+11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`). `VERSION_DEL_CONTRATO`, el
+    `User-Agent` y `generate --check`: pendiente (Task 4); la integración continua que falla con diff: pendiente
+    (Task 7).
+12. **Conformidad**: pendiente (Task 3, Task 4 y Task 5 para los vectores; Task 7 para la integración continua).
