@@ -15,7 +15,8 @@ namespace Enrolamiento.Generator
     /// <item><c>dotnet run --project tools/Generator -- pull [--from &lt;archivo&gt;]</c>: baja el contrato publicado
     /// (o lo lee de un archivo) y lo escribe en <c>contract/openapi.json</c>, con las claves ordenadas.</item>
     /// <item><c>dotnet run --project tools/Generator -- generate [--check]</c>: escribe
-    /// <c>src/Enrolamiento/Generated/*.g.cs</c> desde <c>contract/openapi.json</c>. Con <c>--check</c> no escribe:
+    /// <c>src/Enrolamiento/Generated/*.g.cs</c> y <c>src/Enrolamiento/Generated/PublicAPI.Unshipped.txt</c> (lo público
+    /// de lo generado) desde <c>contract/openapi.json</c>. Con <c>--check</c> no escribe:
     /// sale con 1 si lo generado difiere de lo que hay en el repositorio.</item>
     /// </list>
     /// </summary>
@@ -106,7 +107,11 @@ namespace Enrolamiento.Generator
             using var documento = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(raiz, "contract", "openapi.json")),
                 new JsonDocumentOptions { MaxDepth = 256 });
             var contrato = LectorDeContrato.Leer(documento.RootElement, Overrides.PorOperacion);
-            var archivos = EscritorCSharp.Escribir(contrato);
+            var enviado = Path.Combine(raiz, "src", "Enrolamiento", "PublicAPI.Shipped.txt");
+            var enviadas = File.Exists(enviado)
+                ? new HashSet<string>(File.ReadAllLines(enviado).Select(l => l.Trim()), StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+            var archivos = EscritorCSharp.Escribir(contrato, enviadas);
             var carpeta = Path.Combine(raiz, "src", "Enrolamiento", "Generated");
             var sobrantes = Directory.Exists(carpeta)
                 ? Directory.GetFiles(carpeta, "*.g.cs").Select(Path.GetFileName).Where(n => !archivos.ContainsKey(n!)).Select(n => n!).OrderBy(n => n, StringComparer.Ordinal).ToList()

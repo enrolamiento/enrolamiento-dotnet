@@ -25,8 +25,8 @@ namespace Enrolamiento.Generator
         string Nombre,
         IReadOnlyList<KeyValuePair<string, string>> QueryFija);
 
-    /// <summary>El contrato leído: su versión y sus operaciones, ordenadas por <c>operationId</c>.</summary>
-    internal sealed record ContratoLeido(string Version, IReadOnlyList<OperacionLeida> Operaciones);
+    /// <summary>El contrato leído: su versión, sus operaciones (ordenadas por <c>operationId</c>) y sus esquemas.</summary>
+    internal sealed record ContratoLeido(string Version, IReadOnlyList<OperacionLeida> Operaciones, EsquemasLeidos Esquemas);
 
     /// <summary>
     /// Lee el contrato OpenAPI como lo hace <c>scripts/generate.mjs</c> del SDK de Node: las operaciones sin alias
@@ -91,9 +91,10 @@ namespace Enrolamiento.Generator
                 if (!vistas.Contains(id)) errores.Add($"{id}: el override nombra una operación que no existe en el contrato (o es un alias)");
             }
             RevisarMetodos(operaciones, errores);
+            var esquemas = LectorDeEsquemas.Leer(contrato, errores);
 
             if (errores.Count > 0) throw new ContratoInvalidoException(errores);
-            return new ContratoLeido(version!, operaciones);
+            return new ContratoLeido(version!, operaciones, esquemas);
         }
 
         private static OperacionLeida? LeerOperacion(
@@ -376,7 +377,7 @@ namespace Enrolamiento.Generator
     internal sealed class ContratoInvalidoException : Exception
     {
         internal ContratoInvalidoException(IReadOnlyList<string> errores)
-            : base("El contrato no se puede generar:\n- " + string.Join("\n- ", errores))
+            : base("El contrato no se puede generar:\n- " + string.Join("\n- ", errores.Distinct()))
         {
         }
     }

@@ -51,10 +51,6 @@ Enrolamiento.Webhooks
 static Enrolamiento.Webhooks.Firmar(byte[]! cuerpo, string! secreto, string? fecha = null) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static Enrolamiento.Webhooks.Verificar(byte[]! cuerpoCrudo, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! cabeceras, Enrolamiento.OpcionesVerificar? opciones = null) -> Enrolamiento.EventoWebhook!
 static Enrolamiento.Webhooks.Verificar(byte[]! cuerpoCrudo, System.Func<string!, string?>! leerCabecera, Enrolamiento.OpcionesVerificar? opciones = null) -> Enrolamiento.EventoWebhook!
-const Enrolamiento.ClienteEnrolamiento.VERSION_DEL_CONTRATO = "1.19.0" -> string!
-Enrolamiento.Ambiente
-Enrolamiento.Ambiente.Homologacion = 0 -> Enrolamiento.Ambiente
-Enrolamiento.Ambiente.Produccion = 1 -> Enrolamiento.Ambiente
 Enrolamiento.OpcionesCliente
 Enrolamiento.OpcionesCliente.OpcionesCliente() -> void
 Enrolamiento.OpcionesCliente.Ambiente.get -> Enrolamiento.Ambiente?

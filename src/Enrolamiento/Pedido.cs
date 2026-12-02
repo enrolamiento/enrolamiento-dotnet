@@ -84,11 +84,6 @@ namespace Enrolamiento
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
 
-        private static readonly JsonSerializerOptions OpcionesDeSerializacion = new JsonSerializerOptions
-        {
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        };
-
         /// <summary>
         /// Valida <paramref name="parametros"/> y las opciones y arma URL, cabeceras y cuerpo, en el orden de Node:
         /// claves desconocidas, credenciales, ambiente, ruta, query, cuerpo, cabeceras, URL base y tiempos. Lanza
@@ -217,7 +212,7 @@ namespace Enrolamiento
                 case long n: escritor.WriteNumberValue(n); break;
                 case double n: escritor.WriteNumberValue(n); break;
                 case decimal n: escritor.WriteNumberValue(n); break;
-                default: JsonSerializer.Serialize(escritor, valor, valor.GetType(), OpcionesDeSerializacion); break;
+                default: JsonSerializer.Serialize(escritor, valor, valor.GetType(), Json.Opciones); break;
             }
         }
 

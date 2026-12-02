@@ -38,8 +38,9 @@ paralelismo.
 `https://developers.enrolamiento.cl/openapi.json`, o lo lee de `--from <archivo>`, y lo escribe con las claves
 ordenadas, byte a byte igual que `scripts/pull-contract.mjs` del SDK de Node) y
 `dotnet run --project tools/Generator -- generate` (regenera el código). `generate --check` no escribe nada y sale
-con 1 si regenerar produce un diff. Cuando el contrato cambia, corra los dos, revise el diff, actualice
-`VERSION_DEL_CONTRATO` en `PublicAPI.Unshipped.txt` y publique una versión con su entrada en `CHANGELOG.md`.
+con 1 si regenerar produce un diff. Cuando el contrato cambia, corra los dos, revise el diff (también el de
+`Generated/PublicAPI.Unshipped.txt`: ahí se ve qué cambia en la superficie pública) y publique una versión con su
+entrada en `CHANGELOG.md`.
 
 `tools/Generator` es una consola `net8.0` que el paquete no referencia. Lee el contrato como `scripts/generate.mjs`
 de Node (`x-sdk-group`, `x-sdk-name`, `x-reintentable`, `x-idempotente`, dónde va `ambiente`) y, como Node, salta los
@@ -47,14 +48,42 @@ alias (`x-alias-de`): una operación por acción. Los ajustes a mano por
 operación están en `tools/Generator/Overrides.cs` (los mismos que `scripts/overrides.mjs` de Node). Si el contrato
 trae algo que no sabe traducir, el generador lista cada problema y sale con 1.
 
-Lo generado hoy: `Generated/Catalogo.g.cs` (`Catalogo.Operaciones`, lo que el núcleo necesita de cada operación) y
-`Generated/Contrato.g.cs` (`ClienteEnrolamiento.VERSION_DEL_CONTRATO`).
+Lo generado hoy: `Generated/Catalogo.g.cs` (`Catalogo.Operaciones`, lo que el núcleo necesita de cada operación),
+`Generated/Contrato.g.cs` (`ClienteEnrolamiento.VERSION_DEL_CONTRATO`), `Generated/Enums.g.cs` y
+`Generated/Modelos.g.cs` (los esquemas de `components/schemas`) y `Generated/PublicAPI.Unshipped.txt` (lo público de
+todo lo anterior).
+
+Los esquemas se traducen así (`tools/Generator/LectorDeEsquemas.cs`), y cualquier otra forma hace fallar el generador
+con el esquema y la propiedad, en vez de adivinar:
+
+- Un esquema entero con `x-enum-varnames` es un `public enum` con esos miembros, sus valores y `x-enum-descriptions`
+  como comentario. Son los 7 del contrato, `Ambiente` incluido. Sin miembro «desconocido»: un valor nuevo de la API
+  se lee y se reenvía como número (`(EstadoCertificacion)7`).
+- Un esquema `object` es una `public sealed class` (no `record`; `ToString()` el de omisión), con un constructor sin
+  parámetros y una propiedad `{ get; set; }` por propiedad del contrato, con su nombre tal cual (decisión 1; una
+  palabra reservada iría con `@`, que no cambia el nombre en el JSON). Un nombre que no sirve como identificador, o
+  que se llama como su clase, hace fallar el generador. Un objeto en línea con `properties` es otra clase,
+  `<Esquema><Propiedad>` (hoy `RespaldoDocumentos`).
+- `string` (con cualquier `format`: `byte`, `date`, `uri` quedan como el texto del contrato) es `string`; un enum de
+  textos en línea también, con los valores en el comentario. `integer` `int32`/`int64` es `int`/`long`; `boolean`,
+  `bool`; `array`, `IReadOnlyList<T>`; un objeto con solo `additionalProperties`, `IReadOnlyDictionary<string, T>`.
+  Un `integer` sin `format` o un `number` no se traducen todavía.
+- `"null"` en `type`, o `anyOf [ $ref, {type: null} ]`, es el tipo anulable. Una referencia no anulable que no está
+  en `required` también es anulable (puede faltar); una que sí está se inicializa con `null!`. Un tipo valor no
+  anulable que falta queda en su valor por omisión.
+- Un esquema primitivo (`ErrorTextoPlano`) no da un tipo: un `$ref` a él es su tipo primitivo.
+
+`Json.Opciones` (`src/Enrolamiento/Json.cs`) son las opciones de `System.Text.Json` del SDK: sin política de
+nombres, distinguiendo mayúsculas, sin convertidores (enums como número) y sin escapar lo que no es ASCII.
 
 ## La superficie pública
 
 `Microsoft.CodeAnalysis.PublicApiAnalyzers` vigila todo símbolo público y las advertencias son errores. Lo público
-que se agrega va en `src/Enrolamiento/PublicAPI.Unshipped.txt`, también lo generado; al publicar una versión, esas
-líneas pasan a `PublicAPI.Shipped.txt`.
+escrito a mano va en `src/Enrolamiento/PublicAPI.Unshipped.txt`; lo público generado lo escribe el generador en
+`src/Enrolamiento/Generated/PublicAPI.Unshipped.txt` (el analizador junta los dos archivos, y `generate --check`
+vigila el segundo). Al publicar una versión, las líneas de los dos pasan a `PublicAPI.Shipped.txt`; el generador ya
+no repite las que estén ahí. Si un cambio del contrato quita algo ya publicado, la línea `*REMOVED*` que pide el
+analizador va a mano en `src/Enrolamiento/PublicAPI.Unshipped.txt`.
 
 ## El nombre fuerte
 
@@ -72,7 +101,10 @@ Este SDK cumple las doce decisiones de la
 [guía de diseño](https://github.com/enrolamiento/sdk-conformance/blob/main/GUIDELINES.md) de los SDK de
 Enrolamiento. Dónde se cumple cada una:
 
-1. **Nombres**: pendiente (Task 6b). `src/Enrolamiento/Generated/`, generado por `tools/Generator`.
+1. **Nombres**: los modelos y los enums, en `src/Enrolamiento/Generated/Modelos.g.cs` y `Enums.g.cs` (nombres de
+   esquemas, propiedades y miembros tal cual el contrato; `tools/Generator/LectorDeEsquemas.cs`), con
+   `src/Enrolamiento/Json.cs` sin política de nombres; pruebas en `tests/Enrolamiento.Tests/ModelosTests.cs`.
+   Parámetros, grupos y métodos: pendiente (Task 6b).
 2. **`ambiente`**: `src/Enrolamiento/Validacion.cs` (`ResolverAmbiente`) y `src/Enrolamiento/Pedido.cs` (dónde va,
    según `Operacion.Ambiente` del catálogo); vectores en `tests/Enrolamiento.Tests/Conformance/ParametrosVectorTests.cs`.
 3. **Claves desconocidas**: `src/Enrolamiento/Validacion.cs` (`RechazarDesconocidas`, `ParecidaA`); vectores en

@@ -17,9 +17,11 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- Generated/PublicAPI.Unshipped.txt lo escribe tools/Generator: lo público generado. El analizador junta los dos. -->
   <ItemGroup>
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+    <AdditionalFiles Include="Generated/PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
   <ItemGroup>
