@@ -142,28 +142,51 @@ namespace Enrolamiento.Tests
         public async Task DisposeConUnPedidoEnCursoNoDiceTiempoAgotado()
         {
             // Un servidor local que acepta la conexión y nunca responde: el pedido queda en curso. No sale a la red.
+            // Cada espera tiene tope: si el pedido falla antes de conectar (validación, proxy, firewall) o el Dispose no
+            // lo corta, la prueba falla con el motivo en vez de colgarse.
+            var tope = TimeSpan.FromSeconds(10);
             var servidor = new TcpListener(IPAddress.Loopback, 0);
             servidor.Start();
+            var cliente = new ClienteEnrolamiento(new OpcionesCliente
+            {
+                Usuario = "11111111-1",
+                Apikey = "apikey-de-prueba",
+                UrlBase = "http://127.0.0.1:" + ((IPEndPoint)servidor.LocalEndpoint).Port,
+                MaxReintentos = 0,
+            });
+            TcpClient? conexion = null;
             try
             {
-                var puerto = ((IPEndPoint)servidor.LocalEndpoint).Port;
-                var cliente = new ClienteEnrolamiento(new OpcionesCliente
-                {
-                    Usuario = "u",
-                    Apikey = "k",
-                    UrlBase = "http://127.0.0.1:" + puerto,
-                    MaxReintentos = 0,
-                });
                 var aceptada = servidor.AcceptTcpClientAsync();
                 var pedido = Enviar(cliente, "certificaciones_v1_consultar", Consultar);
-                using var conexion = await aceptada;
+                var primero = await Task.WhenAny(aceptada, pedido, Task.Delay(tope));
+                if (primero == pedido)
+                {
+                    string motivo;
+                    try
+                    {
+                        motivo = "respondió con status " + (await pedido).Status;
+                    }
+                    catch (Exception excepcion)
+                    {
+                        motivo = excepcion.ToString();
+                    }
+                    Assert.Fail("El pedido terminó antes de conectar con el servidor local: " + motivo);
+                }
+                Assert.True(primero == aceptada, "El servidor local no recibió la conexión en " + tope.TotalSeconds + " s.");
+                conexion = await aceptada;
+
                 cliente.Dispose();
+                Assert.True(await Task.WhenAny(pedido, Task.Delay(tope)) == pedido,
+                    "El pedido siguió en curso " + tope.TotalSeconds + " s después del Dispose.");
                 var error = await Assert.ThrowsAsync<ErrorDeConexion>(() => pedido);
                 Assert.False(error.TiempoAgotado);
                 Assert.Contains("Dispose", error.Message);
             }
             finally
             {
+                cliente.Dispose();
+                conexion?.Dispose();
                 servidor.Stop();
             }
         }
