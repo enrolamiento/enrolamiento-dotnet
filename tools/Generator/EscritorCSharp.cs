@@ -49,7 +49,7 @@ namespace Enrolamiento.Generator
         {
             var lineas = new List<string>
             {
-                $"const Enrolamiento.ClienteEnrolamiento.VERSION_DEL_CONTRATO = {Cadena(contrato.Version)} -> string!",
+                "static readonly Enrolamiento.ClienteEnrolamiento.VERSION_DEL_CONTRATO -> string!",
             };
             foreach (var e in contrato.Esquemas.Enums)
             {
@@ -111,8 +111,12 @@ namespace Enrolamiento.Generator
             texto.Append('\n');
             texto.Append("namespace Enrolamiento\n{\n");
             texto.Append("    public sealed partial class ClienteEnrolamiento\n    {\n");
-            texto.Append("        /// <summary><c>info.version</c> del contrato del que se generó este SDK.</summary>\n");
-            texto.Append($"        public const string VERSION_DEL_CONTRATO = {Cadena(contrato.Version)};\n");
+            // No es const: un const se copia en el ensamblado de quien lo usa y mostraría la versión contra la que compiló.
+            texto.Append("        /// <summary>\n");
+            texto.Append("        /// <c>info.version</c> del contrato del que se generó este SDK, el del ensamblado que corre: no es <c>const</c>,\n");
+            texto.Append("        /// así que una librería compilada contra otra versión del paquete informa la que está cargada.\n");
+            texto.Append("        /// </summary>\n");
+            texto.Append($"        public static readonly string VERSION_DEL_CONTRATO = {Cadena(contrato.Version)};\n");
             texto.Append("    }\n}\n");
             return texto.ToString();
         }

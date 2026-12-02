@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Xunit;
 
@@ -12,6 +13,21 @@ namespace Enrolamiento.Tests
         {
             Assert.Equal("0.1.0", ClienteEnrolamiento.VERSION);
             Assert.Equal("https://sandbox.enrolamiento.cl", ClienteEnrolamiento.URL_DEL_SANDBOX);
+        }
+
+        /// <summary>
+        /// Las versiones no son <c>const</c>: un <c>const</c> se copia en el ensamblado de quien lo usa, y una librería
+        /// compilada contra una versión informaría esa aunque corra con otra.
+        /// </summary>
+        [Theory]
+        [InlineData(nameof(ClienteEnrolamiento.VERSION))]
+        [InlineData(nameof(ClienteEnrolamiento.VERSION_DEL_CONTRATO))]
+        public void LasVersionesSeLeenEnEjecucion(string nombre)
+        {
+            var campo = typeof(ClienteEnrolamiento).GetField(nombre, BindingFlags.Public | BindingFlags.Static)!;
+            Assert.False(campo.IsLiteral, nombre + " es const.");
+            Assert.True(campo.IsInitOnly, nombre + " no es readonly.");
+            Assert.Equal(typeof(string), campo.FieldType);
         }
 
         [Fact]

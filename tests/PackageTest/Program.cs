@@ -29,11 +29,19 @@ namespace PackageTest
             Console.WriteLine("Enrolamiento " + ClienteEnrolamiento.VERSION + " (" +
                 ensamblado.GetCustomAttribute<TargetFrameworkAttribute>()!.FrameworkName + ") desde " + ensamblado.Location);
             Console.WriteLine("Contrato " + ClienteEnrolamiento.VERSION_DEL_CONTRATO);
+            // VERSION no es const: se lee del ensamblado cargado, no de lo que copió el compilador en este.
             var esperada = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .Single(a => a.Key == "VersionDelPaquete").Value;
             if (ClienteEnrolamiento.VERSION != esperada)
             {
                 throw new InvalidOperationException("Se esperaba el paquete " + esperada + " y se cargó " + ClienteEnrolamiento.VERSION + ".");
+            }
+            // Y es la del ensamblado que corre (la informativa lleva +<commit> de SourceLink).
+            var delEnsamblado = ensamblado.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+            if (ClienteEnrolamiento.VERSION != delEnsamblado)
+            {
+                throw new InvalidOperationException(
+                    "ClienteEnrolamiento.VERSION es " + ClienteEnrolamiento.VERSION + " y el ensamblado cargado es " + delEnsamblado + ".");
             }
 
             var transporte = new TransporteFalso();

@@ -8,7 +8,10 @@ namespace Enrolamiento
 {
     public sealed partial class ClienteEnrolamiento
     {
-        /// <summary><c>info.version</c> del contrato del que se generó este SDK.</summary>
-        public const string VERSION_DEL_CONTRATO = "1.19.0";
+        /// <summary>
+        /// <c>info.version</c> del contrato del que se generó este SDK, el del ensamblado que corre: no es <c>const</c>,
+        /// así que una librería compilada contra otra versión del paquete informa la que está cargada.
+        /// </summary>
+        public static readonly string VERSION_DEL_CONTRATO = "1.19.0";
     }
 }

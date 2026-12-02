@@ -25,7 +25,8 @@
   </ItemGroup>
 
   <!--
-    Program.cs compara ClienteEnrolamiento.VERSION con VersionDelPaquete; Paquete.cs lee el .nuspec del paquete
+    Program.cs compara ClienteEnrolamiento.VERSION, leído en ejecución del ensamblado instalado (no es const), con
+    VersionDelPaquete y con la versión informativa de ese ensamblado; Paquete.cs lee el .nuspec del paquete
     instalado (en la caché propia, con el id y la versión en minúsculas) y el .snupkg de artifacts/.
   -->
   <ItemGroup>

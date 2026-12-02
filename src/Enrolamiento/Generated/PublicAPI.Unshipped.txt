@@ -1076,4 +1076,4 @@ Enrolamiento.Sucursal.Direccion.set -> void
 Enrolamiento.Sucursal.Sucursal() -> void
 Enrolamiento.Sucursal.TipoDireccion.get -> string?
 Enrolamiento.Sucursal.TipoDireccion.set -> void
-const Enrolamiento.ClienteEnrolamiento.VERSION_DEL_CONTRATO = "1.19.0" -> string!
+static readonly Enrolamiento.ClienteEnrolamiento.VERSION_DEL_CONTRATO -> string!

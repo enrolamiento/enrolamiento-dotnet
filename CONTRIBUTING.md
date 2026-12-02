@@ -56,7 +56,9 @@ dotnet run --project tests/PackageTest -f net48       # solo en Windows
 ```
 
 Instala exactamente `VersionDelPaquete` (`Directory.Build.props`, la misma que usa `src/Enrolamiento`) y falla si
-`ClienteEnrolamiento.VERSION` no es esa: al subir de versión, cambie las dos. El `nuget.config` de la raíz trae
+`ClienteEnrolamiento.VERSION`, leído en ejecución del ensamblado instalado, no es esa ni la versión informativa de
+ese ensamblado. Al subir de versión, cambie los tres lugares que lista [RELEASING.md](RELEASING.md):
+`VersionDelPaquete`, `ClienteEnrolamiento.VERSION` y `ConstantesTests`. El `nuget.config` de la raíz trae
 `Enrolamiento` solo de `artifacts/` (`packageSourceMapping`) y todo lo demás solo de nuget.org, así que nunca prueba
 una versión publicada ni un paquete ajeno con ese nombre. Dependabot ignora `Enrolamiento`.
 
@@ -294,7 +296,9 @@ Enrolamiento. Dónde se cumple cada una:
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`),
     `src/Enrolamiento/Generated/Contrato.g.cs` (`VERSION_DEL_CONTRATO`, generado), `src/Enrolamiento/Pedido.cs`
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en
-    `tests/Enrolamiento.Tests/GeneratorTests.cs`. La integración continua falla si regenerar da diff (job `build-test`
+    `tests/Enrolamiento.Tests/GeneratorTests.cs`. Las dos versiones son `static readonly`, no `const`: un `const` se
+    copia en el ensamblado de quien lo usa, y una librería compilada contra la 0.1.0 que corre con la 0.2.0 informaría
+    «0.1.0» (`ConstantesTests` lo vigila). `URL_DEL_SANDBOX` sí es `const`. La integración continua falla si regenerar da diff (job `build-test`
 de `.github/workflows/ci.yml`: `generate --check` y el contrato en formato canónico).
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
