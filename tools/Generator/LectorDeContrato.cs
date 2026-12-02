@@ -29,8 +29,8 @@ namespace Enrolamiento.Generator
     internal sealed record ContratoLeido(string Version, IReadOnlyList<OperacionLeida> Operaciones);
 
     /// <summary>
-    /// Lee el contrato OpenAPI como lo hace <c>scripts/generate.mjs</c> del SDK de Node, con una diferencia: incluye
-    /// los alias (<c>x-alias-de</c>), porque el SDK de .NET expone todas las operaciones del contrato, sin filtro.
+    /// Lee el contrato OpenAPI como lo hace <c>scripts/generate.mjs</c> del SDK de Node: las operaciones sin alias
+    /// (las que traen <c>x-alias-de</c> se saltan, como en Node), ordenadas por <c>operationId</c>.
     /// Junta todo lo que no sabe traducir y lo lanza en un solo <see cref="ContratoInvalidoException"/>.
     /// </summary>
     internal static class LectorDeContrato
@@ -61,6 +61,8 @@ namespace Enrolamiento.Generator
                         var op = metodo.Value;
                         if (op.ValueKind != JsonValueKind.Object || !op.TryGetProperty("operationId", out var id) ||
                             id.ValueKind != JsonValueKind.String) continue;
+                        // Un alias es la misma acción que otra operación: no tiene método propio (Node hace lo mismo).
+                        if (op.TryGetProperty("x-alias-de", out _)) continue;
                         if (!Metodos.Contains(metodo.Name))
                         {
                             errores.Add($"{id.GetString()}: método {metodo.Name.ToUpperInvariant()} no soportado");
@@ -86,7 +88,7 @@ namespace Enrolamiento.Generator
             }
             foreach (var id in overrides.Keys.OrderBy(k => k, StringComparer.Ordinal))
             {
-                if (!vistas.Contains(id)) errores.Add($"{id}: el override nombra una operación que no existe en el contrato");
+                if (!vistas.Contains(id)) errores.Add($"{id}: el override nombra una operación que no existe en el contrato (o es un alias)");
             }
             RevisarMetodos(operaciones, errores);
 

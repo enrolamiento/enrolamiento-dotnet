@@ -42,8 +42,8 @@ con 1 si regenerar produce un diff. Cuando el contrato cambia, corra los dos, re
 `VERSION_DEL_CONTRATO` en `PublicAPI.Unshipped.txt` y publique una versión con su entrada en `CHANGELOG.md`.
 
 `tools/Generator` es una consola `net8.0` que el paquete no referencia. Lee el contrato como `scripts/generate.mjs`
-de Node (`x-sdk-group`, `x-sdk-name`, `x-reintentable`, `x-idempotente`, dónde va `ambiente`) con una diferencia:
-incluye los alias (`x-alias-de`), porque este SDK expone todas las operaciones del contrato. Los ajustes a mano por
+de Node (`x-sdk-group`, `x-sdk-name`, `x-reintentable`, `x-idempotente`, dónde va `ambiente`) y, como Node, salta los
+alias (`x-alias-de`): una operación por acción. Los ajustes a mano por
 operación están en `tools/Generator/Overrides.cs` (los mismos que `scripts/overrides.mjs` de Node). Si el contrato
 trae algo que no sabe traducir, el generador lista cada problema y sale con 1.
 

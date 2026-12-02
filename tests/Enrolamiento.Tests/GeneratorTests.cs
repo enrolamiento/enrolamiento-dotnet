@@ -30,12 +30,18 @@ namespace Enrolamiento.Tests
         }
 
         [Fact]
-        public void CatalogoConTodasLasOperacionesDelContrato()
+        public void CatalogoConLasOperacionesDelContratoSinAlias()
         {
-            Assert.Equal(35, Catalogo.Operaciones.Count);
-            // Sin filtro: también el alias (x-alias-de), que el SDK de Node no expone.
-            Assert.True(Catalogo.Operaciones.ContainsKey("empresas_v1_consultar"));
+            Assert.Equal(34, Catalogo.Operaciones.Count);
             foreach (var par in Catalogo.Operaciones) Assert.Equal(par.Key, par.Value.Id);
+        }
+
+        [Fact]
+        public void LosAliasNoEstanEnElCatalogo()
+        {
+            // empresas_v1_consultar es alias (x-alias-de) de empresas_v1_datos: se salta, como en Node.
+            Assert.False(Catalogo.Operaciones.ContainsKey("empresas_v1_consultar"));
+            Assert.True(Catalogo.Operaciones.ContainsKey("empresas_v1_datos"));
         }
 
         [Fact]

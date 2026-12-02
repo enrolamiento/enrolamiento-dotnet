@@ -46,7 +46,7 @@ namespace Enrolamiento.Generator
             texto.Append("using System;\nusing System.Collections.Generic;\n\n");
             texto.Append("namespace Enrolamiento\n{\n");
             texto.Append("    /// <summary>\n");
-            texto.Append("    /// Las operaciones del contrato, por <c>operationId</c>: todas, también los alias (<c>x-alias-de</c>).\n");
+            texto.Append("    /// Las operaciones del contrato, por <c>operationId</c>. Los alias (<c>x-alias-de</c>) no están.\n");
             texto.Append("    /// </summary>\n");
             texto.Append("    internal static class Catalogo\n    {\n");
             texto.Append("        private static readonly IReadOnlyDictionary<string, string> Vacio = new Dictionary<string, string>(StringComparer.Ordinal);\n\n");

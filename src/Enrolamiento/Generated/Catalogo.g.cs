@@ -10,13 +10,13 @@ using System.Collections.Generic;
 namespace Enrolamiento
 {
     /// <summary>
-    /// Las operaciones del contrato, por <c>operationId</c>: todas, también los alias (<c>x-alias-de</c>).
+    /// Las operaciones del contrato, por <c>operationId</c>. Los alias (<c>x-alias-de</c>) no están.
     /// </summary>
     internal static class Catalogo
     {
         private static readonly IReadOnlyDictionary<string, string> Vacio = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        /// <summary>Las 35 operaciones del contrato 1.19.0.</summary>
+        /// <summary>Las 34 operaciones del contrato 1.19.0.</summary>
         internal static readonly IReadOnlyDictionary<string, Operacion> Operaciones = new Dictionary<string, Operacion>(StringComparer.Ordinal)
         {
             ["caf_v1_anulacion_masiva_anular"] = new Operacion(
@@ -494,23 +494,6 @@ namespace Enrolamiento
                 Nunca: new[] { "CERT_AUTH_NOT_CONFIGURED", "CERT_EXPIRADO", "CERT_NO_CONFIGURADO_AUTH", "CERT_NO_VALIDO", "CERT_REQUERIDO", "CERT_REVOCADO", "CERT_SIN_PERMISO", "DATOS_INVALIDOS", "SEC_EMP_NOT_AUTHORIZED", "SEC_USER_BOLSII" },
                 Grupo: new[] { "certificados" },
                 Nombre: "validar",
-                QueryFija: Vacio),
-            ["empresas_v1_consultar"] = new Operacion(
-                Id: "empresas_v1_consultar",
-                MetodoHttp: "POST",
-                Ruta: "/v1/empresas/{rut}/consultar",
-                ParametrosRuta: new[] { "rut" },
-                ParametrosQuery: new[] { "representantes" },
-                Cabeceras: Vacio,
-                CamposCuerpo: new[] { "Contrasenna", "Data" },
-                Requeridos: new[] { "rut" },
-                Ambiente: UbicacionAmbiente.Ninguna,
-                Idempotente: true,
-                Automatico: new[] { "409", "SII_ERROR_CXN" },
-                Manual: new[] { "CERT_ERROR", "ERROR_GENERAL", "SEC_USER_NOT_AUTHENTICATED" },
-                Nunca: new[] { "CERT_AUTH_NOT_CONFIGURED", "CERT_EXPIRADO", "CERT_NO_CONFIGURADO_AUTH", "CERT_NO_VALIDO", "CERT_REQUERIDO", "CERT_REVOCADO", "CERT_SIN_PERMISO", "NO_CERTIFICATE", "SEC_EMP_NOT_AUTHORIZED", "SEC_USER_BOLSII" },
-                Grupo: new[] { "empresas" },
-                Nombre: "consultar",
                 QueryFija: Vacio),
             ["empresas_v1_datos"] = new Operacion(
                 Id: "empresas_v1_datos",
