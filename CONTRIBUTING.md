@@ -70,7 +70,8 @@ Para cambiar un ejemplo, cambie la región y copie su texto, sin la sangría, al
 ## La integración continua
 
 `.github/workflows/ci.yml`, con las acciones fijadas por SHA y un comentario `# vN` (Dependabot actualiza los dos,
-cada semana, junto con los paquetes de NuGet):
+cada semana, junto con los paquetes de NuGet). Define `OPENSSL_ENABLE_SHA1_SIGNATURES=1` para todo el workflow, como
+pide «El nombre fuerte», para que la política de OpenSSL del runner no haga fallar la firma:
 
 - `build-test` (Ubuntu): el contrato en formato canónico, `generate --check`, `dotnet build -c Release` y las dos
   corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v1`.
