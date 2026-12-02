@@ -141,6 +141,37 @@ namespace Enrolamiento.Tests
         }
 
         [Theory]
+        [InlineData(401)]
+        [InlineData(404)]
+        public void MessageConUnSurrogateEscapadoSueltoNoLanza(int status)
+        {
+            // JSON válido; Node lo lee como texto y lo clasifica por Message. GetString() no lo decodifica: se deja la
+            // secuencia de escape tal cual.
+            var error = Clasificar(status, "{\"Message\":\"a\\ud800b\"}");
+            Assert.IsType(status == 401 ? typeof(ErrorDeAutenticacion) : typeof(ErrorDeFramework), error);
+            Assert.Equal("a\\ud800b", error.Mensaje);
+        }
+
+        [Theory]
+        [InlineData(401)]
+        [InlineData(404)]
+        public void CuerpoConUnSurrogateCrudoSueltoNoLanza(int status)
+        {
+            // Node lo lee como texto y lo clasifica por Message; aquí el surrogate suelto se reemplaza por U+FFFD.
+            var error = Clasificar(status, "{\"Message\":\"a\ud800b\"}");
+            Assert.IsType(status == 401 ? typeof(ErrorDeAutenticacion) : typeof(ErrorDeFramework), error);
+            Assert.Equal("a�b", error.Mensaje);
+        }
+
+        [Fact]
+        public void TextoConUnSurrogateCrudoSueltoNoLanza()
+        {
+            var error = Assert.IsType<ErrorDeNegocio>(Clasificar(500, "COD:a\ud800b"));
+            Assert.Equal("COD", error.Codigo);
+            Assert.Equal("a\ud800b", error.Mensaje);
+        }
+
+        [Theory]
         [InlineData("{\"error\":\"x\"}", "{\"error\":\"x\"}")]
         [InlineData("{\"Message\":1}", "{\"Message\":1}")]
         [InlineData("{no es json", "{no es json")]

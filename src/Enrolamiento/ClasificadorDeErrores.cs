@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -84,19 +85,36 @@ namespace Enrolamiento
         private static string? MensajeDeFramework(string cuerpo)
         {
             if (!cuerpo.TrimStart().StartsWith("{", StringComparison.Ordinal)) return null;
+            JsonDocument documento;
             try
             {
-                using var documento = JsonDocument.Parse(cuerpo);
-                return documento.RootElement.ValueKind == JsonValueKind.Object
-                    && documento.RootElement.TryGetProperty("Message", out var message)
-                    && message.ValueKind == JsonValueKind.String
-                        ? message.GetString()
-                        : null;
+                // Encoding.UTF8 reemplaza un surrogate suelto por U+FFFD; JsonDocument.Parse(string) lanzaría.
+                documento = JsonDocument.Parse(Encoding.UTF8.GetBytes(cuerpo));
             }
             catch (JsonException)
             {
                 // No era JSON: se sigue como texto plano.
                 return null;
+            }
+            using (documento)
+            {
+                if (documento.RootElement.ValueKind != JsonValueKind.Object
+                    || !documento.RootElement.TryGetProperty("Message", out var message)
+                    || message.ValueKind != JsonValueKind.String)
+                {
+                    return null;
+                }
+                try
+                {
+                    return message.GetString();
+                }
+                catch (InvalidOperationException)
+                {
+                    // Un surrogate escapado suelto (\ud800) es JSON válido que GetString() no decodifica: se deja el
+                    // texto tal como vino, sin las comillas.
+                    var crudo = message.GetRawText();
+                    return crudo.Substring(1, crudo.Length - 2);
+                }
             }
         }
 
