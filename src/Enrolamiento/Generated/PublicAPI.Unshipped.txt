@@ -32,17 +32,17 @@ Enrolamiento.Ambiente.Homologacion = 0 -> Enrolamiento.Ambiente
 Enrolamiento.Ambiente.Produccion = 1 -> Enrolamiento.Ambiente
 Enrolamiento.AnulacionMasivaRestultadoAnular
 Enrolamiento.AnulacionMasivaRestultadoAnular.AnulacionMasivaRestultadoAnular() -> void
-Enrolamiento.AnulacionMasivaRestultadoAnular.Anulados.get -> int
+Enrolamiento.AnulacionMasivaRestultadoAnular.Anulados.get -> int?
 Enrolamiento.AnulacionMasivaRestultadoAnular.Anulados.set -> void
 Enrolamiento.CafAutorizado
 Enrolamiento.CafAutorizado.CafAutorizado() -> void
-Enrolamiento.CafAutorizado.Cantidad.get -> long
+Enrolamiento.CafAutorizado.Cantidad.get -> long?
 Enrolamiento.CafAutorizado.Cantidad.set -> void
 Enrolamiento.CafAutorizado.FechaAutorizacion.get -> string?
 Enrolamiento.CafAutorizado.FechaAutorizacion.set -> void
-Enrolamiento.CafAutorizado.FolioFinal.get -> long
+Enrolamiento.CafAutorizado.FolioFinal.get -> long?
 Enrolamiento.CafAutorizado.FolioFinal.set -> void
-Enrolamiento.CafAutorizado.FolioInicial.get -> long
+Enrolamiento.CafAutorizado.FolioInicial.get -> long?
 Enrolamiento.CafAutorizado.FolioInicial.set -> void
 Enrolamiento.CafSinRevisar
 Enrolamiento.CafSinRevisar.CafSinRevisar() -> void
@@ -74,7 +74,7 @@ Enrolamiento.Certificacion
 Enrolamiento.Certificacion.Actecos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Acteco!>?
 Enrolamiento.Certificacion.Actecos.set -> void
 Enrolamiento.Certificacion.Certificacion() -> void
-Enrolamiento.Certificacion.ClasificacionError.get -> Enrolamiento.ClasificacionError
+Enrolamiento.Certificacion.ClasificacionError.get -> Enrolamiento.ClasificacionError?
 Enrolamiento.Certificacion.ClasificacionError.set -> void
 Enrolamiento.Certificacion.CodigoError.get -> string?
 Enrolamiento.Certificacion.CodigoError.set -> void
@@ -88,9 +88,9 @@ Enrolamiento.Certificacion.DireccionRegional.get -> string?
 Enrolamiento.Certificacion.DireccionRegional.set -> void
 Enrolamiento.Certificacion.DireccionRegionalModificada.get -> string?
 Enrolamiento.Certificacion.DireccionRegionalModificada.set -> void
-Enrolamiento.Certificacion.Estado.get -> Enrolamiento.EstadoCertificacion
+Enrolamiento.Certificacion.Estado.get -> Enrolamiento.EstadoCertificacion?
 Enrolamiento.Certificacion.Estado.set -> void
-Enrolamiento.Certificacion.Etapa.get -> Enrolamiento.EtapaCertificacion
+Enrolamiento.Certificacion.Etapa.get -> Enrolamiento.EtapaCertificacion?
 Enrolamiento.Certificacion.Etapa.set -> void
 Enrolamiento.Certificacion.Fecha.get -> string?
 Enrolamiento.Certificacion.Fecha.set -> void
@@ -102,7 +102,7 @@ Enrolamiento.Certificacion.GiroModificado.get -> string?
 Enrolamiento.Certificacion.GiroModificado.set -> void
 Enrolamiento.Certificacion.HorasEnEstado.get -> int?
 Enrolamiento.Certificacion.HorasEnEstado.set -> void
-Enrolamiento.Certificacion.PasoEnSII.get -> Enrolamiento.PasoCertificacion
+Enrolamiento.Certificacion.PasoEnSII.get -> Enrolamiento.PasoCertificacion?
 Enrolamiento.Certificacion.PasoEnSII.set -> void
 Enrolamiento.Certificacion.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
 Enrolamiento.Certificacion.Productos.set -> void
@@ -112,7 +112,7 @@ Enrolamiento.Certificacion.RazonSocial.get -> string?
 Enrolamiento.Certificacion.RazonSocial.set -> void
 Enrolamiento.Certificacion.RazonSocialModificada.get -> string?
 Enrolamiento.Certificacion.RazonSocialModificada.set -> void
-Enrolamiento.Certificacion.Reinicios.get -> int
+Enrolamiento.Certificacion.Reinicios.get -> int?
 Enrolamiento.Certificacion.Reinicios.set -> void
 Enrolamiento.Certificacion.Servicios.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Servicio!>?
 Enrolamiento.Certificacion.Servicios.set -> void
@@ -130,16 +130,16 @@ Enrolamiento.ClasificacionError.Cliente = 3 -> Enrolamiento.ClasificacionError
 Enrolamiento.ClasificacionError.Ninguno = 0 -> Enrolamiento.ClasificacionError
 Enrolamiento.ClasificacionError.Sistema = 1 -> Enrolamiento.ClasificacionError
 Enrolamiento.ConsultaMasivaRestultadoCAF
-Enrolamiento.ConsultaMasivaRestultadoCAF.Cantidad.get -> long
+Enrolamiento.ConsultaMasivaRestultadoCAF.Cantidad.get -> long?
 Enrolamiento.ConsultaMasivaRestultadoCAF.Cantidad.set -> void
 Enrolamiento.ConsultaMasivaRestultadoCAF.ConsultaMasivaRestultadoCAF() -> void
 Enrolamiento.ConsultaMasivaRestultadoCAF.Dueno.get -> string?
 Enrolamiento.ConsultaMasivaRestultadoCAF.Dueno.set -> void
 Enrolamiento.ConsultaMasivaRestultadoCAF.Fecha.get -> string?
 Enrolamiento.ConsultaMasivaRestultadoCAF.Fecha.set -> void
-Enrolamiento.ConsultaMasivaRestultadoCAF.FolioFinal.get -> long
+Enrolamiento.ConsultaMasivaRestultadoCAF.FolioFinal.get -> long?
 Enrolamiento.ConsultaMasivaRestultadoCAF.FolioFinal.set -> void
-Enrolamiento.ConsultaMasivaRestultadoCAF.FolioInicial.get -> long
+Enrolamiento.ConsultaMasivaRestultadoCAF.FolioInicial.get -> long?
 Enrolamiento.ConsultaMasivaRestultadoCAF.FolioInicial.set -> void
 Enrolamiento.ConsultaMasivaRestultadoCAF.RUTDueno.get -> string?
 Enrolamiento.ConsultaMasivaRestultadoCAF.RUTDueno.set -> void
@@ -148,12 +148,12 @@ Enrolamiento.ConsultaMasivaRestultadoListar.Cafs.get -> System.Collections.Gener
 Enrolamiento.ConsultaMasivaRestultadoListar.Cafs.set -> void
 Enrolamiento.ConsultaMasivaRestultadoListar.ConsultaMasivaRestultadoListar() -> void
 Enrolamiento.ConteoDeFolios
-Enrolamiento.ConteoDeFolios.Anulados.get -> long
+Enrolamiento.ConteoDeFolios.Anulados.get -> long?
 Enrolamiento.ConteoDeFolios.Anulados.set -> void
 Enrolamiento.ConteoDeFolios.ConteoDeFolios() -> void
-Enrolamiento.ConteoDeFolios.Disponibles.get -> long
+Enrolamiento.ConteoDeFolios.Disponibles.get -> long?
 Enrolamiento.ConteoDeFolios.Disponibles.set -> void
-Enrolamiento.ConteoDeFolios.Utilizados.get -> long
+Enrolamiento.ConteoDeFolios.Utilizados.get -> long?
 Enrolamiento.ConteoDeFolios.Utilizados.set -> void
 Enrolamiento.CrearCertificacion
 Enrolamiento.CrearCertificacion.CertData.get -> string!
@@ -163,7 +163,7 @@ Enrolamiento.CrearCertificacion.Contrasenna.set -> void
 Enrolamiento.CrearCertificacion.CrearCertificacion() -> void
 Enrolamiento.CrearCertificacion.Sets.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Set>?
 Enrolamiento.CrearCertificacion.Sets.set -> void
-Enrolamiento.CrearCertificacion.TodosSets.get -> bool
+Enrolamiento.CrearCertificacion.TodosSets.get -> bool?
 Enrolamiento.CrearCertificacion.TodosSets.set -> void
 Enrolamiento.DatosReiniciar
 Enrolamiento.DatosReiniciar.Certificado.get -> Enrolamiento.Certificado?
@@ -177,7 +177,7 @@ Enrolamiento.DatosReiniciar.Giro.get -> string?
 Enrolamiento.DatosReiniciar.Giro.set -> void
 Enrolamiento.DatosReiniciar.Motivo.get -> string?
 Enrolamiento.DatosReiniciar.Motivo.set -> void
-Enrolamiento.DatosReiniciar.Paso.get -> Enrolamiento.ReiniciarProceso
+Enrolamiento.DatosReiniciar.Paso.get -> Enrolamiento.ReiniciarProceso?
 Enrolamiento.DatosReiniciar.Paso.set -> void
 Enrolamiento.DatosReiniciar.Productos.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.Producto!>?
 Enrolamiento.DatosReiniciar.Productos.set -> void
@@ -204,14 +204,14 @@ Enrolamiento.DescargaDeRespaldo.url.set -> void
 Enrolamiento.DescargaDeRespaldo.vence.get -> string!
 Enrolamiento.DescargaDeRespaldo.vence.set -> void
 Enrolamiento.DetalleDeCaf
-Enrolamiento.DetalleDeCaf.Anulados.get -> long
+Enrolamiento.DetalleDeCaf.Anulados.get -> long?
 Enrolamiento.DetalleDeCaf.Anulados.set -> void
-Enrolamiento.DetalleDeCaf.CafFinal.get -> long
+Enrolamiento.DetalleDeCaf.CafFinal.get -> long?
 Enrolamiento.DetalleDeCaf.CafFinal.set -> void
-Enrolamiento.DetalleDeCaf.CafInicial.get -> long
+Enrolamiento.DetalleDeCaf.CafInicial.get -> long?
 Enrolamiento.DetalleDeCaf.CafInicial.set -> void
 Enrolamiento.DetalleDeCaf.DetalleDeCaf() -> void
-Enrolamiento.DetalleDeCaf.Disponibles.get -> long
+Enrolamiento.DetalleDeCaf.Disponibles.get -> long?
 Enrolamiento.DetalleDeCaf.Disponibles.set -> void
 Enrolamiento.DetalleDeCaf.DisponiblesSinVerificar.get -> bool
 Enrolamiento.DetalleDeCaf.DisponiblesSinVerificar.set -> void
@@ -219,7 +219,7 @@ Enrolamiento.DetalleDeCaf.Fecha.get -> string?
 Enrolamiento.DetalleDeCaf.Fecha.set -> void
 Enrolamiento.DetalleDeCaf.Rangos.get -> Enrolamiento.RangosPorEstado?
 Enrolamiento.DetalleDeCaf.Rangos.set -> void
-Enrolamiento.DetalleDeCaf.Utilizados.get -> long
+Enrolamiento.DetalleDeCaf.Utilizados.get -> long?
 Enrolamiento.DetalleDeCaf.Utilizados.set -> void
 Enrolamiento.Documento
 Enrolamiento.Documento.Codigo.get -> string?
@@ -267,9 +267,9 @@ Enrolamiento.EmpresaInfo.FormaActuacionRepresentantes.get -> string?
 Enrolamiento.EmpresaInfo.FormaActuacionRepresentantes.set -> void
 Enrolamiento.EmpresaInfo.Giro.get -> string?
 Enrolamiento.EmpresaInfo.Giro.set -> void
-Enrolamiento.EmpresaInfo.NumeroResolucion.get -> int
+Enrolamiento.EmpresaInfo.NumeroResolucion.get -> int?
 Enrolamiento.EmpresaInfo.NumeroResolucion.set -> void
-Enrolamiento.EmpresaInfo.NumeroResolucionHomo.get -> int
+Enrolamiento.EmpresaInfo.NumeroResolucionHomo.get -> int?
 Enrolamiento.EmpresaInfo.NumeroResolucionHomo.set -> void
 Enrolamiento.EmpresaInfo.RUT.get -> string?
 Enrolamiento.EmpresaInfo.RUT.set -> void
@@ -299,7 +299,7 @@ Enrolamiento.Estadisticas.PorEtapa.get -> System.Collections.Generic.IReadOnlyDi
 Enrolamiento.Estadisticas.PorEtapa.set -> void
 Enrolamiento.Estadisticas.PorPasoEnSII.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>?
 Enrolamiento.Estadisticas.PorPasoEnSII.set -> void
-Enrolamiento.Estadisticas.Total.get -> int
+Enrolamiento.Estadisticas.Total.get -> int?
 Enrolamiento.Estadisticas.Total.set -> void
 Enrolamiento.EstadoCertificacion
 Enrolamiento.EstadoCertificacion.Completada = 2 -> Enrolamiento.EstadoCertificacion
@@ -322,7 +322,7 @@ Enrolamiento.NuevaSesionDePortabilidad.email.get -> string?
 Enrolamiento.NuevaSesionDePortabilidad.email.set -> void
 Enrolamiento.NuevaSesionDePortabilidad.escenario.get -> string?
 Enrolamiento.NuevaSesionDePortabilidad.escenario.set -> void
-Enrolamiento.NuevaSesionDePortabilidad.prueba.get -> bool
+Enrolamiento.NuevaSesionDePortabilidad.prueba.get -> bool?
 Enrolamiento.NuevaSesionDePortabilidad.prueba.set -> void
 Enrolamiento.NuevaSesionDePortabilidad.referencia_externa.get -> string?
 Enrolamiento.NuevaSesionDePortabilidad.referencia_externa.set -> void
@@ -346,21 +346,21 @@ Enrolamiento.PendienteDeUltimoFolio.Periodo.set -> void
 Enrolamiento.Producto
 Enrolamiento.Producto.Nombre.get -> string?
 Enrolamiento.Producto.Nombre.set -> void
-Enrolamiento.Producto.Precio.get -> int
+Enrolamiento.Producto.Precio.get -> int?
 Enrolamiento.Producto.Precio.set -> void
 Enrolamiento.Producto.Producto() -> void
 Enrolamiento.RangoFolio
-Enrolamiento.RangoFolio.FolioFinal.get -> long
+Enrolamiento.RangoFolio.FolioFinal.get -> long?
 Enrolamiento.RangoFolio.FolioFinal.set -> void
-Enrolamiento.RangoFolio.FolioInicial.get -> long
+Enrolamiento.RangoFolio.FolioInicial.get -> long?
 Enrolamiento.RangoFolio.FolioInicial.set -> void
 Enrolamiento.RangoFolio.RangoFolio() -> void
 Enrolamiento.RangoFolioAnulado
-Enrolamiento.RangoFolioAnulado.Cantidad.get -> long
+Enrolamiento.RangoFolioAnulado.Cantidad.get -> long?
 Enrolamiento.RangoFolioAnulado.Cantidad.set -> void
-Enrolamiento.RangoFolioAnulado.FolioFinal.get -> long
+Enrolamiento.RangoFolioAnulado.FolioFinal.get -> long?
 Enrolamiento.RangoFolioAnulado.FolioFinal.set -> void
-Enrolamiento.RangoFolioAnulado.FolioInicial.get -> long
+Enrolamiento.RangoFolioAnulado.FolioInicial.get -> long?
 Enrolamiento.RangoFolioAnulado.FolioInicial.set -> void
 Enrolamiento.RangoFolioAnulado.RangoFolioAnulado() -> void
 Enrolamiento.RangosPorEstado
@@ -451,7 +451,7 @@ Enrolamiento.RestultadoFoliosAnulados.Rangos.set -> void
 Enrolamiento.RestultadoFoliosAnulados.RestultadoFoliosAnulados() -> void
 Enrolamiento.RestultadoFoliosAnulados.Rut.get -> string?
 Enrolamiento.RestultadoFoliosAnulados.Rut.set -> void
-Enrolamiento.RestultadoFoliosAnulados.TipoDocumento.get -> int
+Enrolamiento.RestultadoFoliosAnulados.TipoDocumento.get -> int?
 Enrolamiento.RestultadoFoliosAnulados.TipoDocumento.set -> void
 Enrolamiento.ResultadoCafVencidos
 Enrolamiento.ResultadoCafVencidos.Ambiente.get -> int
@@ -474,36 +474,36 @@ Enrolamiento.ResultadoCafVencidos.SinRevisar.set -> void
 Enrolamiento.ResultadoDetalleFolios
 Enrolamiento.ResultadoDetalleFolios.Cafs.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.DetalleDeCaf!>?
 Enrolamiento.ResultadoDetalleFolios.Cafs.set -> void
-Enrolamiento.ResultadoDetalleFolios.FolioFinal.get -> long
+Enrolamiento.ResultadoDetalleFolios.FolioFinal.get -> long?
 Enrolamiento.ResultadoDetalleFolios.FolioFinal.set -> void
-Enrolamiento.ResultadoDetalleFolios.FolioInicial.get -> long
+Enrolamiento.ResultadoDetalleFolios.FolioInicial.get -> long?
 Enrolamiento.ResultadoDetalleFolios.FolioInicial.set -> void
 Enrolamiento.ResultadoDetalleFolios.FoliosFueraDeCaf.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.RangoFolio!>?
 Enrolamiento.ResultadoDetalleFolios.FoliosFueraDeCaf.set -> void
 Enrolamiento.ResultadoDetalleFolios.ResultadoDetalleFolios() -> void
 Enrolamiento.ResultadoDetalleFolios.Rut.get -> string?
 Enrolamiento.ResultadoDetalleFolios.Rut.set -> void
-Enrolamiento.ResultadoDetalleFolios.TipoDocumento.get -> int
+Enrolamiento.ResultadoDetalleFolios.TipoDocumento.get -> int?
 Enrolamiento.ResultadoDetalleFolios.TipoDocumento.set -> void
 Enrolamiento.ResultadoDetalleFolios.Totales.get -> Enrolamiento.ConteoDeFolios?
 Enrolamiento.ResultadoDetalleFolios.Totales.set -> void
 Enrolamiento.ResultadoEstadoFolios
-Enrolamiento.ResultadoEstadoFolios.Anulados.get -> long
+Enrolamiento.ResultadoEstadoFolios.Anulados.get -> long?
 Enrolamiento.ResultadoEstadoFolios.Anulados.set -> void
-Enrolamiento.ResultadoEstadoFolios.Cantidad.get -> long
+Enrolamiento.ResultadoEstadoFolios.Cantidad.get -> long?
 Enrolamiento.ResultadoEstadoFolios.Cantidad.set -> void
-Enrolamiento.ResultadoEstadoFolios.Disponibles.get -> long
+Enrolamiento.ResultadoEstadoFolios.Disponibles.get -> long?
 Enrolamiento.ResultadoEstadoFolios.Disponibles.set -> void
-Enrolamiento.ResultadoEstadoFolios.FolioFinal.get -> long
+Enrolamiento.ResultadoEstadoFolios.FolioFinal.get -> long?
 Enrolamiento.ResultadoEstadoFolios.FolioFinal.set -> void
-Enrolamiento.ResultadoEstadoFolios.FolioInicial.get -> long
+Enrolamiento.ResultadoEstadoFolios.FolioInicial.get -> long?
 Enrolamiento.ResultadoEstadoFolios.FolioInicial.set -> void
 Enrolamiento.ResultadoEstadoFolios.ResultadoEstadoFolios() -> void
 Enrolamiento.ResultadoEstadoFolios.Rut.get -> string?
 Enrolamiento.ResultadoEstadoFolios.Rut.set -> void
-Enrolamiento.ResultadoEstadoFolios.TipoDocumento.get -> int
+Enrolamiento.ResultadoEstadoFolios.TipoDocumento.get -> int?
 Enrolamiento.ResultadoEstadoFolios.TipoDocumento.set -> void
-Enrolamiento.ResultadoEstadoFolios.Utilizados.get -> long
+Enrolamiento.ResultadoEstadoFolios.Utilizados.get -> long?
 Enrolamiento.ResultadoEstadoFolios.Utilizados.set -> void
 Enrolamiento.ResumenCafVencidos
 Enrolamiento.ResumenCafVencidos.CafPorAnular.get -> int
@@ -516,7 +516,7 @@ Enrolamiento.ResumenCafVencidos.ResumenCafVencidos() -> void
 Enrolamiento.Servicio
 Enrolamiento.Servicio.Nombre.get -> string?
 Enrolamiento.Servicio.Nombre.set -> void
-Enrolamiento.Servicio.Precio.get -> int
+Enrolamiento.Servicio.Precio.get -> int?
 Enrolamiento.Servicio.Precio.set -> void
 Enrolamiento.Servicio.Servicio() -> void
 Enrolamiento.SesionDePortabilidad

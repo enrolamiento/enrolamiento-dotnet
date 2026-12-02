@@ -68,13 +68,15 @@ con el esquema y la propiedad, en vez de adivinar:
   textos en línea también, con los valores en el comentario. `integer` `int32`/`int64` es `int`/`long`; `boolean`,
   `bool`; `array`, `IReadOnlyList<T>`; un objeto con solo `additionalProperties`, `IReadOnlyDictionary<string, T>`.
   Un `integer` sin `format` o un `number` no se traducen todavía.
-- `"null"` en `type`, o `anyOf [ $ref, {type: null} ]`, es el tipo anulable. Una referencia no anulable que no está
-  en `required` también es anulable (puede faltar); una que sí está se inicializa con `null!`. Un tipo valor no
-  anulable que falta queda en su valor por omisión.
+- `"null"` en `type`, o `anyOf [ $ref, {type: null} ]`, es el tipo anulable. Lo que no está en `required` también es
+  anulable, referencia o tipo valor (`int?`, `EstadoCertificacion?`): puede faltar, y `0` es un valor real de los
+  enums (`Homologacion`, `Creada`). Una referencia no anulable que sí está en `required` se inicializa con `null!`;
+  un tipo valor no anulable y requerido queda sin `?`.
 - Un esquema primitivo (`ErrorTextoPlano`) no da un tipo: un `$ref` a él es su tipo primitivo.
 
 `Json.Opciones` (`src/Enrolamiento/Json.cs`) son las opciones de `System.Text.Json` del SDK: sin política de
-nombres, distinguiendo mayúsculas, sin convertidores (enums como número) y sin escapar lo que no es ASCII.
+nombres, distinguiendo mayúsculas, sin convertidores (enums como número), sin escribir las propiedades `null` (como
+Node omite `undefined`) y sin escapar lo que no es ASCII.
 
 ## La superficie pública
 

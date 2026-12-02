@@ -87,6 +87,45 @@ namespace Enrolamiento.Tests
         }
 
         [Fact]
+        public void UnEnteroOUnEnumNoRequeridoQueNoVieneQuedaNull()
+        {
+            var certificacion = JsonSerializer.Deserialize<Certificacion>("{\"RUT\":\"1-9\"}", Json.Opciones)!;
+
+            // 0 es Creada, VerificacionSII, Ninguno: «no vino» tiene que distinguirse de un estado real.
+            Assert.Null(certificacion.Estado);
+            Assert.Null(certificacion.Etapa);
+            Assert.Null(certificacion.PasoEnSII);
+            Assert.Null(certificacion.ClasificacionError);
+            Assert.Null(certificacion.Reinicios);
+            Assert.Equal(typeof(EstadoCertificacion?), typeof(Certificacion).GetProperty("Estado")!.PropertyType);
+            Assert.Equal(typeof(int?), typeof(Estadisticas).GetProperty("Total")!.PropertyType);
+
+            var conCero = JsonSerializer.Deserialize<Certificacion>("{\"Estado\":0,\"Reinicios\":0}", Json.Opciones)!;
+            Assert.Equal(EstadoCertificacion.Creada, conCero.Estado);
+            Assert.Equal(0, conCero.Reinicios);
+        }
+
+        [Fact]
+        public void UnTipoValorRequeridoNoEsAnulable()
+        {
+            // CafVencidoPorAnular.TipoDocumento está en required y no admite null.
+            Assert.Equal(typeof(int), typeof(CafVencidoPorAnular).GetProperty("TipoDocumento")!.PropertyType);
+            Assert.Equal(typeof(bool), typeof(DetalleDeCaf).GetProperty("DisponiblesSinVerificar")!.PropertyType);
+        }
+
+        [Fact]
+        public void UnaPropiedadNullNoSeEscribe()
+        {
+            var producto = new Producto { Nombre = "Servicio" };
+            Assert.Equal("{\"Nombre\":\"Servicio\"}", JsonSerializer.Serialize(producto, Json.Opciones));
+
+            var certificado = new ActualizarCertificacion { Giro = "Venta" };
+            Assert.Equal("{\"Giro\":\"Venta\"}", JsonSerializer.Serialize(certificado, Json.Opciones));
+
+            Assert.Equal("{}", JsonSerializer.Serialize(new Certificacion(), Json.Opciones));
+        }
+
+        [Fact]
         public void LosAnyOfConNullSonPropiedadesDelTipoReferido()
         {
             Assert.Equal(typeof(ConteoDeFolios), typeof(ResultadoDetalleFolios).GetProperty("Totales")!.PropertyType);
@@ -113,7 +152,7 @@ namespace Enrolamiento.Tests
             using var escrito = JsonDocument.Parse(JsonSerializer.Serialize(sesion, Json.Opciones));
             Assert.Equal("1-9", escrito.RootElement.GetProperty("rut").GetString());
             Assert.Equal("r", escrito.RootElement.GetProperty("referencia_externa").GetString());
-            Assert.Equal(0, JsonSerializer.Deserialize<Estadisticas>("{\"total\":5}", Json.Opciones)!.Total);
+            Assert.Null(JsonSerializer.Deserialize<Estadisticas>("{\"total\":5}", Json.Opciones)!.Total);
         }
 
         [Fact]

@@ -40,8 +40,8 @@ namespace Enrolamiento.Generator
     /// contrato tal cual) → <c>string</c>; <c>integer</c> <c>int32</c>/<c>int64</c> → <c>int</c>/<c>long</c>;
     /// <c>boolean</c> → <c>bool</c>; <c>array</c> → <c>IReadOnlyList&lt;T&gt;</c>; objeto con solo
     /// <c>additionalProperties</c> → <c>IReadOnlyDictionary&lt;string, T&gt;</c>.</item>
-    /// <item><c>null</c> en <c>type</c>, o <c>anyOf [ $ref, {type: null} ]</c> → el tipo, anulable. Una referencia no
-    /// anulable que no está en <c>required</c> también es anulable: puede faltar.</item>
+    /// <item><c>null</c> en <c>type</c>, o <c>anyOf [ $ref, {type: null} ]</c> → el tipo, anulable. Una propiedad que no
+    /// está en <c>required</c> también es anulable, sea referencia o tipo valor: puede faltar.</item>
     /// </list>
     /// </summary>
     internal static class LectorDeEsquemas
@@ -249,7 +249,9 @@ namespace Enrolamiento.Generator
                     var tipo = Traducir(propiedad.Value, donde, nombre + Pascal(propiedad.Name));
                     if (tipo is null) continue;
                     var requerida = requeridas.Contains(propiedad.Name);
-                    var final = tipo with { Anulable = tipo.Anulable || (!tipo.EsValor && !requerida) };
+                    // Lo que no está en required puede faltar: anulable, también un tipo valor (0 es un valor real de los enums,
+                    // Homologacion o Creada, y no debe confundirse con «no vino»).
+                    var final = tipo with { Anulable = tipo.Anulable || !requerida };
                     leidas.Add(new PropiedadLeida(
                         propiedad.Name,
                         PalabrasReservadas.Contains(propiedad.Name) ? "@" + propiedad.Name : propiedad.Name,

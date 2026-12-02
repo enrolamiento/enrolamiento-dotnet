@@ -56,23 +56,23 @@ namespace Enrolamiento
     public sealed class AnulacionMasivaRestultadoAnular
     {
         /// <summary>Cantidad de folios anulados</summary>
-        public int Anulados { get; set; }
+        public int? Anulados { get; set; }
     }
 
     /// <summary>Un CAF autorizado por el SII para la empresa y el tipo, segun el listado de reobtencion.</summary>
     public sealed class CafAutorizado
     {
         /// <summary>Folios del CAF, con los dos extremos incluidos: FolioFinal - FolioInicial + 1. Es de solo lectura: la calcula la API.</summary>
-        public long Cantidad { get; set; }
+        public long? Cantidad { get; set; }
 
         /// <summary>Fecha de autorizacion del CAF (yyyy-MM-dd).</summary>
         public string? FechaAutorizacion { get; set; }
 
         /// <summary>Ultimo folio del CAF, incluido.</summary>
-        public long FolioFinal { get; set; }
+        public long? FolioFinal { get; set; }
 
         /// <summary>Primer folio del CAF.</summary>
-        public long FolioInicial { get; set; }
+        public long? FolioInicial { get; set; }
     }
 
     /// <summary>Algo que no se pudo revisar: un tramo de CAF de un tipo, o un tipo entero.</summary>
@@ -123,7 +123,7 @@ namespace Enrolamiento
         public IReadOnlyList<Acteco>? Actecos { get; set; }
 
         /// <summary>Clasificación del error, cuando la certificación está en estado de error.</summary>
-        public ClasificacionError ClasificacionError { get; set; }
+        public ClasificacionError? ClasificacionError { get; set; }
 
         /// <summary>Codigo de error.</summary>
         public string? CodigoError { get; set; }
@@ -144,10 +144,10 @@ namespace Enrolamiento
         public string? DireccionRegionalModificada { get; set; }
 
         /// <summary>Estado actual de la certificación.</summary>
-        public EstadoCertificacion Estado { get; set; }
+        public EstadoCertificacion? Estado { get; set; }
 
         /// <summary>Etapa en que se encuentra la certificación.</summary>
-        public EtapaCertificacion Etapa { get; set; }
+        public EtapaCertificacion? Etapa { get; set; }
 
         /// <summary>Fecha de creacion.</summary>
         public string? Fecha { get; set; }
@@ -165,7 +165,7 @@ namespace Enrolamiento
         public int? HorasEnEstado { get; set; }
 
         /// <summary>Paso en que se encuentra la certificación cuando su `Etapa` es `ConfiguracionSII` (2).</summary>
-        public PasoCertificacion PasoEnSII { get; set; }
+        public PasoCertificacion? PasoEnSII { get; set; }
 
         /// <summary>Listado de productos.</summary>
         public IReadOnlyList<Producto>? Productos { get; set; }
@@ -180,7 +180,7 @@ namespace Enrolamiento
         public string? RazonSocialModificada { get; set; }
 
         /// <summary>Cuántas veces se reinició esta certificación a pedido de alguien (unidad: veces; entero mayor o igual a 0, nunca `null`). Cuenta los reinicios por la API y los del portal de administración; no cuenta los reintentos automáticos del proceso. El contador es por certificación y arranca en 0.</summary>
-        public int Reinicios { get; set; }
+        public int? Reinicios { get; set; }
 
         /// <summary>Listado de servicios.</summary>
         public IReadOnlyList<Servicio>? Servicios { get; set; }
@@ -203,7 +203,7 @@ namespace Enrolamiento
     public sealed class ConsultaMasivaRestultadoCAF
     {
         /// <summary>Cantidad de folios en el CAF.</summary>
-        public long Cantidad { get; set; }
+        public long? Cantidad { get; set; }
 
         /// <summary>Nombre de la persona que generó el CAF en el SII.</summary>
         public string? Dueno { get; set; }
@@ -212,10 +212,10 @@ namespace Enrolamiento
         public string? Fecha { get; set; }
 
         /// <summary>Folio final del CAF.</summary>
-        public long FolioFinal { get; set; }
+        public long? FolioFinal { get; set; }
 
         /// <summary>Folio inicial del CAF.</summary>
-        public long FolioInicial { get; set; }
+        public long? FolioInicial { get; set; }
 
         /// <summary>RUT de la persona que generó el CAF en el SII.</summary>
         public string? RUTDueno { get; set; }
@@ -232,13 +232,13 @@ namespace Enrolamiento
     public sealed class ConteoDeFolios
     {
         /// <summary>Folios anulados en el SII.</summary>
-        public long Anulados { get; set; }
+        public long? Anulados { get; set; }
 
         /// <summary>Folios que el SII todavía no recibió ni anuló: puede incluir folios ya usados en documentos que aún no se enviaron al SII. No reemplaza al foliado propio para decidir qué folios emitir ni qué folios anular.</summary>
-        public long Disponibles { get; set; }
+        public long? Disponibles { get; set; }
 
         /// <summary>Folios de documentos que el SII ya recibió.</summary>
-        public long Utilizados { get; set; }
+        public long? Utilizados { get; set; }
     }
 
     /// <summary>Datos para crear una certificación: el certificado digital (PFX en base64 y su contraseña) y los sets a certificar.</summary>
@@ -254,7 +254,7 @@ namespace Enrolamiento
         public IReadOnlyList<Set>? Sets { get; set; }
 
         /// <summary>Certificar todos los sets posibles según el SII. Si es `true`, `Sets` se ignora.</summary>
-        public bool TodosSets { get; set; }
+        public bool? TodosSets { get; set; }
     }
 
     /// <summary>Reinicia la certificación y, opcionalmente, actualiza sus datos.</summary>
@@ -275,7 +275,7 @@ namespace Enrolamiento
         /// <summary>Motivo por el cual se reinicia la certificación.</summary>
         public string? Motivo { get; set; }
 
-        public ReiniciarProceso Paso { get; set; }
+        public ReiniciarProceso? Paso { get; set; }
 
         /// <summary>Listado de productos. (nombre;precio)</summary>
         public IReadOnlyList<Producto>? Productos { get; set; }
@@ -320,16 +320,16 @@ namespace Enrolamiento
     public sealed class DetalleDeCaf
     {
         /// <summary>Folios del CAF dentro del rango consultado que están anulados en el SII.</summary>
-        public long Anulados { get; set; }
+        public long? Anulados { get; set; }
 
         /// <summary>Último folio del CAF, incluido. Es el límite real del CAF aunque el rango consultado termine antes: es el valor de cafFinal para anular.</summary>
-        public long CafFinal { get; set; }
+        public long? CafFinal { get; set; }
 
         /// <summary>Primer folio del CAF. Es el límite real del CAF aunque el rango consultado empiece después: es el valor de cafInicial para anular.</summary>
-        public long CafInicial { get; set; }
+        public long? CafInicial { get; set; }
 
         /// <summary>Folios disponibles del CAF dentro del rango consultado: el SII todavía no los recibió ni los anuló. Pueden incluir folios ya usados en documentos que aún no se enviaron al SII. No reemplazan al foliado propio para decidir qué folios emitir ni qué folios anular.</summary>
-        public long Disponibles { get; set; }
+        public long? Disponibles { get; set; }
 
         /// <summary>En boletas (tipos 39 y 41), `true` si el CAF se autorizó antes de que las boletas se enviaran al SII una por una. Cuando es `true`, los `Disponibles` de ese CAF pueden incluir folios ya usados y no deben tomarse de esta respuesta para anular: qué folios de ese CAF anular lo dice el foliado propio. `false` en cualquier otro caso.</summary>
         public bool DisponiblesSinVerificar { get; set; }
@@ -341,7 +341,7 @@ namespace Enrolamiento
         public RangosPorEstado? Rangos { get; set; }
 
         /// <summary>Folios del CAF dentro del rango consultado que el SII ya recibió en un documento.</summary>
-        public long Utilizados { get; set; }
+        public long? Utilizados { get; set; }
     }
 
     /// <summary>Información de los documento permitidos/denegados en el SII.</summary>
@@ -416,10 +416,10 @@ namespace Enrolamiento
         public string? Giro { get; set; }
 
         /// <summary>Número de resolución (Producción).</summary>
-        public int NumeroResolucion { get; set; }
+        public int? NumeroResolucion { get; set; }
 
         /// <summary>Número de resolución (Certificación/Homologación).</summary>
-        public int NumeroResolucionHomo { get; set; }
+        public int? NumeroResolucionHomo { get; set; }
 
         /// <summary>RUT de la empresa consultada, normalizado por la API.</summary>
         public string? RUT { get; set; }
@@ -464,7 +464,7 @@ namespace Enrolamiento
         public IReadOnlyDictionary<string, int>? PorPasoEnSII { get; set; }
 
         /// <summary>Total de certificaciones.</summary>
-        public int Total { get; set; }
+        public int? Total { get; set; }
     }
 
     /// <summary>Los respaldos de una empresa, el más nuevo primero.</summary>
@@ -485,7 +485,7 @@ namespace Enrolamiento
         public string? escenario { get; set; }
 
         /// <summary>true para una sesión de prueba. Por omisión, false.</summary>
-        public bool prueba { get; set; }
+        public bool? prueba { get; set; }
 
         /// <summary>Su identificador del usuario o del trámite, de hasta 100 caracteres. Opcional.</summary>
         public string? referencia_externa { get; set; }
@@ -514,30 +514,30 @@ namespace Enrolamiento
         public string? Nombre { get; set; }
 
         /// <summary>Precio del producto.</summary>
-        public int Precio { get; set; }
+        public int? Precio { get; set; }
     }
 
     /// <summary>Un tramo de folios, con los dos extremos incluidos.</summary>
     public sealed class RangoFolio
     {
         /// <summary>Último folio del tramo, incluido.</summary>
-        public long FolioFinal { get; set; }
+        public long? FolioFinal { get; set; }
 
         /// <summary>Primer folio del tramo.</summary>
-        public long FolioInicial { get; set; }
+        public long? FolioInicial { get; set; }
     }
 
     /// <summary>Un rango de folios anulados.</summary>
     public sealed class RangoFolioAnulado
     {
         /// <summary>Cantidad de folios del rango, con los dos extremos incluidos: FolioFinal - FolioInicial + 1 (de 1667 a 2166 son 500; de 900 a 950, 51). Es de solo lectura: la calcula la API.</summary>
-        public long Cantidad { get; set; }
+        public long? Cantidad { get; set; }
 
         /// <summary>Ultimo folio anulado del rango, incluido.</summary>
-        public long FolioFinal { get; set; }
+        public long? FolioFinal { get; set; }
 
         /// <summary>Primer folio anulado del rango.</summary>
-        public long FolioInicial { get; set; }
+        public long? FolioInicial { get; set; }
     }
 
     /// <summary>Los tramos de folios de un CAF, separados por estado. Cada lista viene ordenada de menor a mayor y vacía cuando no hay folios en ese estado; nunca es nula.</summary>
@@ -716,7 +716,7 @@ namespace Enrolamiento
         public string? Rut { get; set; }
 
         /// <summary>Tipo del documento DTE consultado.</summary>
-        public int TipoDocumento { get; set; }
+        public int? TipoDocumento { get; set; }
     }
 
     /// <summary>Resultado de la revisión de CAF vencidos: los CAF vencidos según la Res. Ex. SII N° 58/2017 que todavía tienen folios disponibles, que deben anularse.</summary>
@@ -754,10 +754,10 @@ namespace Enrolamiento
         public IReadOnlyList<DetalleDeCaf>? Cafs { get; set; }
 
         /// <summary>Último folio del rango consultado, incluido. Si no se pidió rango, el último folio del último CAF del tipo.</summary>
-        public long FolioFinal { get; set; }
+        public long? FolioFinal { get; set; }
 
         /// <summary>Primer folio del rango consultado. Si no se pidió rango, el primer folio del primer CAF del tipo.</summary>
-        public long FolioInicial { get; set; }
+        public long? FolioInicial { get; set; }
 
         /// <summary>Los tramos del rango consultado que no pertenecen a ningún CAF de la empresa para el tipo. Esos folios no se informan en ningún estado y no se pueden anular. Vacía si no se pidió rango.</summary>
         public IReadOnlyList<RangoFolio>? FoliosFueraDeCaf { get; set; }
@@ -766,7 +766,7 @@ namespace Enrolamiento
         public string? Rut { get; set; }
 
         /// <summary>Tipo del documento DTE consultado.</summary>
-        public int TipoDocumento { get; set; }
+        public int? TipoDocumento { get; set; }
 
         /// <summary>La suma de los conteos de todos los CAF de Cafs.</summary>
         public ConteoDeFolios? Totales { get; set; }
@@ -776,28 +776,28 @@ namespace Enrolamiento
     public sealed class ResultadoEstadoFolios
     {
         /// <summary>Folios del rango anulados en el SII.</summary>
-        public long Anulados { get; set; }
+        public long? Anulados { get; set; }
 
         /// <summary>Folios del rango: `FolioFinal` - `FolioInicial` + 1.</summary>
-        public long Cantidad { get; set; }
+        public long? Cantidad { get; set; }
 
         /// <summary>Folios del rango que el SII todavía no recibió ni anuló: puede incluir folios que usted ya usó en documentos que aún no envió al SII. No use este número para decidir qué folios emitir: use su propio foliado.</summary>
-        public long Disponibles { get; set; }
+        public long? Disponibles { get; set; }
 
         /// <summary>Último folio del rango consultado, incluido.</summary>
-        public long FolioFinal { get; set; }
+        public long? FolioFinal { get; set; }
 
         /// <summary>Primer folio del rango consultado.</summary>
-        public long FolioInicial { get; set; }
+        public long? FolioInicial { get; set; }
 
         /// <summary>RUT de la empresa consultada, normalizado con guion y dígito verificador.</summary>
         public string? Rut { get; set; }
 
         /// <summary>Tipo del documento DTE consultado.</summary>
-        public int TipoDocumento { get; set; }
+        public int? TipoDocumento { get; set; }
 
         /// <summary>Folios del rango que el SII ya no permite anular: en la práctica, los de documentos que el SII recibió. No viene del SII: se calcula como `Cantidad` - `Disponibles` - `Anulados`. El conteo de recibidos del SII no se usa porque no es confiable.</summary>
-        public long Utilizados { get; set; }
+        public long? Utilizados { get; set; }
     }
 
     /// <summary>Los totales de una respuesta de CAF vencidos.</summary>
@@ -820,7 +820,7 @@ namespace Enrolamiento
         public string? Nombre { get; set; }
 
         /// <summary>Precio del servicio.</summary>
-        public int Precio { get; set; }
+        public int? Precio { get; set; }
     }
 
     /// <summary>Una sesión del widget de portabilidad, recién creada. Las claves vienen siempre en el orden de esta tabla. Los ejemplos de la referencia muestran las claves ordenadas alfabéticamente: el orden real es el de esta tabla.</summary>
