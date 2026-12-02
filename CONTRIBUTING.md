@@ -184,7 +184,12 @@ con el esquema y la propiedad, en vez de adivinar:
 - `"null"` en `type`, o `anyOf [ $ref, {type: null} ]`, es el tipo anulable. Lo que no está en `required` también es
   anulable, referencia o tipo valor (`int?`, `EstadoCertificacion?`): puede faltar, y `0` es un valor real de los
   enums (`Homologacion`, `Creada`). Una referencia no anulable que sí está en `required` se inicializa con `null!`;
-  un tipo valor no anulable y requerido queda sin `?`.
+  un tipo valor no anulable y requerido queda sin `?`: si la API lo omitiera, violando el contrato, se leería como
+  `0` (o el miembro 0 del enum), sin error.
+- Un entero que el contrato no declara con `$ref` a un enum queda `int`, aunque sus valores sean los de un enum:
+  `ResultadoCafVencidos.Ambiente` es `int`, no `Ambiente`, y se queda `int` hasta la 1.0, porque cambiarlo a
+  `Ambiente` rompería a quien lo lee como `int`. Si el contrato pasa a usar `$ref`, el generador lo cambiaría: el
+  diff de `Generated/PublicAPI.Unshipped.txt` lo muestra, y hay que decidirlo antes de publicar.
 - Un esquema primitivo (`ErrorTextoPlano`) no da un tipo: un `$ref` a él es su tipo primitivo.
 
 La capa tipada (decisión 1) se genera desde las operaciones del catálogo:

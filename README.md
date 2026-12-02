@@ -70,7 +70,9 @@ catch (ErrorDeApi error) when (error.Status == 404)
 
 `Certificaciones.V1.StatsAsync` no recibe RUT: es lo primero que conviene probar. `ConsultarAsync` responde **404**
 cuando la empresa todavía no tiene una certificación con su cuenta; no es una falla de sus credenciales ni del SDK.
-Cree la certificación con `Certificaciones.V2.CrearAsync` y vuelva a consultar.
+Cree la certificación con `Certificaciones.V2.CrearAsync` y vuelva a consultar. El ejemplo decide por
+`error.Status == 404` porque ese 404 no trae `Codigo`, solo el mensaje; con cualquier otro error, decida por `Codigo`
+(ver [Errores](#errores)).
 
 El cliente tiene un método por operación de la API, agrupados como en la
 [referencia](https://developers.enrolamiento.cl/docs/referencia/):
@@ -128,8 +130,8 @@ var cafs = await cliente.Caf.ListarAsync(new CafListarParametros
 
 ## Errores
 
-Lo que lanza el SDK hereda de `EnrolamientoError`. Cuando la API respondió con un status que no es 2xx, el error
-hereda además de `ErrorDeApi`, con `Status`, `Codigo`, `Subcodigo`, `Mensaje`, `Reintentable`, `Operacion`,
+Lo que lanza el SDK hereda de `EnrolamientoError`. Cuando la API respondió con un status que no es 2xx, o con un 2xx
+que el SDK no puede leer, el error hereda además de `ErrorDeApi`, con `Status`, `Codigo`, `Subcodigo`, `Mensaje`, `Reintentable`, `Operacion`,
 `Cabeceras`, `Cuerpo` y `UrlDeAyuda`, la dirección donde la guía explica ese `Codigo`.
 
 | Clase | Cuándo |
@@ -335,6 +337,20 @@ public static class Api
     public static readonly ClienteEnrolamiento Cliente =
         new ClienteEnrolamiento(new OpcionesCliente { Ambiente = Ambiente.Homologacion });
 }
+```
+
+En .NET Framework fuera de ASP.NET (una consola, un servicio de Windows), el handler compartido abre **2
+conexiones** por servidor como máximo: es el `ServicePointManager.DefaultConnectionLimit` de omisión. El tercer
+pedido simultáneo espera en cola a que se libere una, y esa espera cuenta para `TimeoutMs`: puede terminar en
+`ErrorDeConexion` con `TiempoAgotado` sin que el pedido haya salido. Si hace pedidos en paralelo, suba el límite al
+arrancar, o pase en `OpcionesCliente.HttpClient` un `HttpClient` configurado por usted. ASP.NET ya lo sube solo, y en
+.NET 8 no hay límite.
+
+```csharp
+using System.Net;
+
+// Al arrancar la consola o el servicio, antes del primer pedido a la API: más de 2 pedidos simultáneos.
+ServicePointManager.DefaultConnectionLimit = 20;
 ```
 
 El SDK es solo asíncrono (`…Async`) y usa `ConfigureAwait(false)` en todo `await`: si su código no es `async`,
