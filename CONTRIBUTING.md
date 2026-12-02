@@ -99,6 +99,11 @@ pide «El nombre fuerte», para que la política de OpenSSL del runner no haga f
   ejecución nocturna.
 - `package-windows`: la suite en `net48`, `dotnet pack` y `PackageTest` en `net8.0` y en `net48`.
 
+`.github/workflows/contract-drift.yml` (decisión 11) corre los lunes a las 12:00 UTC, y a mano desde Actions: baja el
+contrato publicado con `dotnet run --project tools/Generator -- pull` y falla si `contract/` cambia
+(`git diff --exit-code contract/`). Si falla, corra `pull` y `generate`, revise el diff y publique una versión (abajo,
+«El código generado»). Usa las mismas acciones fijadas que `ci.yml` y solo `contents: read`.
+
 `.github/workflows/release.yml` publica una versión al empujar una etiqueta `v*` (ver [RELEASING.md](RELEASING.md)):
 `verify` repite lo de `build-test`, comprueba que la etiqueta sea `VersionDelPaquete` y que el CHANGELOG tenga la
 versión con fecha, arma el paquete y lo prueba en `net8.0`; `verify-windows` prueba ese mismo paquete en `net48`;
@@ -308,8 +313,9 @@ Enrolamiento. Dónde se cumple cada una:
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en
     `tests/Enrolamiento.Tests/GeneratorTests.cs`. Las dos versiones son `static readonly`, no `const`: un `const` se
     copia en el ensamblado de quien lo usa, y una librería compilada contra la 0.1.0 que corre con la 0.2.0 informaría
-    «0.1.0» (`ConstantesTests` lo vigila). `URL_DEL_SANDBOX` sí es `const`. La integración continua falla si regenerar da diff (job `build-test`
-de `.github/workflows/ci.yml`: `generate --check` y el contrato en formato canónico).
+    «0.1.0» (`ConstantesTests` lo vigila). `URL_DEL_SANDBOX` sí es `const`. La integración continua falla si
+    regenerar da diff (job `build-test` de `.github/workflows/ci.yml`: `generate --check` y el contrato en formato
+    canónico), y `.github/workflows/contract-drift.yml` avisa cada semana si el contrato publicado cambió.
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
     `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
