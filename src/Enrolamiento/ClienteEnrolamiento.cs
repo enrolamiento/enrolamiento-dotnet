@@ -34,6 +34,9 @@ namespace Enrolamiento
         private readonly OpcionesCliente _opciones;
         private readonly HttpClient _http;
         private readonly bool _httpPropio;
+
+        /// <summary>El handler sobre el que se creó el <see cref="HttpClient"/> propio; <see langword="null"/> con uno inyectado.</summary>
+        private readonly HttpMessageHandler? _handler;
         private string? _autorizacion;
         private int _liberado;
 
@@ -63,7 +66,9 @@ namespace Enrolamiento
             else
             {
                 // El tiempo de espera lo maneja el SDK, por intento.
-                _http = new HttpClient(HandlerCompartido, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+                // disposeHandler: false — liberar este cliente no puede romper a los demás, que comparten el handler.
+                _handler = HandlerCompartido;
+                _http = new HttpClient(_handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
                 _httpPropio = true;
             }
         }
@@ -72,7 +77,7 @@ namespace Enrolamiento
         internal HttpClient Http => _http;
 
         /// <summary>El handler del <see cref="HttpClient"/> propio; <see langword="null"/> con uno inyectado.</summary>
-        internal HttpMessageHandler? Handler => _httpPropio ? HandlerCompartido : null;
+        internal HttpMessageHandler? Handler => _handler;
 
         /// <summary>
         /// Libera el <see cref="HttpClient"/> propio, nunca el handler compartido ni el

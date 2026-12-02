@@ -131,6 +131,19 @@ namespace Enrolamiento.Tests
         }
 
         [Fact]
+        public async Task DisposeDeUnClientePropioNoLiberaElHandlerCompartido()
+        {
+            var propio = new ClienteEnrolamiento(new OpcionesCliente { Usuario = "u", Apikey = "k" });
+            propio.Dispose();
+
+            // Nada escucha en el puerto 1: un handler vivo intenta conectar y falla con HttpRequestException (conexión
+            // rechazada); uno liberado lanzaría ObjectDisposedException. No necesita red.
+            using var invocador = new HttpMessageInvoker(ClienteEnrolamiento.HandlerCompartido, disposeHandler: false);
+            using var pedido = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:1/");
+            await Assert.ThrowsAsync<HttpRequestException>(() => invocador.SendAsync(pedido, CancellationToken.None));
+        }
+
+        [Fact]
         public void ConHttpClientInyectadoLoUsa()
         {
             using var http = new HttpClient(TransporteFalso.Ok());
