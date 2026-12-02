@@ -62,7 +62,7 @@ namespace Enrolamiento.Tests.Conformance
 
         /// <summary>
         /// Igualdad semántica de dos valores JSON: los objetos sin importar el orden de las claves, los números por
-        /// valor (<c>80</c> igual a <c>80.0</c>).
+        /// valor (<c>80</c> igual a <c>80.0</c>); los que no caben en <see cref="decimal"/>, por su texto.
         /// </summary>
         internal static bool IgualJson(JsonElement a, JsonElement b)
         {
@@ -83,9 +83,10 @@ namespace Enrolamiento.Tests.Conformance
                     var elementosB = b.EnumerateArray().ToList();
                     return elementosA.Count == elementosB.Count && elementosA.Zip(elementosB, IgualJson).All(x => x);
                 case JsonValueKind.Number:
+                    // Un número que no cabe en decimal se compara por su texto: pasar por double perdería precisión.
                     return a.TryGetDecimal(out var x1) && b.TryGetDecimal(out var x2)
                         ? x1 == x2
-                        : a.GetDouble().Equals(b.GetDouble());
+                        : a.GetRawText() == b.GetRawText();
                 case JsonValueKind.String:
                     return a.GetString() == b.GetString();
                 default:

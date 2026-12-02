@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    El generador del código de src/Enrolamiento/Generated/ desde contract/openapi.json. Es una herramienta del
+    repositorio: el paquete Enrolamiento no lo referencia y no se publica.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Enrolamiento.Generator</RootNamespace>
+    <AssemblyName>Enrolamiento.Generator</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

@@ -1,6 +1,7 @@
 #nullable enable
 Enrolamiento.ClienteEnrolamiento
-Enrolamiento.ClienteEnrolamiento.ClienteEnrolamiento() -> void
+Enrolamiento.ClienteEnrolamiento.ClienteEnrolamiento(Enrolamiento.OpcionesCliente? opciones = null) -> void
+Enrolamiento.ClienteEnrolamiento.Dispose() -> void
 Enrolamiento.EnrolamientoError
 Enrolamiento.EnrolamientoError.EnrolamientoError(string! mensaje, System.Exception? causa = null) -> void
 Enrolamiento.ErrorDeApi
@@ -50,3 +51,35 @@ Enrolamiento.Webhooks
 static Enrolamiento.Webhooks.Firmar(byte[]! cuerpo, string! secreto, string? fecha = null) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static Enrolamiento.Webhooks.Verificar(byte[]! cuerpoCrudo, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! cabeceras, Enrolamiento.OpcionesVerificar? opciones = null) -> Enrolamiento.EventoWebhook!
 static Enrolamiento.Webhooks.Verificar(byte[]! cuerpoCrudo, System.Func<string!, string?>! leerCabecera, Enrolamiento.OpcionesVerificar? opciones = null) -> Enrolamiento.EventoWebhook!
+const Enrolamiento.ClienteEnrolamiento.VERSION_DEL_CONTRATO = "1.19.0" -> string!
+Enrolamiento.Ambiente
+Enrolamiento.Ambiente.Homologacion = 0 -> Enrolamiento.Ambiente
+Enrolamiento.Ambiente.Produccion = 1 -> Enrolamiento.Ambiente
+Enrolamiento.OpcionesCliente
+Enrolamiento.OpcionesCliente.OpcionesCliente() -> void
+Enrolamiento.OpcionesCliente.Ambiente.get -> Enrolamiento.Ambiente?
+Enrolamiento.OpcionesCliente.Ambiente.set -> void
+Enrolamiento.OpcionesCliente.Apikey.get -> string?
+Enrolamiento.OpcionesCliente.Apikey.set -> void
+Enrolamiento.OpcionesCliente.Cabeceras.get -> System.Collections.Generic.IDictionary<string!, string!>?
+Enrolamiento.OpcionesCliente.Cabeceras.set -> void
+Enrolamiento.OpcionesCliente.EsperaMaximaMs.get -> int?
+Enrolamiento.OpcionesCliente.EsperaMaximaMs.set -> void
+Enrolamiento.OpcionesCliente.HttpClient.get -> System.Net.Http.HttpClient?
+Enrolamiento.OpcionesCliente.HttpClient.set -> void
+Enrolamiento.OpcionesCliente.MaxReintentos.get -> int?
+Enrolamiento.OpcionesCliente.MaxReintentos.set -> void
+Enrolamiento.OpcionesCliente.TimeoutMs.get -> int?
+Enrolamiento.OpcionesCliente.TimeoutMs.set -> void
+Enrolamiento.OpcionesCliente.UrlBase.get -> string?
+Enrolamiento.OpcionesCliente.UrlBase.set -> void
+Enrolamiento.OpcionesCliente.Usuario.get -> string?
+Enrolamiento.OpcionesCliente.Usuario.set -> void
+Enrolamiento.OpcionesLlamada
+Enrolamiento.OpcionesLlamada.OpcionesLlamada() -> void
+Enrolamiento.OpcionesLlamada.Cabeceras.get -> System.Collections.Generic.IDictionary<string!, string!>?
+Enrolamiento.OpcionesLlamada.Cabeceras.set -> void
+Enrolamiento.OpcionesLlamada.MaxReintentos.get -> int?
+Enrolamiento.OpcionesLlamada.MaxReintentos.set -> void
+Enrolamiento.OpcionesLlamada.TimeoutMs.get -> int?
+Enrolamiento.OpcionesLlamada.TimeoutMs.set -> void
