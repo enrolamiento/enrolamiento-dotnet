@@ -58,6 +58,16 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
   </ItemGroup>
 
+  <!--
+    dotnet pack compara el paquete con el último publicado (PackageValidationBaselineVersion, que se baja de nuget.org)
+    y falla si algo de su API desapareció o cambió (CP0001, CP0002...). Se sube con cada versión publicada
+    (RELEASING.md).
+  -->
+  <PropertyGroup>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
+
   <!-- Generated/PublicAPI.Unshipped.txt lo escribe tools/Generator: lo público generado. El analizador junta los dos. -->
   <ItemGroup>
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />

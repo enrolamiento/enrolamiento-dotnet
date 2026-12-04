@@ -63,7 +63,9 @@ Instala exactamente `VersionDelPaquete` (`Directory.Build.props`, la misma que u
 ese ensamblado. Al subir de versión, cambie los tres lugares que lista [RELEASING.md](RELEASING.md):
 `VersionDelPaquete`, `ClienteEnrolamiento.VERSION` y `ConstantesTests`. El `nuget.config` de la raíz trae
 `Enrolamiento` solo de `artifacts/` (`packageSourceMapping`) y todo lo demás solo de nuget.org, así que nunca prueba
-una versión publicada ni un paquete ajeno con ese nombre. Dependabot ignora `Enrolamiento`.
+una versión publicada ni un paquete ajeno con ese nombre. La excepción es `src/Enrolamiento`: su `nuget.config`
+propio trae todo de nuget.org, porque la validación del paquete (abajo, «La superficie pública») baja de ahí la
+versión publicada contra la que compara. Dependabot ignora `Enrolamiento`.
 
 También revisa lo que publicaría nuget.org (`tests/PackageTest/Paquete.cs`): el `.nuspec` del paquete instalado
 trae el README, la licencia MIT, la URL del sitio, el repositorio con su commit (SourceLink) y los dos destinos, con
@@ -243,6 +245,11 @@ escrito a mano va en `src/Enrolamiento/PublicAPI.Unshipped.txt`; lo público gen
 vigila el segundo). Al publicar una versión, las líneas de los dos pasan a `PublicAPI.Shipped.txt`; el generador ya
 no repite las que estén ahí. Si un cambio del contrato quita algo ya publicado, la línea `*REMOVED*` que pide el
 analizador va a mano en `src/Enrolamiento/PublicAPI.Unshipped.txt`.
+
+Lo que el analizador deja pasar con un `*REMOVED*`, el paquete no: `EnablePackageValidation` hace que
+`dotnet pack` compare el paquete con la última versión publicada (`PackageValidationBaselineVersion`, que
+[RELEASING.md](RELEASING.md) sube con cada versión) y falle, CP0001 o CP0002, si algo de su API desapareció o
+cambió.
 
 ## El nombre fuerte
 
