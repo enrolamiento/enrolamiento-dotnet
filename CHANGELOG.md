@@ -4,7 +4,7 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Versionado Semántico](https://semver.org/lang/es/).
 
-## 0.1.0 - 2026-12-03
+## 0.1.0 - 2026-12-04
 
 Primera versión, 0.1.0, generada del contrato 1.19.0.
 
