@@ -4,7 +4,7 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Versionado Semántico](https://semver.org/lang/es/).
 
-## 0.1.1 - Sin publicar
+## Sin publicar
 
 ### Cambiado
 
@@ -36,7 +36,7 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
   se ignora como antes.
 
 Las reglas son las de la sección 5 de las pautas de
-[enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance/blob/main/GUIDELINES.md), las mismas
+[enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance/blob/vectors-v2/GUIDELINES.md), las mismas
 para todos los SDK oficiales. Las pruebas de conformidad corren con los vectores `vectors-v2`.
 
 ## 0.1.0 - 2026-12-04

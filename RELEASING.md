@@ -19,8 +19,8 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
 1. Suba la versión en `VersionDelPaquete` (`Directory.Build.props`), en `ClienteEnrolamiento.VERSION`
    (`src/Enrolamiento/ClienteEnrolamiento.cs`) y en `ConstantesTests`: las pruebas y
    `tests/PackageTest` fallan si no coinciden.
-   En `CHANGELOG.md`, cambie el título `## Sin publicar` (o `## X.Y.Z - Sin publicar`) por el de la versión, con la
-   fecha del día en que etiqueta: `## X.Y.Z - AAAA-MM-DD`. Si la fecha cambia antes de etiquetar, corríjala en un commit. El flujo `Release` falla
+   En `CHANGELOG.md`, cambie el título `## Sin publicar` por el de la versión, con la fecha del día en que etiqueta:
+   `## X.Y.Z - AAAA-MM-DD`. Si la fecha cambia antes de etiquetar, corríjala en un commit. El flujo `Release` falla
    antes de publicar si el CHANGELOG no tiene ese título con fecha
    (`dotnet run --project tools/ReleaseNotes -- --verificar X.Y.Z`).
 2. Con la integración continua en verde sobre `main`, etiquete el commit: `git tag vX.Y.Z && git push origin vX.Y.Z`.

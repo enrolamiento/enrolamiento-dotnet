@@ -174,17 +174,14 @@ namespace Enrolamiento.Tests
         }
 
         /// <summary>
-        /// Entre versiones, lo nuevo se anota en «## Sin publicar», o en «## X.Y.Z - Sin publicar» si la versión ya
-        /// subió y falta etiquetarla; el día de publicar, ese título pasa a ser «## X.Y.Z - AAAA-MM-DD» (RELEASING.md).
-        /// La primera sección del CHANGELOG es siempre una de las tres, y X.Y.Z es la versión del paquete.
-        /// <c>--verificar</c> rechaza la de «Sin publicar», así que nada se publica sin fecha.
+        /// Entre versiones, lo nuevo se anota en «## Sin publicar»; el día de publicar, ese título pasa a ser
+        /// «## X.Y.Z - AAAA-MM-DD» (RELEASING.md). La primera sección del CHANGELOG es siempre una de las dos.
         /// </summary>
         [Fact]
         public void LaPrimeraSeccionDelChangelogRealEsSinPublicarOLaVersionDelPaqueteConFecha()
         {
             var primera = ChangelogReal().Replace("\r\n", "\n").Split('\n').First(l => l.StartsWith("## ", StringComparison.Ordinal));
             Assert.True(primera == "## Sin publicar" ||
-                        primera == "## " + ClienteEnrolamiento.VERSION + " - Sin publicar" ||
                         Regex.IsMatch(primera, "^## " + Regex.Escape(ClienteEnrolamiento.VERSION) + @" - \d{4}-\d{2}-\d{2}$"),
                 "Primera sección del CHANGELOG: «" + primera + "»");
         }

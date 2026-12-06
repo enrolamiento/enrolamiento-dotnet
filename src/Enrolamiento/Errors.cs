@@ -153,7 +153,11 @@ namespace Enrolamiento
         /// <param name="status">Status HTTP de la respuesta.</param>
         /// <param name="codigo">Código del error, o <see langword="null"/> si no trae.</param>
         /// <param name="subcodigo">Subcódigo del error, o <see langword="null"/> si no trae.</param>
-        /// <param name="mensaje">Mensaje para una persona; si viene vacío, se usa uno por omisión.</param>
+        /// <param name="mensaje">
+        /// Mensaje para una persona; si viene vacío o con solo blanco, se usa uno por omisión. Blanco es el espacio,
+        /// <c>\t</c>, <c>\n</c>, <c>\r</c>, <c>\v</c>, <c>\f</c>, NUL, el espacio duro (U+00A0) y el BOM (U+FEFF); los
+        /// demás espacios de Unicode, como U+2003, no cuentan como blanco.
+        /// </param>
         /// <param name="reintentable">Valor de <c>X-Reintentable</c> (<c>si</c>, <c>no</c> o <c>desconocido</c>), o
         /// <see langword="null"/>.</param>
         /// <param name="cabeceras">Cabeceras de la respuesta.</param>
