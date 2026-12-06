@@ -316,23 +316,46 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// Devuelve <paramref name="respuesta"/> (un 2xx) si su cuerpo es JSON o viene vacío; si no (una página HTML del
-        /// SII o de un intermediario, un JSON cortado), lanza <see cref="ErrorDeCuerpoIlegible"/>. Es el único lugar
-        /// donde un 2xx se valida como JSON: la capa tipada deserializa después de pasar por aquí.
+        /// Devuelve <paramref name="respuesta"/> (un 2xx) si su cuerpo es «sin datos» (<see cref="EsSinDatos"/>) o un solo
+        /// valor JSON completo (<see cref="EsJson"/>); si no (una página HTML del SII o de un intermediario, un JSON
+        /// cortado), lanza <see cref="ErrorDe2xxNoJson"/>. Es el único lugar donde un 2xx se valida como JSON: la capa
+        /// tipada deserializa después de pasar por aquí. Es la regla de sdk-conformance, GUIDELINES §5 «Un 2xx que no es
+        /// JSON», y va antes de clasificar: un 2xx nunca pasa por <see cref="ClasificadorDeErrores"/>, así que
+        /// <c>X-Codigo-Error</c> y <c>X-Reintentable</c> no cuentan.
         /// </summary>
         internal static RespuestaCruda ExigirJson(Operacion op, RespuestaCruda respuesta)
         {
-            if (EsJsonOVacio(respuesta.Cuerpo)) return respuesta;
-            throw ErrorDeCuerpoIlegible(op.Id, respuesta);
+            if (EsSinDatos(respuesta.Cuerpo) || EsJson(respuesta.Cuerpo)) return respuesta;
+            throw ErrorDe2xxNoJson(op.Id, respuesta);
         }
 
         /// <summary>
-        /// El error de un 2xx cuyo cuerpo el SDK no puede leer: no es JSON o no tiene la forma que espera la operación.
-        /// Es un <see cref="ErrorDeApi"/> con el status y un mensaje fijo, sin el cuerpo, que queda en
-        /// <see cref="ErrorDeApi.Cuerpo"/>. El mensaje dice que la API respondió con éxito y que la operación pudo
-        /// realizarse: quien la repite sin verificar puede duplicar una operación no idempotente (timbrar folios). Nunca
-        /// se reintenta: <c>EnviarAsync</c> devuelve o lanza en cuanto llega un 2xx, fuera del ciclo de reintentos. La capa tipada lo usa también cuando la deserialización lanza
-        /// <c>JsonException</c>: nunca deja escapar esa excepción.
+        /// El error de un 2xx cuyo cuerpo no es JSON (sdk-conformance, GUIDELINES §5 «Un 2xx que no es JSON»): la clase
+        /// base <see cref="ErrorDeApi"/>, con el status recibido, sin código, subcódigo ni <c>Reintentable</c>, y el texto
+        /// fijo «2xx no JSON», igual en todos los SDK. El cuerpo completo, BOM incluido, queda en
+        /// <see cref="ErrorDeApi.Cuerpo"/>. Nunca se reintenta: <c>EnviarAsync</c> devuelve o lanza en cuanto llega un
+        /// 2xx, fuera del ciclo de reintentos.
+        /// </summary>
+        internal static ErrorDeApi ErrorDe2xxNoJson(string operacion, RespuestaCruda respuesta) =>
+            new ErrorDeApi(
+                operacion,
+                respuesta.Status,
+                null,
+                null,
+                "La API respondió con éxito (status 2xx), pero con un cuerpo que no es JSON. La operación pudo " +
+                "realizarse: verifique su resultado antes de repetirla, porque repetirla podría hacerla dos veces (por " +
+                "ejemplo, timbrar folios otra vez). El SDK no la reintenta. La respuesta completa está en el error.",
+                null,
+                CopiarCabeceras(respuesta.Cabeceras),
+                respuesta.Cuerpo);
+
+        /// <summary>
+        /// El error de un 2xx que es JSON (o «sin datos») pero que la capa tipada no puede leer como la respuesta de la
+        /// operación: <c>null</c>, vacío o con otra forma. Es un <see cref="ErrorDeApi"/> con el status y un mensaje
+        /// fijo propio de .NET, que no es el de sdk-conformance: ese caso no está en los vectores. El mensaje dice que la
+        /// API respondió con éxito y que la operación pudo realizarse: quien la repite sin verificar puede duplicar una
+        /// operación no idempotente (timbrar folios). Nunca se reintenta, y la capa tipada nunca deja escapar una
+        /// <c>JsonException</c>.
         /// </summary>
         internal static ErrorDeApi ErrorDeCuerpoIlegible(string operacion, RespuestaCruda respuesta) =>
             new ErrorDeApi(
@@ -348,15 +371,37 @@ namespace Enrolamiento
                 CopiarCabeceras(respuesta.Cabeceras),
                 respuesta.Cuerpo);
 
+        /// <summary><paramref name="texto"/> sin un BOM (U+FEFF) al comienzo, uno solo.</summary>
+        internal static string SinBom(string texto) =>
+            texto.Length > 0 && texto[0] == '\uFEFF' ? texto.Substring(1) : texto;
+
         /// <summary>
-        /// <see langword="true"/> si <paramref name="texto"/> es un solo valor JSON completo, o solo espacios. Lee sin
-        /// armar el documento.
+        /// <see langword="true"/> si a <paramref name="texto"/>, sin un BOM al comienzo (<see cref="SinBom"/>), solo le
+        /// queda el blanco de JSON: espacio, <c>\t</c>, <c>\n</c> y <c>\r</c>. Es «sin datos», no un error. U+00A0, NUL
+        /// y U+2003 no son blanco de JSON.
         /// </summary>
-        private static bool EsJsonOVacio(string texto)
+        internal static bool EsSinDatos(string texto)
         {
-            if (string.IsNullOrWhiteSpace(texto)) return true;
-            // Encoding.UTF8 reemplaza un surrogate suelto por U+FFFD, como al leer el cuerpo.
-            var lector = new Utf8JsonReader(Encoding.UTF8.GetBytes(texto), new JsonReaderOptions());
+            foreach (var caracter in SinBom(texto))
+            {
+                if (caracter != ' ' && caracter != '\t' && caracter != '\n' && caracter != '\r') return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// <see langword="true"/> si <paramref name="texto"/>, sin un BOM al comienzo, es exactamente un valor JSON
+        /// completo, también un escalar (<c>"texto"</c>, <c>true</c>, <c>42</c>, <c>null</c>), con blanco de JSON
+        /// alrededor. Lee hasta 64 niveles de anidación (<see cref="JsonReaderOptions.MaxDepth"/> por omisión), sin
+        /// comentarios ni comas finales, y sin armar el documento.
+        /// </summary>
+        private static bool EsJson(string texto)
+        {
+            var sinBom = SinBom(texto);
+            // Solo se ignora un BOM: uno segundo no es JSON, lo salte o no el lector.
+            if (sinBom.Length > 0 && sinBom[0] == '\uFEFF') return false;
+            // El texto viene de LeerTexto, sin surrogates sueltos; Encoding.UTF8 reemplazaría uno por U+FFFD.
+            var lector = new Utf8JsonReader(Encoding.UTF8.GetBytes(sinBom), new JsonReaderOptions());
             try
             {
                 while (lector.Read())
@@ -370,11 +415,14 @@ namespace Enrolamiento
             }
         }
 
-        /// <summary>El cuerpo de una respuesta como texto UTF-8, sin BOM, como <c>Response.text()</c>.</summary>
-        internal static string LeerTexto(byte[] bytes)
-        {
-            var desde = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-            return Encoding.UTF8.GetString(bytes, desde, bytes.Length - desde);
-        }
+        /// <summary>
+        /// El cuerpo de una respuesta como texto UTF-8, completo: un BOM al comienzo se conserva (no es
+        /// <c>ReadAsStringAsync</c>, que lo quita), y un byte que no es UTF-8 válido se lee como U+FFFD.
+        /// </summary>
+        internal static string LeerTexto(byte[] bytes) => Utf8SinBomNiExcepciones.GetString(bytes);
+
+        /// <summary>UTF-8 sin preámbulo y sin lanzar ante bytes inválidos: los reemplaza por U+FFFD.</summary>
+        private static readonly UTF8Encoding Utf8SinBomNiExcepciones =
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
     }
 }

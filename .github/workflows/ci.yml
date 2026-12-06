@@ -30,11 +30,11 @@ jobs:
         with:
           dotnet-version: 8.0.x
       # Fijado a la etiqueta, nunca a main; subir de etiqueta es un cambio del SDK.
-      - name: Conformance vectors (vectors-v1)
+      - name: Conformance vectors (vectors-v2)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: vectors-v1
+          ref: vectors-v2
           path: sdk-conformance
           persist-credentials: false
       - name: Contract in canonical format
@@ -118,11 +118,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - name: Conformance vectors (vectors-v1)
+      - name: Conformance vectors (vectors-v2)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: vectors-v1
+          ref: vectors-v2
           path: sdk-conformance
           persist-credentials: false
       # En Windows el proyecto de pruebas suma net48, que carga el destino netstandard2.0 con el System.Text.Json del

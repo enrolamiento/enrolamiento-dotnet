@@ -141,10 +141,21 @@ que el SDK no puede leer, el error hereda además de `ErrorDeApi`, con `Status`,
 | `ErrorDeLimite` | HTTP 409 sin `X-Codigo-Error`: se excedió el límite de pedidos. El pedido no se ejecutó. |
 | `ErrorDeTiempoAgotado` | HTTP 504 sin `X-Codigo-Error`: la capa de entrada cortó a los 60 segundos. El pedido puede seguir en curso. |
 | `ErrorDeFramework` | Cuerpo JSON con `Message`: ruta, verbo o parámetro inválido, o una excepción no controlada. |
-| `ErrorDeApi` | Un 2xx cuyo cuerpo no es el JSON de la operación (por ejemplo, una página HTML de un intermediario). La operación pudo realizarse: verifique su resultado antes de repetirla. |
+| `ErrorDeApi` | Un 2xx cuyo cuerpo no es JSON (por ejemplo, una página HTML de un intermediario), o un JSON que no es la respuesta de la operación. La operación pudo realizarse: verifique su resultado antes de repetirla. |
 | `ErrorDeConexion` | No llegó respuesta: la conexión falló, venció `TimeoutMs` o el `Timeout` de su `HttpClient` (`TiempoAgotado` es `true`), o se canceló con su `CancellationToken` (`TiempoAgotado` es `false`). También al llamar a un cliente ya liberado con `Dispose()`: no se envió nada. |
 | `ErrorDeConfiguracion` | El SDK no pudo armar el pedido (faltan credenciales o un parámetro requerido, falta `ambiente` o no es 0 ni 1, una opción fuera de rango) y no llamó a la API. También si falta el secreto de los webhooks. |
 | `ErrorDeFirma` | Un webhook no pasó la verificación. |
+
+Dos reglas más, que valen en todas las operaciones:
+
+- **Un 2xx cuyo cuerpo no es JSON lanza `ErrorDeApi`**, la clase base y no una subclase: por ejemplo, la página HTML
+  de un firewall o de un proxy que llegó con status 200, o un JSON cortado. Trae el `Status` 2xx, `Codigo`,
+  `Subcodigo` y `Reintentable` en `null` y la respuesta completa en `Cabeceras` y `Cuerpo`, BOM incluido. La
+  operación pudo realizarse: verifique su resultado antes de repetirla. El SDK **nunca** lo reintenta. Un JSON que
+  no tiene la forma de la respuesta del método (o `null`, o un cuerpo vacío donde el método devuelve un valor) lanza
+  también `ErrorDeApi`, con otro mensaje que dice lo mismo.
+- **`Mensaje` nunca trae HTML.** Si el texto que iba a quedar en `Mensaje` es una página HTML o XML, en su lugar va
+  un texto fijo que lo dice, y el HTML sigue entero en `Cuerpo`.
 
 **Decida por `Codigo`, nunca por el status HTTP ni por el texto del mensaje.** Los rechazos de negocio llegan casi
 siempre como HTTP 500, también los que no son fallas, y el mensaje puede cambiar. La acción que corresponde a

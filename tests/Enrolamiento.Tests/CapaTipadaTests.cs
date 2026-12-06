@@ -510,6 +510,80 @@ namespace Enrolamiento.Tests
             Assert.Single(transporte.Pedidos);
         }
 
+        /// <summary>
+        /// El texto propio de .NET para un 2xx que el SDK no puede leer como la respuesta de la operación: JSON con otra
+        /// forma, <c>null</c> o «sin datos» donde el método promete un valor. No es el de sdk-conformance, que es solo
+        /// para un cuerpo que no es JSON (Ruling R2).
+        /// </summary>
+        private const string CuerpoIlegible =
+            "La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no puede leer: vacío, null o " +
+            "distinto del JSON que espera la operación. La operación pudo realizarse: verifique su resultado antes de " +
+            "repetirla, porque repetirla podría hacerla dos veces (por ejemplo, timbrar folios otra vez). El SDK no " +
+            "la reintenta. El cuerpo recibido está en Cuerpo.";
+
+        [Theory]
+        [InlineData("{\"Total\":\"tres mil\"}")]
+        [InlineData("[1,2]")]
+        [InlineData("\"no es un objeto\"")]
+        [InlineData("null")]
+        [InlineData("")]
+        [InlineData("\uFEFF")]
+        [InlineData(" \r\n")]
+        public async Task UnJsonConOtraFormaONadaDondeSeEsperaUnValorTieneElTextoPropioDeDotNet(string cuerpo)
+        {
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, cuerpo));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            var error = await Assert.ThrowsAsync<ErrorDeApi>(() => cliente.Certificaciones.V1.StatsAsync());
+
+            Assert.Equal(typeof(ErrorDeApi), error.GetType());
+            Assert.Equal(CuerpoIlegible, error.Mensaje);
+            Assert.Equal(cuerpo, error.Cuerpo);
+            Assert.Null(error.Codigo);
+            Assert.Null(error.Reintentable);
+        }
+
+        [Theory]
+        [InlineData("<html><body>DTE-OFGA</body></html>")]
+        [InlineData("{\"Total\":")]
+        [InlineData("\u00A0{}")]
+        [InlineData("\uFEFF\uFEFF{}")]
+        public async Task UnCuerpoQueNoEsJsonTieneElTextoComunDeSdkConformance(string cuerpo)
+        {
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, cuerpo));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            var error = await Assert.ThrowsAsync<ErrorDeApi>(() => cliente.Certificaciones.V1.StatsAsync());
+
+            Assert.Equal(typeof(ErrorDeApi), error.GetType());
+            Assert.Equal(PedidoTests.NoJson2xx, error.Mensaje);
+            Assert.Equal(cuerpo, error.Cuerpo);
+        }
+
+        [Fact]
+        public async Task UnBomAlComienzoNoCambiaLoQueLeeLaCapaTipada()
+        {
+            var transporte = new TransporteFalso(Respuesta("\uFEFFtrue"), Respuesta("\uFEFF 3"), Respuesta("\uFEFF\"UEZY\""));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
+
+            Assert.True(await cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 }));
+            Assert.Equal(3, await cliente.Caf.OlvidarMemoriaAsync(new CafOlvidarMemoriaParametros { rut = "11111111-1" }));
+            Assert.Equal("UEZY", await cliente.Caf.DescargarAsync(Descargar()));
+        }
+
+        [Fact]
+        public async Task UnByteQueNoEsUtf8ValidoLlegaComoU_FFFDALaCapaTipada()
+        {
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.ConBytes(200, new byte[] { 0x22, 0x61, 0xFF, 0x22 }));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
+
+            Assert.Equal("a\uFFFD", await cliente.Caf.DescargarAsync(Descargar()));
+        }
+
         [Fact]
         public async Task UnBooleanoNuloEsErrorDeApi()
         {

@@ -77,7 +77,7 @@ namespace Enrolamiento.Tests
             using var cliente = Cliente(http);
             await Enviar(cliente, "certificaciones_v1_stats", Stats);
             var pedido = Assert.Single(transporte.Pedidos);
-            Assert.Equal("enrolamiento-dotnet/0.1.0", pedido.Cabecera("User-Agent"));
+            Assert.Equal("enrolamiento-dotnet/0.1.1", pedido.Cabecera("User-Agent"));
             Assert.Equal("application/json", pedido.Cabecera("Accept"));
             Assert.Null(pedido.Cabecera("Content-Type"));
         }
@@ -471,6 +471,183 @@ namespace Enrolamiento.Tests
             using var cliente = Cliente(http);
             await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => Enviar(cliente, "certificaciones_v1_consultar", Consultar("a\uD800b")));
             Assert.Empty(transporte.Pedidos);
+        }
+
+        // ---- Un 2xx que no es JSON (sdk-conformance, GUIDELINES §5 «Un 2xx que no es JSON») ----
+
+        /// <summary>El texto fijo «2xx no JSON» de GUIDELINES §5 «Los textos fijos»: exacto.</summary>
+        internal const string NoJson2xx =
+            "La API respondió con éxito (status 2xx), pero con un cuerpo que no es JSON. La operación pudo realizarse: " +
+            "verifique su resultado antes de repetirla, porque repetirla podría hacerla dos veces (por ejemplo, timbrar " +
+            "folios otra vez). El SDK no la reintenta. La respuesta completa está en el error.";
+
+        private static Dictionary<string, object?> CafDescargar() => new Dictionary<string, object?>
+        {
+            ["rut"] = "1-9",
+            ["tipoDocumento"] = 33,
+            ["cantidad"] = 10,
+            ["ambiente"] = Ambiente.Homologacion,
+            ["Data"] = "cert",
+            ["Contrasenna"] = "pw",
+        };
+
+        /// <summary>Pide <c>caf_v1_descargar</c> contra una sola respuesta programada, con los reintentos por omisión.</summary>
+        private static async Task<(RespuestaCruda? Respuesta, ErrorDeApi? Error, int Pedidos)> Descargar(TransporteFalso.Respuesta respuesta)
+        {
+            var transporte = new TransporteFalso(respuesta);
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+            try
+            {
+                return (await Enviar(cliente, "caf_v1_descargar", CafDescargar()), null, transporte.Pedidos.Count);
+            }
+            catch (ErrorDeApi error)
+            {
+                return (null, error, transporte.Pedidos.Count);
+            }
+        }
+
+        private static Task<(RespuestaCruda? Respuesta, ErrorDeApi? Error, int Pedidos)> Descargar(string cuerpo, int status = 200) =>
+            Descargar(TransporteFalso.Respuesta.Con(status, cuerpo));
+
+        /// <summary>El error de un 2xx que no es JSON: la clase base, sin código, con la respuesta completa.</summary>
+        private static void EsErrorDe2xxNoJson(ErrorDeApi? error, int status, string cuerpo)
+        {
+            Assert.NotNull(error);
+            Assert.Equal(typeof(ErrorDeApi), error!.GetType());
+            Assert.Equal("caf_v1_descargar", error.Operacion);
+            Assert.Equal(status, error.Status);
+            Assert.Null(error.Codigo);
+            Assert.Null(error.Subcodigo);
+            Assert.Null(error.Reintentable);
+            Assert.Equal(NoJson2xx, error.Mensaje);
+            Assert.Equal("caf_v1_descargar (HTTP " + status + "): " + NoJson2xx, error.Message);
+            Assert.Equal("https://developers.enrolamiento.cl/docs/errores-y-reintentos/", error.UrlDeAyuda);
+            Assert.Equal(cuerpo, error.Cuerpo);
+            Assert.Null(error.InnerException);
+        }
+
+        [Fact]
+        public async Task Un200HtmlEnCafDescargarEsErrorDeApiDeLaClaseBaseConElCuerpoIntacto()
+        {
+            const string cuerpo = "<html><body>Request Rejected</body></html>";
+            var (_, error, pedidos) = await Descargar(TransporteFalso.Respuesta.Con(200, cuerpo,
+                new Dictionary<string, string> { ["Content-Type"] = "text/html" }));
+            EsErrorDe2xxNoJson(error, 200, cuerpo);
+            Assert.Equal("text/html", error!.Cabeceras["Content-Type"]);
+            Assert.Equal(1, pedidos);
+        }
+
+        [Fact]
+        public async Task Un200ConJsonCortadoLanzaLoMismo()
+        {
+            var (_, error, _) = await Descargar("{\"a\":");
+            EsErrorDe2xxNoJson(error, 200, "{\"a\":");
+        }
+
+        [Fact]
+        public async Task ElStatusDelErrorEsEl2xxRecibido()
+        {
+            var (_, error, _) = await Descargar("ok", 201);
+            EsErrorDe2xxNoJson(error, 201, "ok");
+        }
+
+        [Theory]
+        [InlineData("\"texto\"")]
+        [InlineData("true")]
+        [InlineData("null")]
+        [InlineData("42")]
+        [InlineData(" \r\n\t{\"a\":[1,{\"b\":null}]}\n ")]
+        public async Task UnJsonCompletoEsExito(string cuerpo)
+        {
+            var (respuesta, error, _) = await Descargar(cuerpo);
+            Assert.Null(error);
+            Assert.Equal(cuerpo, respuesta!.Cuerpo);
+        }
+
+        [Theory]
+        [InlineData("", 200)]
+        [InlineData("  \n", 200)]
+        [InlineData("\uFEFF", 200)]
+        [InlineData("\uFEFF \t\r\n", 200)]
+        [InlineData("", 204)]
+        public async Task UnCuerpoVacioEnBlancoOConSoloUnBomEsSinDatos(string cuerpo, int status)
+        {
+            var (respuesta, error, _) = await Descargar(cuerpo, status);
+            Assert.Null(error);
+            Assert.Equal(status, respuesta!.Status);
+            Assert.Equal(cuerpo, respuesta.Cuerpo);
+        }
+
+        [Fact]
+        public async Task UnBomAlComienzoSeIgnoraYElJsonSeLeeIgual()
+        {
+            var (respuesta, error, _) = await Descargar("\uFEFF{\"folios\":[1,2]}");
+            Assert.Null(error);
+            Assert.Equal("\uFEFF{\"folios\":[1,2]}", respuesta!.Cuerpo);
+        }
+
+        [Theory]
+        // Solo se ignora un BOM, y U+00A0, NUL y U+2003 no son blanco de JSON.
+        [InlineData("\uFEFF\uFEFF{}")]
+        [InlineData("\u00A0{}")]
+        [InlineData("{}\u00A0")]
+        [InlineData("\u00A0")]
+        [InlineData("\0")]
+        [InlineData("\u2003")]
+        [InlineData("{} {}")]
+        [InlineData("texto")]
+        [InlineData("[1,]")]
+        [InlineData("{\"a\":1,}")]
+        [InlineData("/* x */ {}")]
+        [InlineData("\uFEFF<html></html>")]
+        public async Task UnCuerpoQueNoEsJsonLanzaErrorDeApiConElCuerpoCompletoBomIncluido(string cuerpo)
+        {
+            var (_, error, pedidos) = await Descargar(cuerpo);
+            EsErrorDe2xxNoJson(error, 200, cuerpo);
+            Assert.Equal(1, pedidos);
+        }
+
+        [Fact]
+        public async Task ElCuerpoDeUnErrorNoDosxxConservaSuBom()
+        {
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Con(500, "\uFEFFUKN:falló",
+                new Dictionary<string, string> { ["X-Codigo-Error"] = "UKN" }));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.MaxReintentos = 0);
+            var error = await Assert.ThrowsAsync<ErrorDeNegocio>(() => Enviar(cliente, "certificaciones_v1_stats", Stats));
+            Assert.Equal("UKN", error.Codigo);
+            Assert.Equal("\uFEFFUKN:falló", error.Cuerpo);
+            Assert.Equal("\uFEFFUKN:falló", error.Mensaje);
+        }
+
+        [Fact]
+        public async Task UnByteQueNoEsUtf8ValidoSeLeeComoU_FFFD()
+        {
+            var (respuesta, error, _) = await Descargar(TransporteFalso.Respuesta.ConBytes(200, new byte[] { 0x22, 0x61, 0xFF, 0x22 }));
+            Assert.Null(error);
+            Assert.Equal("\"a\uFFFD\"", respuesta!.Cuerpo);
+            var (_, conError, _) = await Descargar(TransporteFalso.Respuesta.ConBytes(200, new byte[] { 0x3C, 0xFF, 0x3E }));
+            EsErrorDe2xxNoJson(conError, 200, "<\uFFFD>");
+        }
+
+        [Fact]
+        public async Task UnDocumentoDe64NivelesDeAnidacionSeLee()
+        {
+            var cuerpo = new string('[', 64) + new string(']', 64);
+            var (respuesta, error, _) = await Descargar(cuerpo);
+            Assert.Null(error);
+            Assert.Equal(cuerpo, respuesta!.Cuerpo);
+        }
+
+        [Fact]
+        public void ElCuerpoSeLeeComoUtf8SinQuitarElBom()
+        {
+            // ReadAsStringAsync y Encoding.UTF8.GetString con preámbulo quitarían el BOM; el error tiene que conservarlo.
+            Assert.Equal("\uFEFF{}", Pedido.LeerTexto(new byte[] { 0xEF, 0xBB, 0xBF, 0x7B, 0x7D }));
+            Assert.Equal("\uFEFF\uFEFF", Pedido.LeerTexto(new byte[] { 0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF }));
+            Assert.Equal("a\uFFFDb", Pedido.LeerTexto(new byte[] { 0x61, 0xC3, 0x62 }));
+            Assert.Equal("", Pedido.LeerTexto(Array.Empty<byte>()));
         }
     }
 

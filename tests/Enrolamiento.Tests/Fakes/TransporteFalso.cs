@@ -60,7 +60,7 @@ namespace Enrolamiento.Tests.Fakes
             }
             var mensaje = new HttpResponseMessage((HttpStatusCode)respuesta.Status)
             {
-                Content = new ByteArrayContent(Encoding.UTF8.GetBytes(respuesta.Cuerpo)),
+                Content = new ByteArrayContent(respuesta.Bytes ?? Encoding.UTF8.GetBytes(respuesta.Cuerpo)),
                 RequestMessage = request,
             };
             foreach (var cabecera in respuesta.Cabeceras)
@@ -77,8 +77,9 @@ namespace Enrolamiento.Tests.Fakes
         internal sealed class Respuesta
         {
             private Respuesta(bool red, int status, IReadOnlyDictionary<string, string> cabeceras, string cuerpo,
-                bool colgada = false, Action? alLlegar = null)
+                bool colgada = false, Action? alLlegar = null, byte[]? bytes = null)
             {
+                Bytes = bytes;
                 Red = red;
                 Status = status;
                 Cabeceras = cabeceras;
@@ -98,8 +99,18 @@ namespace Enrolamiento.Tests.Fakes
             public IReadOnlyDictionary<string, string> Cabeceras { get; }
             public string Cuerpo { get; }
 
+            /// <summary>Los bytes exactos del cuerpo, si la respuesta se armó con <see cref="ConBytes"/>.</summary>
+            public byte[]? Bytes { get; }
+
             public static Respuesta Con(int status, string cuerpo, IReadOnlyDictionary<string, string>? cabeceras = null) =>
                 new Respuesta(false, status, cabeceras ?? new Dictionary<string, string>(), cuerpo);
+
+            /// <summary>
+            /// Una respuesta con los bytes exactos del cuerpo, sin pasar por un <see cref="string"/>: así llega un byte
+            /// que no es UTF-8 válido.
+            /// </summary>
+            public static Respuesta ConBytes(int status, byte[] bytes) =>
+                new Respuesta(false, status, new Dictionary<string, string>(), "", bytes: bytes);
 
             public static Respuesta Json(int status, string cuerpo) =>
                 Con(status, cuerpo, new Dictionary<string, string> { ["Content-Type"] = "application/json" });

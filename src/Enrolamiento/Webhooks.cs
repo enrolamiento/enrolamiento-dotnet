@@ -268,7 +268,7 @@ namespace Enrolamiento
             {
                 var texto = Utf8Estricto.GetString(bytes);
                 // Como TextDecoder en Node: un BOM al comienzo se descarta.
-                if (texto.Length > 0 && texto[0] == '﻿') texto = texto.Substring(1);
+                if (texto.Length > 0 && texto[0] == '\uFEFF') texto = texto.Substring(1);
                 using var documento = JsonDocument.Parse(texto);
                 raiz = documento.RootElement.Clone();
             }

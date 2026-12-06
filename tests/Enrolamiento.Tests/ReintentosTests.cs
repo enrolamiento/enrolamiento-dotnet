@@ -259,7 +259,7 @@ namespace Enrolamiento.Tests
             Assert.Equal(200, error.Status);
             Assert.Null(error.Codigo);
             Assert.Equal("certificaciones_v1_consultar", error.Operacion);
-            Assert.DoesNotContain("<html", error.Mensaje);
+            Assert.Equal(PedidoTests.NoJson2xx, error.Mensaje);
             Assert.DoesNotContain("DTE-OFGA", error.Message);
             Assert.Equal(html, error.Cuerpo);
             Assert.Equal("text/html", error.Cabeceras["Content-Type"]);
@@ -275,6 +275,7 @@ namespace Enrolamiento.Tests
             using var cliente = Cliente(http);
             var error = await Assert.ThrowsAsync<ErrorDeApi>(() => Enviar(cliente, "certificaciones_v1_consultar", Consultar));
             Assert.Equal(200, error.Status);
+            Assert.Equal(PedidoTests.NoJson2xx, error.Mensaje);
         }
 
         [Theory]
@@ -283,6 +284,11 @@ namespace Enrolamiento.Tests
         [InlineData("[1,2]")]
         [InlineData("\"texto\"")]
         [InlineData("null")]
+        [InlineData("true")]
+        [InlineData("42")]
+        [InlineData("  \r\n\t")]
+        [InlineData("\uFEFF")]
+        [InlineData("\uFEFF[1]")]
         public async Task Un2xxConJsonOVacioSeDevuelve(string cuerpo)
         {
             var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, cuerpo));
@@ -290,6 +296,64 @@ namespace Enrolamiento.Tests
             using var cliente = Cliente(http);
             var respuesta = await Enviar(cliente, "certificaciones_v1_consultar", Consultar);
             Assert.Equal(cuerpo, respuesta.Cuerpo);
+        }
+
+        [Fact]
+        public async Task Un200HtmlEnCafDescargarConLosReintentosPorOmisionHaceUnSoloPedido()
+        {
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Con(200, "<html><body>Request Rejected</body></html>"));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+            var error = await Assert.ThrowsAsync<ErrorDeApi>(() => Enviar(cliente, "caf_v1_descargar", Descargar()));
+            Assert.Equal(typeof(ErrorDeApi), error.GetType());
+            Assert.Equal(200, error.Status);
+            Assert.Null(error.Codigo);
+            Assert.Null(error.Reintentable);
+            Assert.Single(transporte.Pedidos);
+        }
+
+        /// <summary>
+        /// Una operación idempotente que pone el status 200 en su lista automática: si el error de un 2xx que no es JSON
+        /// pasara por <see cref="Reintentos.Decidir"/>, se repetiría (lo comprueba la primera parte). La regla del 2xx va
+        /// antes de clasificar, así que tampoco cuentan <c>X-Codigo-Error</c> ni <c>X-Reintentable</c>.
+        /// </summary>
+        [Fact]
+        public async Task Un2xxQueNoEsJsonNuncaSeReintentaAunqueElStatusEsteEnLaListaAutomatica()
+        {
+            var consultar = Catalogo.Operaciones["certificaciones_v1_stats"];
+            var op = consultar with
+            {
+                Id = "prueba_2xx_en_automatico",
+                Idempotente = true,
+                Automatico = new[] { "200", "UKN" },
+                Manual = Array.Empty<string>(),
+                Nunca = Array.Empty<string>(),
+            };
+            var cabeceras = new Dictionary<string, string>
+            {
+                ["X-Codigo-Error"] = "UKN",
+                ["X-Reintentable"] = "si",
+                ["Retry-After"] = "0",
+            };
+
+            // Sin la regla, el mismo 200 se reintentaría: Decidir pide esperar 0 ms (Retry-After) y repetir.
+            var comoError = new ErrorDeApi(op.Id, 200, null, null, "x", null, cabeceras, "<html></html>");
+            Assert.Equal(0, Reintentos.Decidir(op, comoError, 1, 10, 30000, () => 0.5));
+
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Con(200, "<html></html>", cabeceras));
+            using var http = new HttpClient(transporte);
+            var esperas = new List<int>();
+            using var cliente = Cliente(http, esperas, o => o.MaxReintentos = 10);
+            var error = await Assert.ThrowsAsync<ErrorDeApi>(() =>
+                cliente.EnviarAsync(op, new Dictionary<string, object?>(), null, CancellationToken.None));
+
+            Assert.Equal(typeof(ErrorDeApi), error.GetType());
+            Assert.Equal(200, error.Status);
+            Assert.Null(error.Codigo);
+            Assert.Null(error.Reintentable);
+            Assert.Equal(PedidoTests.NoJson2xx, error.Mensaje);
+            Assert.Single(transporte.Pedidos);
+            Assert.Empty(esperas);
         }
 
         // ---- Esperas entre intentos ----

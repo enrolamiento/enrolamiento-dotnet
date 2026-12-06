@@ -19,7 +19,7 @@ namespace Enrolamiento
         /// Versión de este paquete, la del ensamblado que corre: no es <c>const</c>, así que una librería compilada
         /// contra otra versión del paquete informa la que está cargada.
         /// </summary>
-        public static readonly string VERSION = "0.1.0";
+        public static readonly string VERSION = "0.1.1";
 
         /// <summary>
         /// URL del sandbox, para pasar como <c>UrlBase</c> y probar el SDK sin cuenta. Responde los ejemplos del
@@ -135,6 +135,20 @@ namespace Enrolamiento
             {
                 throw new ArgumentException("No hay una operación " + operacionId + " en el catálogo.", nameof(operacionId));
             }
+            return await EnviarAsync(op, parametros, opciones, ct).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// <see cref="EnviarAsync(string, IReadOnlyDictionary{string, object?}, OpcionesLlamada?, CancellationToken)"/>
+        /// con la operación ya resuelta. Las pruebas la usan con operaciones que no están en el catálogo.
+        /// </summary>
+        internal async Task<RespuestaCruda> EnviarAsync(
+            Operacion op,
+            IReadOnlyDictionary<string, object?> parametros,
+            OpcionesLlamada? opciones,
+            CancellationToken ct)
+        {
+            if (Volatile.Read(ref _liberado) != 0) throw ErrorDeConexion.ClienteYaLiberado(op.Id);
             var pedido = Pedido.Armar(op, parametros, _opciones, opciones, ResolverAutorizacion);
             // Con el token ya cancelado antes del primer intento no sale nada, y el mensaje lo dice; si se cancela entre
             // intentos, lo frena IntentarAsync con el mensaje de lo cancelado en curso (un intento anterior ya salió).
@@ -145,7 +159,9 @@ namespace Enrolamiento
                 try
                 {
                     var respuesta = await IntentarAsync(op, pedido, ct).ConfigureAwait(false);
-                    // Un 2xx terminó: no se reintenta nunca, tampoco si el cuerpo no es JSON (el pedido se ejecutó).
+                    // Un 2xx terminó: no se reintenta nunca, tampoco si el cuerpo no es JSON (el pedido se ejecutó). La
+                    // regla del 2xx va antes de clasificar, y su ErrorDeApi no lo atrapa el catch de abajo: nunca llega
+                    // a Reintentos.Decidir.
                     if (respuesta.Status >= 200 && respuesta.Status <= 299) return Pedido.ExigirJson(op, respuesta);
                     error = ClasificadorDeErrores.Clasificar(
                         op.Id, respuesta.Status, Pedido.CopiarCabeceras(respuesta.Cabeceras), respuesta.Cuerpo);
@@ -168,8 +184,10 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// La entrada de los métodos <c>…Async</c> generados: envía por <see cref="EnviarAsync"/> (la misma validación
-        /// que el diccionario) y lee la respuesta como <typeparamref name="T"/>, el tipo de la respuesta 200 del contrato.
+        /// La entrada de los métodos <c>…Async</c> generados: envía por
+        /// <see cref="EnviarAsync(string, IReadOnlyDictionary{string, object?}, OpcionesLlamada?, CancellationToken)"/>
+        /// (la misma validación que el diccionario) y lee la respuesta como <typeparamref name="T"/>, el tipo de la
+        /// respuesta 200 del contrato.
         /// </summary>
         internal async Task<T> EnviarTipadoAsync<T>(
             string operacionId,
@@ -182,18 +200,19 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// El cuerpo de un 2xx como <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. Un cuerpo vacío, un
-        /// <c>null</c> de JSON o un JSON que no tiene la forma de <typeparamref name="T"/> lanzan
-        /// <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el
-        /// método promete un valor, y nunca deja escapar una <see cref="JsonException"/>.
+        /// El cuerpo de un 2xx como <typeparamref name="T"/>, con <see cref="Json.Opciones"/>, sin un BOM al comienzo.
+        /// Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>), un <c>null</c> de JSON o un JSON que no tiene la
+        /// forma de <typeparamref name="T"/> lanzan <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un
+        /// <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el método promete un valor, y nunca deja escapar
+        /// una <see cref="JsonException"/>.
         /// </summary>
         internal static T LeerRespuesta<T>(string operacionId, RespuestaCruda respuesta)
         {
-            if (string.IsNullOrWhiteSpace(respuesta.Cuerpo)) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            if (Pedido.EsSinDatos(respuesta.Cuerpo)) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
             T? valor;
             try
             {
-                valor = JsonSerializer.Deserialize<T>(respuesta.Cuerpo, Json.Opciones);
+                valor = JsonSerializer.Deserialize<T>(Pedido.SinBom(respuesta.Cuerpo), Json.Opciones);
             }
             catch (Exception causa) when (!(causa is EnrolamientoError))
             {

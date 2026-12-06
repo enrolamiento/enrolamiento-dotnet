@@ -19,14 +19,14 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
 1. Suba la versión en `VersionDelPaquete` (`Directory.Build.props`), en `ClienteEnrolamiento.VERSION`
    (`src/Enrolamiento/ClienteEnrolamiento.cs`) y en `ConstantesTests`: las pruebas y
    `tests/PackageTest` fallan si no coinciden.
-   En `CHANGELOG.md`, cambie el título `## Sin publicar` por el de la versión, con la fecha del día en que etiqueta:
-   `## X.Y.Z - AAAA-MM-DD`. Si la fecha cambia antes de etiquetar, corríjala en un commit. El flujo `Release` falla
+   En `CHANGELOG.md`, cambie el título `## Sin publicar` (o `## X.Y.Z - Sin publicar`) por el de la versión, con la
+   fecha del día en que etiqueta: `## X.Y.Z - AAAA-MM-DD`. Si la fecha cambia antes de etiquetar, corríjala en un commit. El flujo `Release` falla
    antes de publicar si el CHANGELOG no tiene ese título con fecha
    (`dotnet run --project tools/ReleaseNotes -- --verificar X.Y.Z`).
 2. Con la integración continua en verde sobre `main`, etiquete el commit: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. El flujo `Release` (`.github/workflows/release.yml`) vuelve a comprobar todo antes de publicar: que la etiqueta
    sea `VersionDelPaquete`, el título del CHANGELOG, el contrato en formato canónico, `generate --check`,
-   `dotnet build -c Release` y las dos corridas de `dotnet test` con los vectores `vectors-v1`. Arma el paquete
+   `dotnet build -c Release` y las dos corridas de `dotnet test` con los vectores `vectors-v2`. Arma el paquete
    (determinista, con SourceLink al commit y los símbolos en un `.snupkg`), lo valida contra la versión de
    `PackageValidationBaselineVersion` (paso 6) y lo prueba con `tests/PackageTest`, que
    también revisa el `.nuspec`. En Windows corre la suite en `net48` y `PackageTest` en `net8.0` y `net48` con ese

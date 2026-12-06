@@ -217,8 +217,14 @@ namespace Enrolamiento
         /// <summary>Cuerpo de la respuesta, completo, como texto.</summary>
         public string Cuerpo { get; }
 
+        /// <summary>
+        /// <paramref name="mensaje"/>, o el texto por omisión si está vacío o tiene solo el blanco de la clasificación
+        /// (<see cref="ClasificadorDeErrores.EsBlanco"/>: ASCII, NUL, U+00A0 y el BOM; no U+2003).
+        /// </summary>
         private static string MensajeNoVacio(string mensaje) =>
-            string.IsNullOrWhiteSpace(mensaje) ? "La API respondió con un error sin mensaje." : mensaje;
+            mensaje is null || ClasificadorDeErrores.Recortar(mensaje).Length == 0
+                ? "La API respondió con un error sin mensaje."
+                : mensaje;
 
         private static string MensajeDeLaExcepcion(
             string operacion, int status, string? codigo, string? subcodigo, string mensaje)

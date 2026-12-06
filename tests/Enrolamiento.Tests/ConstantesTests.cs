@@ -11,7 +11,7 @@ namespace Enrolamiento.Tests
         [Fact]
         public void Constantes()
         {
-            Assert.Equal("0.1.0", ClienteEnrolamiento.VERSION);
+            Assert.Equal("0.1.1", ClienteEnrolamiento.VERSION);
             Assert.Equal("https://sandbox.enrolamiento.cl", ClienteEnrolamiento.URL_DEL_SANDBOX);
         }
 
