@@ -18,6 +18,10 @@ alternar las dos corridas, también con `--no-build`, nunca prueba el ensamblado
 `EnsambladoBajoPruebaTests`: compara el `TargetFrameworkAttribute` del `Enrolamiento.dll` cargado con el destino que
 pidió la corrida (con `--logger "console;verbosity=detailed"` escribe cuál cargó y desde dónde).
 
+Cero pruebas descubiertas es un error: `Directory.Build.props` hace que toda corrida de `dotnet test` use
+`tests/Enrolamiento.runsettings` (`TreatNoTestsAsError`), así que un adaptador de xUnit que no carga o un `--filter`
+que no calza con nada sale con 1 en vez de pasar en verde sin probar nada.
+
 En Windows el proyecto de pruebas suma el destino `net48` (el piso real es .NET Framework 4.6.2), que carga el
 ensamblado `netstandard2.0` con el `System.Text.Json` del paquete: `dotnet test tests/Enrolamiento.Tests -f net48`.
 En Linux, `-p:ConNet48=true` lo compila pero no puede correrlo; la integración continua lo corre en Windows. Las
