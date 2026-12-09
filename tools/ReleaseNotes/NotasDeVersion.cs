@@ -16,10 +16,13 @@ namespace Enrolamiento.ReleaseNotes
     /// dotnet run --project tools/ReleaseNotes -- --verificar 0.1.0
     /// </code>
     /// Lee <c>CHANGELOG.md</c> de la carpeta actual. Si la versión no está, escribe el error en stderr y sale con 1.
+    /// La sección <c>## Sin publicar</c> de arriba, vacía entre versiones, no es de ninguna versión: no se la busca.
+    /// <c>preparar X.Y.Z</c>, que deja lista una versión para etiquetar, está en <see cref="Preparacion"/>.
     /// </summary>
     internal static class NotasDeVersion
     {
-        private const string Uso = "Uso: dotnet run --project tools/ReleaseNotes -- [--verificar] <versión>";
+        private const string Uso = "Uso: dotnet run --project tools/ReleaseNotes -- [--verificar] <versión>\n" +
+            "     dotnet run --project tools/ReleaseNotes -- preparar X.Y.Z [--fecha AAAA-MM-DD] [--linea-base X.Y.Z]";
 
         private static readonly Regex TituloConFecha = new Regex(@"^## \S+ - \d{4}-\d{2}-\d{2}$");
 

@@ -16,19 +16,45 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
 
 ## Cada versión
 
-1. Suba la versión en `VersionDelPaquete` (`Directory.Build.props`), en `ClienteEnrolamiento.VERSION`
-   (`src/Enrolamiento/ClienteEnrolamiento.cs`) y en `ConstantesTests`: las pruebas y
-   `tests/PackageTest` fallan si no coinciden.
-   En `CHANGELOG.md`, cambie el título `## Sin publicar` por el de la versión, con la fecha del día en que etiqueta:
-   `## X.Y.Z - AAAA-MM-DD`. Si la fecha cambia antes de etiquetar, corríjala en un commit. El flujo `Release` falla
-   antes de publicar si el CHANGELOG no tiene ese título con fecha
-   (`dotnet run --project tools/ReleaseNotes -- --verificar X.Y.Z`).
+1. Prepare la versión con un comando, sobre `main` al día:
+
+   ```sh
+   dotnet run --project tools/ReleaseNotes -c Release -- preparar X.Y.Z
+   ```
+
+   Hace en el árbol de trabajo, sin commitear:
+   - sube la versión en `VersionDelPaquete` (`Directory.Build.props`), en `ClienteEnrolamiento.VERSION`
+     (`src/Enrolamiento/ClienteEnrolamiento.cs`), en `ConstantesTests` y en el `User-Agent` de `PedidoTests`: las
+     pruebas y `tests/PackageTest` fallan si no coinciden;
+   - en `CHANGELOG.md`, cambia el título `## Sin publicar` por `## X.Y.Z - AAAA-MM-DD`, con la fecha de hoy en UTC, y
+     deja arriba una sección `## Sin publicar` vacía, donde se anota lo que cambie después;
+   - pasa la API pública a `src/Enrolamiento/PublicAPI.Shipped.txt`: las líneas de
+     `src/Enrolamiento/PublicAPI.Unshipped.txt` y de `src/Enrolamiento/Generated/PublicAPI.Unshipped.txt`, con
+     `#nullable enable` una sola vez al principio y el resto en orden ordinal (`LC_ALL=C sort`, como el generador).
+     Una línea `*REMOVED*` no se copia: borra de `PublicAPI.Shipped.txt` la línea que nombra. Los dos `Unshipped`
+     quedan con solo `#nullable enable`, que es lo que escribe el generador cuando todo ya está en `Shipped`; así el
+     analizador muestra como nuevo solo lo que cambie desde X.Y.Z;
+   - pone en `PackageValidationBaselineVersion` (`src/Enrolamiento/Enrolamiento.csproj`) la última versión estable
+     publicada en nuget.org (`https://api.nuget.org/v3-flatcontainer/enrolamiento/index.json`). La validación del
+     paquete compara lo que arma `dotnet pack` con esa versión y falla (CP0001, CP0002...) si algo de su API
+     desapareció o cambió. Sin red, pásela con `--linea-base X.Y.Z`.
+
+   Antes de escribir comprueba que X.Y.Z sea `X.Y.Z` (sin `v` ni sufijos) y mayor que `VersionDelPaquete`, que el
+   CHANGELOG no la tenga ya y que `## Sin publicar` exista y no esté vacía; si algo falla, no toca ningún archivo.
+   Revise el diff, corra `dotnet run --project tools/Generator -- generate --check` (tiene que estar al día) y
+   commitee. Si la fecha cambia antes de etiquetar, corríjala en un commit. El flujo `Release` falla antes de publicar
+   si el CHANGELOG no tiene el título con fecha (`dotnet run --project tools/ReleaseNotes -- --verificar X.Y.Z`).
+
+   Entre una publicación y la preparación de la siguiente, la línea base queda una versión atrás (la penúltima
+   publicada, porque al preparar X.Y.Z esa versión todavía no está en nuget.org), y está bien: lo que X.Y.Z publicó
+   ya está en `PublicAPI.Shipped.txt`, que no deja quitarlo sin una línea `*REMOVED*`, y el paquete que se publica
+   siempre se compara con la última, porque `preparar` sube la línea base justo antes.
 2. Con la integración continua en verde sobre `main`, etiquete el commit: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. El flujo `Release` (`.github/workflows/release.yml`) vuelve a comprobar todo antes de publicar: que la etiqueta
    sea `VersionDelPaquete`, el título del CHANGELOG, el contrato en formato canónico, `generate --check`,
    `dotnet build -c Release` y las dos corridas de `dotnet test` con los vectores `vectors-v3`. Arma el paquete
    (determinista, con SourceLink al commit y los símbolos en un `.snupkg`), lo valida contra la versión de
-   `PackageValidationBaselineVersion` (paso 6) y lo prueba con `tests/PackageTest`, que
+   `PackageValidationBaselineVersion` (paso 1) y lo prueba con `tests/PackageTest`, que
    también revisa el `.nuspec`. En Windows corre la suite en `net48` y `PackageTest` en `net8.0` y `net48` con ese
    mismo paquete.
 4. El job `publish` **espera la aprobación** del environment `release`: el revisor la da en la ejecución del flujo,
@@ -44,21 +70,6 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
    NuGet valida e indexa el paquete en unos minutos: cuando
    `https://api.nuget.org/v3-flatcontainer/enrolamiento/index.json` muestre la versión, publique el borrador de
    GitHub Release.
-6. Cuando nuget.org ya muestre X.Y.Z (paso 5), haga en un commit los dos pasos que la dejan como punto de
-   comparación:
-   - **La API pública.** Pase las líneas de `src/Enrolamiento/PublicAPI.Unshipped.txt` y de
-     `src/Enrolamiento/Generated/PublicAPI.Unshipped.txt` a `src/Enrolamiento/PublicAPI.Shipped.txt`, con
-     `#nullable enable` una sola vez al principio y el resto en orden ordinal (`LC_ALL=C sort`, como el generador).
-     Una línea `*REMOVED*` no se copia: borre de `PublicAPI.Shipped.txt` la línea que nombra. El
-     `PublicAPI.Unshipped.txt` escrito a mano queda solo con `#nullable enable`; el generado lo reescribe
-     `dotnet run --project tools/Generator -- generate`, que ya no repite lo que está en `PublicAPI.Shipped.txt`. Así
-     el analizador muestra como nuevo solo lo que cambie desde X.Y.Z.
-   - **La línea base del paquete.** Ponga X.Y.Z en `PackageValidationBaselineVersion`
-     (`src/Enrolamiento/Enrolamiento.csproj`). La validación del paquete compara lo que arma `dotnet pack` con esa
-     versión, que baja de nuget.org, y falla (CP0001, CP0002...) si algo de su API desapareció o cambió: tiene que
-     ser la última publicada. Por eso va después de que nuget.org la indexe; antes, la restauración no la encuentra.
-
-   Lo que cambie después se anota en una sección `## Sin publicar` nueva, arriba de la publicada.
 
 ## Cuando algo sale mal
 

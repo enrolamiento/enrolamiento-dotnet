@@ -64,8 +64,9 @@ dotnet run --project tests/PackageTest -f net48       # solo en Windows
 
 Instala exactamente `VersionDelPaquete` (`Directory.Build.props`, la misma que usa `src/Enrolamiento`) y falla si
 `ClienteEnrolamiento.VERSION`, leído en ejecución del ensamblado instalado, no es esa ni la versión informativa de
-ese ensamblado. Al subir de versión, cambie los tres lugares que lista [RELEASING.md](RELEASING.md):
-`VersionDelPaquete`, `ClienteEnrolamiento.VERSION` y `ConstantesTests`. El `nuget.config` de la raíz trae
+ese ensamblado. Al subir de versión, `preparar X.Y.Z` ([RELEASING.md](RELEASING.md), paso 1) cambia todos los
+lugares que la llevan: `VersionDelPaquete`, `ClienteEnrolamiento.VERSION`, `ConstantesTests` y el `User-Agent` de
+`PedidoTests`. El `nuget.config` de la raíz trae
 `Enrolamiento` solo de `artifacts/` (`packageSourceMapping`) y todo lo demás solo de nuget.org, así que nunca prueba
 una versión publicada ni un paquete ajeno con ese nombre. La excepción es `src/Enrolamiento`: su `nuget.config`
 propio trae todo de nuget.org, porque la validación del paquete (abajo, «La superficie pública») baja de ahí la
@@ -316,14 +317,14 @@ ENROLAMIENTO_VECTORES=$PWD/../../../sdk-conformance/vectors dotnet stryker   # i
 `Microsoft.CodeAnalysis.PublicApiAnalyzers` vigila todo símbolo público y las advertencias son errores. Lo público
 escrito a mano va en `src/Enrolamiento/PublicAPI.Unshipped.txt`; lo público generado lo escribe el generador en
 `src/Enrolamiento/Generated/PublicAPI.Unshipped.txt` (el analizador junta los dos archivos, y `generate --check`
-vigila el segundo). Al publicar una versión, las líneas de los dos pasan a `PublicAPI.Shipped.txt`; el generador ya
-no repite las que estén ahí. Si un cambio del contrato quita algo ya publicado, la línea `*REMOVED*` que pide el
-analizador va a mano en `src/Enrolamiento/PublicAPI.Unshipped.txt`.
+vigila el segundo). Al preparar una versión, `preparar X.Y.Z` pasa las líneas de los dos a
+`PublicAPI.Shipped.txt`; el generador ya no repite las que estén ahí. Si un cambio del contrato quita algo ya
+publicado, la línea `*REMOVED*` que pide el analizador va a mano en `src/Enrolamiento/PublicAPI.Unshipped.txt`.
 
 Lo que el analizador deja pasar con un `*REMOVED*`, el paquete no: `EnablePackageValidation` hace que
 `dotnet pack` compare el paquete con la última versión publicada (`PackageValidationBaselineVersion`, que
-[RELEASING.md](RELEASING.md) sube con cada versión) y falle, CP0001 o CP0002, si algo de su API desapareció o
-cambió.
+`preparar X.Y.Z` sube con cada versión, [RELEASING.md](RELEASING.md)) y falle, CP0001 o CP0002, si algo de su API
+desapareció o cambió.
 
 ## El nombre fuerte
 
@@ -398,9 +399,11 @@ Enrolamiento. Dónde se cumple cada una:
     `vX.Y.Z` vuelve a correr la verificación de la integración continua, arma el paquete (metadatos, SourceLink,
     `.snupkg` y compilación determinista en `src/Enrolamiento/Enrolamiento.csproj`) y espera la aprobación del
     environment `release`; aprobado, publica en NuGet con trusted publishing (OIDC, sin API key guardada) y deja un
-    borrador de GitHub Release con la sección del CHANGELOG (`tools/ReleaseNotes`). Pruebas en
-    `tests/Enrolamiento.Tests/NotasDeVersionTests.cs` (las notas y `--verificar`), `ReadmeTests.cs` (los enlaces del
-    README sirven en nuget.org) y `tests/PackageTest/Paquete.cs` (el `.nuspec` y el `.snupkg` del paquete armado).
+    borrador de GitHub Release con la sección del CHANGELOG (`tools/ReleaseNotes`, que también prepara la versión con
+    `preparar X.Y.Z`). Pruebas en `tests/Enrolamiento.Tests/NotasDeVersionTests.cs` (las notas y `--verificar`),
+    `PreparacionTests.cs` (`preparar`: la versión, el CHANGELOG, la API pública y la línea base), `ReadmeTests.cs`
+    (los enlaces del README sirven en nuget.org) y `tests/PackageTest/Paquete.cs` (el `.nuspec` y el `.snupkg` del
+    paquete armado).
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`),
     `src/Enrolamiento/Generated/Contrato.g.cs` (`VERSION_DEL_CONTRATO`, generado), `src/Enrolamiento/Pedido.cs`
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en
