@@ -17,40 +17,14 @@ env:
   OPENSSL_ENABLE_SHA1_SIGNATURES: '1'
 
 jobs:
-  build-test:
-    name: Build and test
+  # La verificación de una versión (verify.yml): build-test y package-windows. Sus checks se llaman
+  # «Verify / Build and test» y «Verify / Package and net48 (Windows)».
+  verify:
+    name: Verify
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 8.0.x
-      # Fijado a la etiqueta, nunca a main; subir de etiqueta es un cambio del SDK.
-      - name: Conformance vectors (vectors-v3)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: enrolamiento/sdk-conformance
-          ref: vectors-v3
-          path: sdk-conformance
-          persist-credentials: false
-      - name: Contract in canonical format
-        run: dotnet run --project tools/Generator -- pull --from contract/openapi.json && git diff --exit-code contract/
-      - name: Generated code matches the contract
-        run: dotnet run --project tools/Generator -- generate --check
-      - name: Build (Release, warnings are errors)
-        run: dotnet build -c Release
-      - name: Test against net8.0
-        run: dotnet test
-        env:
-          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
-      - name: Test against netstandard2.0
-        run: dotnet test -p:ProbarContra=netstandard2.0
-        env:
-          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+    uses: ./.github/workflows/verify.yml
+    permissions:
+      contents: read
 
   smoke:
     name: Smoke test against Prism
@@ -102,39 +76,3 @@ jobs:
         run: dotnet test tests/Enrolamiento.SmokeTests --filter FullyQualifiedName~SandboxTests
         env:
           ENROLAMIENTO_HUMO_SANDBOX: '1'
-
-  package-windows:
-    name: Package and net48 (Windows)
-    if: github.event_name != 'schedule'
-    runs-on: windows-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 8.0.x
-      - name: Conformance vectors (vectors-v3)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: enrolamiento/sdk-conformance
-          ref: vectors-v3
-          path: sdk-conformance
-          persist-credentials: false
-      # En Windows el proyecto de pruebas suma net48, que carga el destino netstandard2.0 con el System.Text.Json del
-      # paquete (en Linux, la corrida netstandard2.0 usa el del runtime 8).
-      - name: Test on net48
-        run: dotnet test tests/Enrolamiento.Tests -f net48
-        env:
-          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
-      - name: Pack
-        run: dotnet pack src/Enrolamiento -c Release -o artifacts
-      - name: Packed package on net8.0
-        run: dotnet run --project tests/PackageTest -f net8.0
-      # Una app clásica: sin binding redirects generados, solo los de app.config, que son los del README.
-      - name: Packed package on net48
-        run: dotnet run --project tests/PackageTest -f net48

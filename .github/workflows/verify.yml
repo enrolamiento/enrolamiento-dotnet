@@ -1,0 +1,118 @@
+name: Verify
+
+# La verificación de una versión, escrita una sola vez: todo lo que tiene que pasar antes de publicar. La llama
+# ci.yml en cada push y pull request, así que si la integración continua está en verde sobre main, main se puede
+# publicar. No pide secretos ni environment.
+#
+# build-test arma el paquete en Ubuntu (determinista, con SourceLink al commit) y lo sube como artifact `paquete`;
+# package-windows prueba ese mismo paquete en net8.0 y net48, sin armar otro.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Un flujo reutilizable no hereda el env del que lo llama.
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  # El nombre fuerte firma con SHA-1; con esto, una política de OpenSSL que rechace SHA-1 no hace fallar la firma.
+  OPENSSL_ENABLE_SHA1_SIGNATURES: '1'
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      # Fijado a la etiqueta, nunca a main; subir de etiqueta es un cambio del SDK.
+      - name: Conformance vectors (vectors-v3)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: enrolamiento/sdk-conformance
+          ref: vectors-v3
+          path: sdk-conformance
+          persist-credentials: false
+      # Entre versiones, VersionDelPaquete es la última preparada, y su sección del CHANGELOG ya tiene fecha.
+      - name: The CHANGELOG has VersionDelPaquete with its date
+        run: |
+          version="$(dotnet msbuild src/Enrolamiento/Enrolamiento.csproj -getProperty:Version)"
+          dotnet run --project tools/ReleaseNotes -c Release -- --verificar "$version"
+      - name: Contract in canonical format
+        run: dotnet run --project tools/Generator -- pull --from contract/openapi.json && git diff --exit-code contract/
+      - name: Generated code matches the contract
+        run: dotnet run --project tools/Generator -- generate --check
+      - name: Build (Release, warnings are errors)
+        run: dotnet build -c Release
+      - name: Test against net8.0
+        run: dotnet test
+        env:
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+      - name: Test against netstandard2.0
+        run: dotnet test -p:ProbarContra=netstandard2.0
+        env:
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+      # GITHUB_ACTIONS lo hace un ContinuousIntegrationBuild: determinista, con SourceLink a este commit. Valida el
+      # paquete contra PackageValidationBaselineVersion, que baja de nuget.org.
+      - name: Pack
+        run: dotnet pack src/Enrolamiento -c Release -o artifacts
+      # También revisa el .nuspec (README, MIT, repository commit, grupos de dependencias) y el .snupkg.
+      - name: Packed package on net8.0
+        run: dotnet run --project tests/PackageTest -f net8.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete
+          path: |
+            artifacts/Enrolamiento.*.nupkg
+            artifacts/Enrolamiento.*.snupkg
+          if-no-files-found: error
+          retention-days: 7
+
+  # El mismo paquete, no uno armado de nuevo: la suite en net48 y el paquete armado en net8.0 y net48.
+  package-windows:
+    name: Package and net48 (Windows)
+    needs: build-test
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Conformance vectors (vectors-v3)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: enrolamiento/sdk-conformance
+          ref: vectors-v3
+          path: sdk-conformance
+          persist-credentials: false
+      # En Windows el proyecto de pruebas suma net48, que carga el destino netstandard2.0 con el System.Text.Json del
+      # paquete (en Linux, la corrida netstandard2.0 usa el del runtime 8).
+      - name: Test on net48
+        run: dotnet test tests/Enrolamiento.Tests -f net48
+        env:
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete
+          path: artifacts
+      - name: Packed package on net8.0
+        run: dotnet run --project tests/PackageTest -f net8.0
+      # Una app clásica: sin binding redirects generados, solo los de app.config, que son los del README.
+      - name: Packed package on net48
+        run: dotnet run --project tests/PackageTest -f net48
