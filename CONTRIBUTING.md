@@ -280,8 +280,9 @@ Pruebas: `Utf8Tests` (la tabla 3-8, cada borde de la tabla 3-7 con el esperado d
 (Core) todos los pares de bytes y las secuencias de borde de tres y cuatro contra `UTF8Encoding`), `SurrogatesTests`
 (U3 y U5, por `Json.Leer`, el diccionario, la capa tipada y el `Message`), `PropiedadesUnicodeTests` (las invariantes,
 con un generador sembrado: corre igual en `net8.0` y en `net48` sin sumar FsCheck ni FSharp.Core) y
-`RendimientoUnicodeTests` (cuerpos de 10 MB, sin otras pruebas en paralelo: menos de 2 s y menos de 3 veces el ASCII
-válido).
+`RendimientoUnicodeTests` (cuerpos de 10 MB, sin otras pruebas en paralelo: menos de 2 s, y menos de 6 veces lo que
+tarda el mismo cuerpo con 2,5 MB; lineal son 4 veces, cuadrático 16. No se compara con el ASCII válido: cuánto más
+rápido es ese camino depende de la máquina).
 
 ### Las mutaciones
 
