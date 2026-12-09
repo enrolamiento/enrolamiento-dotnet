@@ -1,13 +1,24 @@
 name: Verify
 
-# La verificación de una versión, escrita una sola vez: todo lo que tiene que pasar antes de publicar. La llama
-# ci.yml en cada push y pull request, así que si la integración continua está en verde sobre main, main se puede
-# publicar. No pide secretos ni environment.
+# La verificación de una versión, escrita una sola vez: todo lo que tiene que pasar antes de publicar. La llaman
+# ci.yml en cada push y pull request y release.yml antes de pedir la aprobación, así que si la integración continua está
+# en verde sobre main, main se puede publicar. No pide secretos ni environment.
 #
 # build-test arma el paquete en Ubuntu (determinista, con SourceLink al commit) y lo sube como artifact `paquete`;
-# package-windows prueba ese mismo paquete en net8.0 y net48, sin armar otro.
+# package-windows prueba ese mismo paquete en net8.0 y net48, sin armar otro. release.yml publica ese artifact: el
+# paquete que llega a nuget.org es el que probaron los dos jobs.
 on:
   workflow_call:
+    inputs:
+      ref:
+        description: 'Commit que se prueba; vacío, el del evento (el de la ejecución, o el merge de un pull request)'
+        required: false
+        type: string
+        default: ''
+    outputs:
+      sha:
+        description: 'El commit que se probó y del que salió el paquete'
+        value: ${{ jobs.build-test.outputs.sha }}
 
 permissions:
   contents: read
@@ -26,10 +37,16 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
+      - name: Tested commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
@@ -88,8 +105,10 @@ jobs:
       run:
         shell: bash
     steps:
+      # El mismo commit que build-test: con `ref` vacío, los dos toman el del evento.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

@@ -47,12 +47,13 @@
   </ItemGroup>
 
   <!--
-    La lógica de tools/ReleaseNotes (las notas de una versión desde el CHANGELOG, y preparar X.Y.Z) se compila aquí
+    La lógica de tools/ReleaseNotes (las notas de una versión desde el CHANGELOG, preparar X.Y.Z y borradores) se compila aquí
     también, para probarla sin correr la consola: una referencia al proyecto metería un ensamblado sin nombre fuerte.
   -->
   <ItemGroup>
     <Compile Include="..\..\tools\ReleaseNotes\NotasDeVersion.cs" Link="ReleaseNotes\NotasDeVersion.cs" />
     <Compile Include="..\..\tools\ReleaseNotes\Preparacion.cs" Link="ReleaseNotes\Preparacion.cs" />
+    <Compile Include="..\..\tools\ReleaseNotes\Borradores.cs" Link="ReleaseNotes\Borradores.cs" />
   </ItemGroup>
 
   <ItemGroup>

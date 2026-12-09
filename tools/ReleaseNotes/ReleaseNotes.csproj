@@ -2,9 +2,10 @@
 
   <!--
     Las notas de una versión desde su sección del CHANGELOG.md, para el borrador de GitHub Release de
-    .github/workflows/release.yml, y `preparar X.Y.Z`, el paso 1 de RELEASING.md. Es una herramienta del repositorio:
-    el paquete Enrolamiento no la referencia y no se publica. Las pruebas compilan NotasDeVersion.cs y Preparacion.cs
-    dentro de tests/Enrolamiento.Tests.
+    .github/workflows/release.yml; `preparar X.Y.Z`, el paso 1 de RELEASING.md; y `borradores`, qué borradores publica
+    .github/workflows/publicar-borradores.yml. Es una herramienta del repositorio: el paquete Enrolamiento no la
+    referencia y no se publica. Las pruebas compilan NotasDeVersion.cs, Preparacion.cs y Borradores.cs dentro de
+    tests/Enrolamiento.Tests.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
