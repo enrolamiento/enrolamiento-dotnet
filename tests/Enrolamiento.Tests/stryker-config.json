@@ -1,0 +1,23 @@
+{
+  "stryker-config": {
+    "project": "Enrolamiento.csproj",
+    "target-framework": "net8.0",
+    "mutate": [
+      "**/Utf8.cs",
+      "**/EscanerJson.cs"
+    ],
+    "test-case-filter": "FullyQualifiedName!~Enrolamiento.Tests.RendimientoUnicodeTests",
+    "thresholds": {
+      "high": 95,
+      "low": 90,
+      "break": 90
+    },
+    "reporters": [
+      "progress",
+      "cleartext",
+      "html",
+      "json",
+      "markdown"
+    ]
+  }
+}

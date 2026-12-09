@@ -125,6 +125,7 @@ namespace Enrolamiento.Tests
         [InlineData(@"""\")]
         [InlineData(@"""\ud80G""")]             // G no es un dígito hexadecimal
         [InlineData(@"""\uD80g\uDG00""")]
+        [InlineData(@"""\ud80""\ud800")]          // la comilla corta el escape y cierra la cadena: lo que sigue queda fuera
         public void ElEscanerNoTocaLoQueNoEsUnSurrogateSuelto(string json)
         {
             Assert.Same(json, EscanerJson.SinSurrogatesSueltos(json));
@@ -140,6 +141,7 @@ namespace Enrolamiento.Tests
         [InlineData(@"""\ud800\udc0""", @"""\uFFFD\udc0""")]                   // un bajo cortado no hace par
         [InlineData(@"""\ud800\x""", @"""\uFFFD\x""")]
         [InlineData(@"""\ud800\u""", @"""\uFFFD\u""")]                         // alto y un escape cortado
+        [InlineData(@"""\u12\ud800""", @"""\u12\uFFFD""")]                      // tras un escape cortado, el siguiente se lee
         [InlineData(@"""\ud900""", @"""\uFFFD""")]   // dígitos de borde: un 9
         [InlineData(@"""\udaff""", @"""\uFFFD""")]   // dígitos de borde: una a
         [InlineData(@"""\uDA00""", @"""\uFFFD""")]   // dígitos de borde: una A
