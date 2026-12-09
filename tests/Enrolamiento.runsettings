@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lo toman todas las corridas de `dotnet test` (RunSettingsFilePath, en Directory.Build.props). Un adaptador de xUnit
+  que no se carga, o un filtro que no calza con nada, no falla: descubre cero pruebas y sale con 0. Con
+  TreatNoTestsAsError, cero pruebas en un proyecto de pruebas es un error. Las pruebas saltadas cuentan como
+  descubiertas.
+-->
+<RunSettings>
+  <RunConfiguration>
+    <TreatNoTestsAsError>true</TreatNoTestsAsError>
+  </RunConfiguration>
+</RunSettings>
