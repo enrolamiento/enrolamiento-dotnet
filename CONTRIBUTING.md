@@ -109,6 +109,9 @@ pide «El nombre fuerte», para que la política de OpenSSL del runner no haga f
   decodificador propio sobre .NET Framework), `dotnet pack` y `PackageTest` en `net8.0` y en `net48`. Corre en cada
   push, no solo al publicar.
 
+`.github/workflows/mutation.yml` corre Stryker.NET sobre `Utf8.cs` y `EscanerJson.cs` en los pull requests que los
+tocan (arriba, «Las mutaciones»), con las mismas acciones fijadas que `ci.yml` y solo `contents: read`.
+
 `.github/workflows/contract-drift.yml` (decisión 11) corre los lunes a las 12:00 UTC, y a mano desde Actions: baja el
 contrato publicado con `dotnet run --project tools/Generator -- pull` y falla si `contract/` cambia
 (`git diff --exit-code contract/`). Si falla, corra `pull` y `generate`, revise el diff y publique una versión (abajo,
@@ -280,13 +283,32 @@ con un generador sembrado: corre igual en `net8.0` y en `net48` sin sumar FsChec
 `RendimientoUnicodeTests` (cuerpos de 10 MB, sin otras pruebas en paralelo: menos de 2 s y menos de 3 veces el ASCII
 válido).
 
-El decodificador y el escáner se prueban además con mutaciones, con Stryker.NET (no corre en la integración
-continua). Desde `tests/Enrolamiento.Tests`, con `dotnet tool install -g dotnet-stryker`:
+### Las mutaciones
+
+El decodificador y el escáner se prueban además con mutaciones, con Stryker.NET: una versión exacta, fijada como
+herramienta local en `.config/dotnet-tools.json`, y la configuración en `tests/Enrolamiento.Tests/stryker-config.json`
+(muta solo `Utf8.cs` y `EscanerJson.cs`, contra el destino `net8.0`). `dotnet-stryker` 5 es una herramienta
+`net10.0`: necesita el SDK de .NET 10, además del runtime 8 de las pruebas. Con los vectores de conformidad, como
+`dotnet test`:
 
 ```sh
-dotnet stryker --project Enrolamiento.csproj --target-framework net8.0 \
-  -m "**/Utf8.cs" -m "**/EscanerJson.cs" -b 90 --threshold-low 90 --threshold-high 95
+dotnet tool restore
+cd tests/Enrolamiento.Tests
+ENROLAMIENTO_VECTORES=$PWD/../../../sdk-conformance/vectors dotnet stryker   # informe en StrykerOutput/ (ignorado)
 ```
+
+- **Cuándo corre.** `.github/workflows/mutation.yml`, en cada pull request que toca `Utf8.cs`, `EscanerJson.cs`,
+  `tests/Enrolamiento.Tests/**` (las pruebas que matan mutantes están repartidas por todo el proyecto, conformidad
+  incluida), `.config/dotnet-tools.json` o el propio workflow; y a mano desde Actions. No corre en cada push ni de
+  noche. El puntaje queda en el resumen del job.
+- **Qué umbral corta.** Bajo 90 % el job falla (`thresholds.break`). A mano, el input `umbral` (un entero de 0 a 100)
+  cambia ese corte (`--break-at`).
+- **Sin las pruebas de tiempos.** `stryker-config.json` filtra `RendimientoUnicodeTests` (`test-case-filter`): miden
+  tiempos, así que con la carga de varios mutantes en paralelo darían muertos que no son, y son las más lentas. El
+  puntaje sale solo de pruebas deterministas; el tiempo lineal lo sigue vigilando `dotnet test`.
+- **Los sobrevivientes conocidos son equivalentes**: `unidad < 0` → `unidad <= 0` y `return -1` → `return +1` en
+  `Hexadecimal` cuando faltan dígitos (`EscanerJson.cs`), y `>>` → `>>>` sobre valores no negativos (`Utf8.cs`). Un
+  sobreviviente nuevo se mata con una prueba, no ignorando el mutador.
 
 ## La superficie pública
 

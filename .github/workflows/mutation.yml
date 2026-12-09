@@ -1,0 +1,90 @@
+name: Mutation
+
+# Stryker.NET sobre el decodificador UTF-8 (Utf8.cs) y el escáner de surrogates (EscanerJson.cs): corre en un pull
+# request que toca esos archivos, sus pruebas, la configuración de Stryker o este workflow, y a mano desde Actions.
+on:
+  pull_request:
+    paths:
+      - src/Enrolamiento/Utf8.cs
+      - src/Enrolamiento/EscanerJson.cs
+      # Las pruebas que cubren los mutantes están repartidas por todo el proyecto (unidad, conformidad y Fakes), y
+      # aquí vive también tests/Enrolamiento.Tests/stryker-config.json.
+      - tests/Enrolamiento.Tests/**
+      - .config/dotnet-tools.json
+      - .github/workflows/mutation.yml
+  workflow_dispatch:
+    inputs:
+      umbral:
+        description: 'Puntaje de mutación mínimo (0 a 100) bajo el cual el job falla: --break-at de Stryker.NET.'
+        required: false
+        default: '90'
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  OPENSSL_ENABLE_SHA1_SIGNATURES: '1'
+
+jobs:
+  mutation:
+    name: Mutation testing (Utf8, EscanerJson)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Las pruebas corren en net8.0; dotnet-stryker 5 es una herramienta net10.0.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      # Los vectores de conformidad también matan mutantes (por el camino real del cliente): los mismos de ci.yml.
+      - name: Conformance vectors (vectors-v3)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: enrolamiento/sdk-conformance
+          ref: vectors-v3
+          path: sdk-conformance
+          persist-credentials: false
+      - name: Restore Stryker.NET
+        run: dotnet tool restore
+      # El umbral llega por env y se valida como entero de 0 a 100 antes de usarlo. En un pull request no hay input:
+      # vale 90, el break de stryker-config.json.
+      - name: Mutation testing
+        working-directory: tests/Enrolamiento.Tests
+        env:
+          UMBRAL: ${{ inputs.umbral || '90' }}
+          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
+        run: |
+          if ! [[ "$UMBRAL" =~ ^[0-9]{1,3}$ ]] || (( 10#$UMBRAL > 100 )); then
+            echo "::error::umbral debe ser un entero de 0 a 100"
+            exit 1
+          fi
+          umbral=$((10#$UMBRAL))
+          # Stryker exige break <= low <= high: los dos umbrales de colores suben con el de corte si hace falta.
+          bajo=$(( umbral > 90 ? umbral : 90 ))
+          alto=$(( umbral > 95 ? umbral : 95 ))
+          set -o pipefail
+          dotnet stryker --break-at "$umbral" --threshold-low "$bajo" --threshold-high "$alto" \
+            --output "$RUNNER_TEMP/stryker" 2>&1 | tee "$RUNNER_TEMP/stryker.log"
+      - name: Mutation score
+        if: always()
+        env:
+          UMBRAL: ${{ inputs.umbral || '90' }}
+        run: |
+          if ! [[ "$UMBRAL" =~ ^[0-9]{1,3}$ ]]; then UMBRAL='(invalid)'; fi
+          puntaje=$(grep -o 'The final mutation score is [0-9.]* %' "$RUNNER_TEMP/stryker.log" | grep -o '[0-9.]*' || true)
+          {
+            echo "## Mutation score: ${puntaje:-n/a} %"
+            echo
+            echo "Break at: \`$UMBRAL\` (Utf8.cs and EscanerJson.cs, without RendimientoUnicodeTests)."
+            echo
+            if [ -f "$RUNNER_TEMP/stryker/reports/mutation-report.md" ]; then
+              # Sin el BOM y sin las filas N/A de los archivos que no se mutan.
+              sed '1s/^\xEF\xBB\xBF//' "$RUNNER_TEMP/stryker/reports/mutation-report.md" | grep -vF '| N\/A'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
