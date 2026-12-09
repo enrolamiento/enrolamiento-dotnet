@@ -97,18 +97,28 @@ Para cambiar un ejemplo, cambie la región y copie su texto, sin la sangría, al
 ## La integración continua
 
 `.github/workflows/ci.yml`, con las acciones fijadas por SHA y un comentario con su etiqueta (Dependabot actualiza los dos,
-cada semana, junto con los paquetes de NuGet). Define `OPENSSL_ENABLE_SHA1_SIGNATURES=1` para todo el workflow, como
-pide «El nombre fuerte», para que la política de OpenSSL del runner no haga fallar la firma:
+cada semana, junto con los paquetes de NuGet). La verificación de una versión está en un flujo reutilizable,
+`.github/workflows/verify.yml` (`workflow_call`), que `ci.yml` llama desde su job `verify`: es todo lo que tiene que
+pasar antes de publicar, escrito una sola vez, así que una integración continua en verde sobre `main` dice que `main`
+se puede publicar. Los dos definen `OPENSSL_ENABLE_SHA1_SIGNATURES=1` para todo el workflow (un flujo reutilizable no
+hereda el `env` del que lo llama), como pide «El nombre fuerte», para que la política de OpenSSL del runner no haga
+fallar la firma:
 
-- `build-test` (Ubuntu): el contrato en formato canónico, `generate --check`, `dotnet build -c Release` y las dos
-  corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v3` (abajo,
-  «Los vectores de conformidad»).
+- `verify` / `build-test` (Ubuntu): que el CHANGELOG tenga `VersionDelPaquete` con fecha
+  (`tools/ReleaseNotes -- --verificar`), el contrato en formato canónico, `generate --check`,
+  `dotnet build -c Release` y las dos corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance`
+  en la etiqueta `vectors-v3` (abajo, «Los vectores de conformidad»). Después arma el paquete con `dotnet pack` (que
+  lo valida contra `PackageValidationBaselineVersion`), lo prueba con `PackageTest` en `net8.0` y lo sube como
+  artifact `paquete`.
+- `verify` / `package-windows`, cuando termina `build-test`: la suite en `net48` (unidad y conformidad, con los
+  mismos vectores: es la que prueba el decodificador propio sobre .NET Framework) y `PackageTest` en `net8.0` y en
+  `net48` con ese mismo paquete, sin armar otro. Corre en cada push, no solo al publicar.
 - `smoke` (Ubuntu): `PrismTests` contra Prism 5.14.2, con Node 22.
 - `sandbox` (Ubuntu): `SandboxTests`; informa y no frena el merge (`continue-on-error`). Es lo único que corre en la
   ejecución nocturna.
-- `package-windows`: la suite en `net48` (unidad y conformidad, con los mismos vectores: es la que prueba el
-  decodificador propio sobre .NET Framework), `dotnet pack` y `PackageTest` en `net8.0` y en `net48`. Corre en cada
-  push, no solo al publicar.
+
+Los checks de los jobs de `verify.yml` llevan delante el nombre del job que lo llama: «Verify / Build and test» y
+«Verify / Package and net48 (Windows)».
 
 `.github/workflows/mutation.yml` corre Stryker.NET sobre `Utf8.cs` y `EscanerJson.cs` en los pull requests que los
 tocan (arriba, «Las mutaciones»), con las mismas acciones fijadas que `ci.yml` y solo `contents: read`.
@@ -410,10 +420,10 @@ Enrolamiento. Dónde se cumple cada una:
     `tests/Enrolamiento.Tests/GeneratorTests.cs`. Las dos versiones son `static readonly`, no `const`: un `const` se
     copia en el ensamblado de quien lo usa, y una librería compilada contra la 0.1.0 que corre con la 0.2.0 informaría
     «0.1.0» (`ConstantesTests` lo vigila). `URL_DEL_SANDBOX` sí es `const`. La integración continua falla si
-    regenerar da diff (job `build-test` de `.github/workflows/ci.yml`: `generate --check` y el contrato en formato
+    regenerar da diff (job `build-test` de `.github/workflows/verify.yml`: `generate --check` y el contrato en formato
     canónico), y `.github/workflows/contract-drift.yml` avisa cada semana si el contrato publicado cambió.
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
     `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
     continua los corre fijados a `vectors-v3` (jobs `build-test`, contra los dos destinos, y `package-windows`, en
-    `net48`).
+    `net48`, de `.github/workflows/verify.yml`).
