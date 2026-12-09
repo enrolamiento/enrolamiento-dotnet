@@ -24,13 +24,19 @@ namespace Enrolamiento.Tests
     /// <summary>
     /// Cuerpos de 10 MB por el camino real (transporte falso, cliente, U1, U2, U3 y la clasificación): todo <c>80</c>,
     /// todo <c>C2</c>, ASCII válido y un texto JSON con 10⁵ escapes <c>\ud800</c>. Cada uno, como 2xx y como 500,
-    /// tarda menos de 2 s y menos de 3 veces el ASCII válido del mismo status (más 100 ms de margen para el ruido de
-    /// una medida corta): el tiempo es lineal, sin retrocesos.
+    /// tarda menos de 2 s, y menos de 6 veces lo que tarda el mismo cuerpo con la cuarta parte del tamaño (más 100 ms
+    /// de margen para el ruido de una medida corta): el tiempo es lineal, sin retrocesos. Con tiempo lineal, cuatro
+    /// veces el tamaño es cuatro veces el tiempo; con tiempo cuadrático, dieciséis.
+    /// <para>
+    /// Cada cuerpo se compara consigo mismo, no con el ASCII válido: el camino de ASCII está vectorizado, y cuánto
+    /// más rápido es que el de bytes mal formados depende de la máquina, no de que el tiempo sea lineal.
+    /// </para>
     /// </summary>
     [Collection(RendimientoCollection.Nombre)]
     public class RendimientoUnicodeTests
     {
         private const int Tamano = 10 * 1024 * 1024;
+        private const int Cuarto = Tamano / 4;
         private readonly ITestOutputHelper _salida;
 
         public RendimientoUnicodeTests(ITestOutputHelper salida)
@@ -38,21 +44,25 @@ namespace Enrolamiento.Tests
             _salida = salida;
         }
 
-        private static byte[] Repetido(byte valor)
+        private static byte[] Repetido(byte valor, int tamano)
         {
-            var bytes = new byte[Tamano];
+            var bytes = new byte[tamano];
             for (var i = 0; i < bytes.Length; i++) bytes[i] = valor;
             return bytes;
         }
 
-        /// <summary>Un texto JSON de 10 MB: ASCII, o con un <c>\ud800</c> cada 100 caracteres (10⁵ en total).</summary>
-        private static byte[] TextoJson(bool conSurrogates)
+        /// <summary>
+        /// Un texto JSON de <paramref name="tamano"/> bytes: ASCII, o con un <c>\ud800</c> cada 100 caracteres en el
+        /// primer 95 % (10⁵ en los 10 MB).
+        /// </summary>
+        private static byte[] TextoJson(bool conSurrogates, int tamano)
         {
-            var texto = new StringBuilder(Tamano);
+            var texto = new StringBuilder(tamano);
             texto.Append('"');
             var bloque = conSurrogates ? @"\ud800" + new string('x', 94) : new string('x', 100);
-            for (var i = 0; i < 100000; i++) texto.Append(bloque);
-            while (texto.Length < Tamano - 1) texto.Append('x');
+            var bloques = (int)(100000L * tamano / Tamano);
+            for (var i = 0; i < bloques; i++) texto.Append(bloque);
+            while (texto.Length < tamano - 1) texto.Append('x');
             texto.Append('"');
             return Encoding.ASCII.GetBytes(texto.ToString());
         }
@@ -89,26 +99,34 @@ namespace Enrolamiento.Tests
             return mejor;
         }
 
+        /// <summary>Los cuerpos que se miden: cada uno se arma con el tamaño que se le pida.</summary>
+        private static readonly Dictionary<string, Func<int, byte[]>> Casos = new Dictionary<string, Func<int, byte[]>>
+        {
+            ["ASCII válido"] = tamano => TextoJson(false, tamano),
+            ["todo 80"] = tamano => Repetido(0x80, tamano),
+            ["todo C2"] = tamano => Repetido(0xC2, tamano),
+            ["10^5 escapes \\ud800"] = tamano => TextoJson(true, tamano),
+        };
+
+        private static void EsLineal(string que, long entero, long cuarto)
+        {
+            Assert.True(entero < 2000, $"{que}: {entero} ms");
+            Assert.True(
+                entero < 6 * cuarto + 100,
+                $"{que}: {entero} ms con 10 MB, más de 6 veces lo que tarda con 2,5 MB ({cuarto} ms)");
+        }
+
         [Theory]
         [InlineData(200)]
         [InlineData(500)]
         public async Task DiezMegasSonLineales(int status)
         {
-            var ascii = await Medir(status, TextoJson(false));
-            var casos = new Dictionary<string, byte[]>
+            foreach (var caso in Casos)
             {
-                ["todo 80"] = Repetido(0x80),
-                ["todo C2"] = Repetido(0xC2),
-                ["10^5 escapes \\ud800"] = TextoJson(true),
-            };
-            _salida.WriteLine($"{status}, ASCII válido: {ascii} ms");
-            Assert.True(ascii < 2000, $"ASCII válido: {ascii} ms");
-            foreach (var caso in casos)
-            {
-                var ms = await Medir(status, caso.Value);
-                _salida.WriteLine($"{status}, {caso.Key}: {ms} ms");
-                Assert.True(ms < 2000, $"{caso.Key}: {ms} ms");
-                Assert.True(ms < 3 * ascii + 100, $"{caso.Key}: {ms} ms, más de 3 veces el ASCII válido ({ascii} ms)");
+                var cuarto = await Medir(status, caso.Value(Cuarto));
+                var entero = await Medir(status, caso.Value(Tamano));
+                _salida.WriteLine($"{status}, {caso.Key}: {entero} ms con 10 MB, {cuarto} ms con 2,5 MB");
+                EsLineal(caso.Key, entero, cuarto);
             }
         }
 
@@ -116,18 +134,25 @@ namespace Enrolamiento.Tests
         [Fact]
         public void ElDecodificadorYElEscanerSolos()
         {
-            var ascii = Medir(() => Utf8.Decodificar(TextoJson(false)));
-            foreach (var bytes in new[] { Repetido(0x80), Repetido(0xC2), TextoJson(true) })
+            foreach (var caso in Casos)
             {
-                var ms = Medir(() => Utf8.Decodificar(bytes));
-                Assert.True(ms < 2000 && ms < 3 * ascii + 100, $"decodificar: {ms} ms; ASCII válido: {ascii} ms");
+                var chico = caso.Value(Cuarto);
+                var grande = caso.Value(Tamano);
+                var cuarto = Medir(() => Utf8.Decodificar(chico));
+                var entero = Medir(() => Utf8.Decodificar(grande));
+                _salida.WriteLine($"decodificar, {caso.Key}: {entero} ms con 10 MB, {cuarto} ms con 2,5 MB");
+                EsLineal("decodificar, " + caso.Key, entero, cuarto);
             }
-            var conSurrogates = Encoding.ASCII.GetString(TextoJson(true));
-            var sinSurrogates = Encoding.ASCII.GetString(TextoJson(false));
-            var base_ = Medir(() => EscanerJson.SinSurrogatesSueltos(sinSurrogates));
-            var escaneo = Medir(() => EscanerJson.SinSurrogatesSueltos(conSurrogates));
-            _salida.WriteLine($"escáner: {escaneo} ms; sin surrogates: {base_} ms");
-            Assert.True(escaneo < 2000 && escaneo < 3 * base_ + 100, $"escáner: {escaneo} ms; sin surrogates: {base_} ms");
+            foreach (var conSurrogates in new[] { false, true })
+            {
+                var chico = Encoding.ASCII.GetString(TextoJson(conSurrogates, Cuarto));
+                var grande = Encoding.ASCII.GetString(TextoJson(conSurrogates, Tamano));
+                var cuarto = Medir(() => EscanerJson.SinSurrogatesSueltos(chico));
+                var entero = Medir(() => EscanerJson.SinSurrogatesSueltos(grande));
+                var que = conSurrogates ? "escáner, con surrogates" : "escáner, sin surrogates";
+                _salida.WriteLine($"{que}: {entero} ms con 10 MB, {cuarto} ms con 2,5 MB");
+                EsLineal(que, entero, cuarto);
+            }
         }
 
         private static long Medir(Action accion)
