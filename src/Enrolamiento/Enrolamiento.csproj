@@ -65,7 +65,7 @@
   -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>0.1.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.2.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <!-- Generated/PublicAPI.Unshipped.txt lo escribe tools/Generator: lo público generado. El analizador junta los dos. -->
