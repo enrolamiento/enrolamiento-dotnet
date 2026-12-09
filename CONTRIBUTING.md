@@ -128,12 +128,19 @@ contrato publicado con `dotnet run --project tools/Generator -- pull` y falla si
 (`git diff --exit-code contract/`). Si falla, corra `pull` y `generate`, revise el diff y publique una versión (abajo,
 «El código generado»). Usa las mismas acciones fijadas que `ci.yml` y solo `contents: read`.
 
-`.github/workflows/release.yml` publica una versión al empujar una etiqueta `v*` (ver [RELEASING.md](RELEASING.md)):
-`verify` repite lo de `build-test`, comprueba que la etiqueta sea `VersionDelPaquete` y que el CHANGELOG tenga la
-versión con fecha, arma el paquete y lo prueba en `net8.0`; `verify-windows` prueba ese mismo paquete en `net48`;
-`publish`, en el environment `release` (con revisor obligatorio), lo sube a NuGet; `github-release` deja el borrador
-de la Release. Cada job pide solo sus permisos: `id-token: write` solo `publish`, que no hace checkout, y
-`contents: write` solo `github-release`.
+`.github/workflows/release.yml` publica una versión; se corre a mano sobre `main`, con la versión (ver
+[RELEASING.md](RELEASING.md)). `checks` comprueba la versión, la rama, que la etiqueta no exista, que la versión sea
+`VersionDelPaquete` y que el CHANGELOG la tenga con fecha, y saca las notas; `suite` llama a `verify.yml` sobre ese
+commit (que arma el paquete y lo prueba en Ubuntu y Windows); `verify` comprueba que la suite probó ese commit; y
+`release`, en el environment `release` (con revisor obligatorio), sube a NuGet el paquete que armó `suite`, crea la
+etiqueta con la GitHub App `enrolamiento-etiquetas` y deja el borrador de la Release. `release` no baja el
+repositorio ni corre su código; su paso que mira qué tiene nuget.org de la versión lo prueban
+`tests/Enrolamiento.Tests/VersionEnNugetTests.cs`, que lo leen de `release.yml` y lo corren con bash. Cada job pide
+solo sus permisos: `id-token: write` solo `release`; el `GITHUB_TOKEN` no escribe en ningún job de ese flujo.
+
+`.github/workflows/publicar-borradores.yml` corre cada hora y publica los borradores de GitHub Release cuya versión
+ya está en nuget.org (`tools/ReleaseNotes -- borradores`), con `contents: write`. `.github/workflows/probar-app.yml`
+prueba la App sin publicar: crea y borra una etiqueta `v0.0.0-prueba.<corrida>`.
 
 ## Los vectores de conformidad
 
@@ -405,15 +412,17 @@ Enrolamiento. Dónde se cumple cada una:
 9. **Sandbox**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`URL_DEL_SANDBOX`) y `src/Enrolamiento/Validacion.cs`
    (`ResolverUrlBase`); pruebas en `PedidoTests.cs` y, contra el sandbox de verdad,
    `tests/Enrolamiento.SmokeTests/SandboxTests.cs`. El README lo muestra en «Probar sin cuenta».
-10. **Publicación**: `.github/workflows/release.yml`, paso a paso en [RELEASING.md](RELEASING.md). Una etiqueta
-    `vX.Y.Z` vuelve a correr la verificación de la integración continua, arma el paquete (metadatos, SourceLink,
-    `.snupkg` y compilación determinista en `src/Enrolamiento/Enrolamiento.csproj`) y espera la aprobación del
-    environment `release`; aprobado, publica en NuGet con trusted publishing (OIDC, sin API key guardada) y deja un
-    borrador de GitHub Release con la sección del CHANGELOG (`tools/ReleaseNotes`, que también prepara la versión con
-    `preparar X.Y.Z`). Pruebas en `tests/Enrolamiento.Tests/NotasDeVersionTests.cs` (las notas y `--verificar`),
-    `PreparacionTests.cs` (`preparar`: la versión, el CHANGELOG, la API pública y la línea base), `ReadmeTests.cs`
-    (los enlaces del README sirven en nuget.org) y `tests/PackageTest/Paquete.cs` (el `.nuspec` y el `.snupkg` del
-    paquete armado).
+10. **Publicación**: `.github/workflows/release.yml`, paso a paso en [RELEASING.md](RELEASING.md). Se corre a mano
+    con la versión: vuelve a correr la verificación de la integración continua sobre el commit de `main`, que arma el
+    paquete (metadatos, SourceLink, `.snupkg` y compilación determinista en `src/Enrolamiento/Enrolamiento.csproj`), y
+    espera la aprobación del environment `release`; aprobado, publica en NuGet con trusted publishing (OIDC, sin API
+    key guardada), crea la etiqueta con la GitHub App y deja un borrador de GitHub Release con la sección del
+    CHANGELOG (`tools/ReleaseNotes`, que también prepara la versión con `preparar X.Y.Z` y dice qué borradores publica
+    `publicar-borradores.yml`). Pruebas en `tests/Enrolamiento.Tests/NotasDeVersionTests.cs` (las notas y
+    `--verificar`), `PreparacionTests.cs` (`preparar`: la versión, el CHANGELOG, la API pública y la línea base),
+    `BorradoresTests.cs` (`borradores`), `VersionEnNugetTests.cs` (el paso de `release.yml` que compara el commit del
+    paquete ya publicado, y que el job `release` no corre código del repositorio), `ReadmeTests.cs` (los enlaces del
+    README sirven en nuget.org) y `tests/PackageTest/Paquete.cs` (el `.nuspec` y el `.snupkg` del paquete armado).
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`),
     `src/Enrolamiento/Generated/Contrato.g.cs` (`VERSION_DEL_CONTRATO`, generado), `src/Enrolamiento/Pedido.cs`
     (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en

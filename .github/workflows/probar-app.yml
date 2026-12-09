@@ -1,0 +1,120 @@
+name: Check the release App
+
+# Prueba la GitHub App de las etiquetas (`enrolamiento-etiquetas`) sin publicar nada, por el mismo camino que el job
+# `release` de release.yml: pide un token de instalación con la misma acción, fijada al mismo commit y con las mismas
+# entradas; comprueba que alcanza solo a este repositorio; crea con él una etiqueta anotada de prueba,
+# `v0.0.0-prueba.<corrida>`, sobre el HEAD de `main`, comprueba que existe y la borra, siempre, aunque algo haya
+# fallado antes. En este repositorio una etiqueta no publica nada: lo que publica es release.yml, a mano. No baja
+# el repositorio ni corre su código, y no ve la publicación de confianza de nuget.org.
+#
+# Se corre a mano sobre `main` antes de la primera publicación, después de rotar la clave y después de cambiar la regla
+# de etiquetas (RELEASING.md, «Probar la App sin publicar»). Espera la aprobación del environment `release`, como una
+# publicación.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check the installation token and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    env:
+      ETIQUETA: v0.0.0-prueba.${{ github.run_id }}
+    steps:
+      # El environment ya admite solo `main`; esto da un error claro antes de pedir el token.
+      - name: The run is on main
+        run: |
+          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+            echo '::error::Corra el flujo sobre main («Use workflow from: main»).'
+            exit 1
+          fi
+      # Si la App no está instalada en este repositorio o la instalación no tiene `contents: write`, GitHub no emite
+      # el token (422) y el flujo falla acá: que el paso pase ya prueba la clave, la instalación y el permiso.
+      - name: Installation token of the tagging App
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Solo este repositorio y solo contenido, aunque la App esté instalada en otro.
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      # No se mira el campo `permissions` de la respuesta: con un token de instalación, GitHub lo informa todo en false.
+      - name: The token reaches only this repository
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          repositorios="$(gh api /installation/repositories --jq '[.repositories[].full_name] | join(" ")')"
+          echo "Repositorios del token: $repositorios"
+          if [ "$repositorios" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::El token tendría que alcanzar solo a $GITHUB_REPOSITORY."
+            exit 1
+          fi
+      # Como el job `release`: el objeto de la etiqueta y después la referencia, sobre el HEAD de main de este momento
+      # (github.sha). Si la regla de etiquetas no deja crearla a la App, falla acá. Si la etiqueta ya existe, quedó de
+      # un intento anterior de esta misma corrida (Re-run): la creó la App, y este intento la comprueba y la borra.
+      - name: Create the test tag
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          objeto="$(gh api "repos/$GITHUB_REPOSITORY/git/tags" -f tag="$ETIQUETA" \
+            -f message='Prueba de la App de etiquetas (probar-app.yml); se borra en seguida' \
+            -f object="$SHA" -f type=commit --jq .sha)"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$ETIQUETA" -f sha="$objeto" --silent; then
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$ETIQUETA" --silent; then
+              echo "::notice::$ETIQUETA quedó de un intento anterior de esta corrida: se comprueba y se borra."
+              exit 0
+            fi
+            echo "::error::La App no pudo crear $ETIQUETA: revise la regla de etiquetas (RELEASING.md)."
+            exit 1
+          fi
+          echo "Creada $ETIQUETA -> $SHA"
+      - name: The test tag exists on the commit
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          objeto="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$ETIQUETA" --jq .object.sha)"
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$objeto" --jq .object.sha)"
+          if [ "$commit" != "$SHA" ]; then
+            echo "::error::$ETIQUETA apunta a $commit y no a $SHA."
+            exit 1
+          fi
+          echo "$ETIQUETA existe sobre $SHA."
+      # Siempre que haya token, aunque un paso anterior haya fallado: si la etiqueta no llegó a crearse, no hay nada que
+      # borrar (404). Reintenta los cortes de red y los 5xx, y al final comprueba que ya no existe.
+      - name: Delete the test tag
+        if: always() && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          for intento in 1 2 3 4 5; do
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$ETIQUETA" --silent \
+              2> "$RUNNER_TEMP/gh-error.txt"; then
+              echo "Borrada $ETIQUETA."
+              break
+            fi
+            cat "$RUNNER_TEMP/gh-error.txt" >&2
+            # 422 «Reference does not exist»: no se creó, o un intento anterior la borró y se cortó la respuesta.
+            if grep -Eq 'HTTP (404|422)' "$RUNNER_TEMP/gh-error.txt"; then break; fi
+            if grep -Eq 'HTTP 4[0-9][0-9]' "$RUNNER_TEMP/gh-error.txt" \
+              && ! grep -q 'HTTP 429' "$RUNNER_TEMP/gh-error.txt"; then
+              break
+            fi
+            sleep $((intento * 10))
+          done
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$ETIQUETA" --silent 2> "$RUNNER_TEMP/gh-error.txt"; then
+            echo "::error::$ETIQUETA sigue en el repositorio: use Re-run failed jobs, que la borra (RELEASING.md)."
+            exit 1
+          fi
+          if ! grep -q 'HTTP 404' "$RUNNER_TEMP/gh-error.txt"; then
+            cat "$RUNNER_TEMP/gh-error.txt" >&2
+            echo "::error::No se pudo comprobar que $ETIQUETA ya no existe: mírelo con git ls-remote (RELEASING.md)."
+            exit 1
+          fi
+          echo "$ETIQUETA no existe. No quedó nada."

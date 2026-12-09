@@ -1,26 +1,42 @@
 name: Release
 
-# Publishes a version on NuGet when a version tag is pushed. Authentication is NuGet trusted publishing (OIDC):
-# there is no API key in this repository. The trusted publishing policy on nuget.org names this repository, this
-# workflow file name and the `release` environment; renaming the file or the environment breaks it.
+# Publica una versión en NuGet, crea su etiqueta vX.Y.Z y deja el borrador de GitHub Release. Se corre a mano desde
+# Actions sobre `main`, con la versión (RELEASING.md).
 #
-# NuGet has no staged versions, so the human approval is the `release` environment: the `publish` job waits until a
-# required reviewer approves it in GitHub. Until then nothing reaches nuget.org. The job that can publish checks
-# nothing out and runs no code from the repository: it pushes the package that `verify` built and both verify jobs
-# tested.
+# La autenticación con nuget.org es la publicación de confianza (OIDC): el repositorio no guarda ninguna API key. La
+# política de nuget.org nombra este repositorio, este archivo (`release.yml`) y el environment `release`; renombrar el
+# archivo o el environment la rompe. NuGet no tiene versiones en espera, así que el paso humano es la aprobación del
+# environment.
 #
-# After publishing, the `github-release` job leaves a draft GitHub Release for the tag, with the tag's section of
-# CHANGELOG.md as its notes (tools/ReleaseNotes). The draft is not public until a maintainer publishes it.
+# - `checks`, `suite` y `verify` comprueban el commit exacto que se publica, sin ver ningún secreto. `checks`, antes
+#   de probar nada: la forma de la versión, la rama, que la etiqueta no exista, que la versión sea VersionDelPaquete y
+#   el título con fecha en CHANGELOG.md; fija el commit y deja las notas en el artifact `notas`. `suite` corre sobre
+#   ese commit verify.yml, el mismo flujo que llama ci.yml: la suite, el paquete armado una vez en Ubuntu (artifact
+#   `paquete`) y ese mismo paquete probado en Windows. `verify` comprueba que la suite probó ese commit.
+# - `release` corre en el environment `release` y espera a un revisor obligatorio. Es un solo job, para que haya una
+#   sola aprobación, y no baja el repositorio ni corre su código. En este orden: pide el token de instalación de la
+#   GitHub App `enrolamiento-etiquetas` y comprueba que alcanza a este repositorio (lo que falla por configuración
+#   falla acá, antes de lo irreversible); sube a nuget.org el paquete que probó `suite`; crea la etiqueta anotada sobre
+#   el commit probado; deja el borrador de GitHub Release con las notas. Publica antes de etiquetar porque la regla de
+#   etiquetas no deja borrar una: si se etiquetara primero y nuget.org rechazara el paquete, la versión quedaría
+#   quemada.
 #
-# Cuando la versión aparezca en nuget.org, publique el borrador de GitHub Release (RELEASING.md).
+# Se puede volver a correr `release` (Re-run failed jobs) después de cualquier falla: si la versión ya está en
+# nuget.org, sigue solo si ese paquete declara el commit que se va a etiquetar (`repository commit` del .nuspec); si la
+# etiqueta ya existe, sigue solo si apunta a ese commit; si el borrador ya existe, no crea otro. Nunca mueve una
+# etiqueta ni reemplaza una versión publicada.
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión X.Y.Z, sin la v: VersionDelPaquete y un título fechado de CHANGELOG.md'
+        required: true
+        type: string
 
-# Each job asks for its own permissions; nothing is granted at the workflow level.
+# Cada job pide sus permisos; nada a nivel del flujo.
 permissions: {}
 
+# Una publicación a la vez; la segunda espera, no cancela a la primera.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -28,71 +44,79 @@ concurrency:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
-  # Strong naming signs with SHA-1; an OpenSSL policy that rejects SHA-1 must not break the signature (CONTRIBUTING.md).
+  # El nombre fuerte firma con SHA-1; con esto, una política de OpenSSL que rechace SHA-1 no hace fallar la firma.
   OPENSSL_ENABLE_SHA1_SIGNATURES: '1'
 
 jobs:
-  verify:
-    name: Verify and pack
+  checks:
+    name: Release checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
-      # Pinned by commit: this job builds the package that gets published.
+      # El mensaje no repite la versión: todavía no se validó, y un valor cualquiera no va en un comando `::error::`.
+      - name: The version is X.Y.Z and the run is on main
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo '::error::La versión tiene que ser X.Y.Z (por ejemplo 0.3.0), sin la v ni sufijos.'
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+            echo '::error::Corra el flujo sobre main («Use workflow from: main»).'
+            exit 1
+          fi
+      # github.sha, no `main`: el commit de main al lanzar el flujo, el que muestra la ejecución. Si alguien pushea a
+      # main mientras tanto, se publica y se etiqueta igual lo que se probó.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Commit to release
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # Antes de probar nada. Sin credenciales: el repositorio es público. `release` vuelve a mirar antes de crearla.
+      - name: The tag does not exist yet
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION"
+          estado=$?
+          set -e
+          if [ "$estado" -eq 0 ]; then
+            echo "::error::La etiqueta v$VERSION ya existe y no se mueve: publique otra versión (RELEASING.md)."
+            exit 1
+          fi
+          if [ "$estado" -ne 2 ]; then
+            echo '::error::No se pudo consultar las etiquetas del repositorio.'
+            exit 1
+          fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - name: Conformance vectors (vectors-v3)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: enrolamiento/sdk-conformance
-          ref: vectors-v3
-          path: sdk-conformance
-          persist-credentials: false
-      - name: The tag is VersionDelPaquete
+      - name: The version is VersionDelPaquete
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          version="$(dotnet msbuild src/Enrolamiento/Enrolamiento.csproj -getProperty:Version)"
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag $GITHUB_REF_NAME does not match VersionDelPaquete $version (Directory.Build.props)."
+          paquete="$(dotnet msbuild src/Enrolamiento/Enrolamiento.csproj -getProperty:Version)"
+          if [ "$paquete" != "$VERSION" ]; then
+            echo "::error::La versión $VERSION no es VersionDelPaquete ($paquete, Directory.Build.props)."
             exit 1
           fi
       - name: The CHANGELOG has the version with its date
-        run: dotnet run --project tools/ReleaseNotes -c Release -- --verificar "${GITHUB_REF_NAME#v}"
-      - name: Contract in canonical format
-        run: dotnet run --project tools/Generator -- pull --from contract/openapi.json && git diff --exit-code contract/
-      - name: Generated code matches the contract
-        run: dotnet run --project tools/Generator -- generate --check
-      - name: Build (Release, warnings are errors)
-        run: dotnet build -c Release
-      - name: Test against net8.0
-        run: dotnet test
         env:
-          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
-      - name: Test against netstandard2.0
-        run: dotnet test -p:ProbarContra=netstandard2.0
+          VERSION: ${{ inputs.version }}
+        run: dotnet run --project tools/ReleaseNotes -c Release -- --verificar "$VERSION"
+      - name: Notes from the CHANGELOG section of the version
         env:
-          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
-      # GITHUB_ACTIONS makes it a ContinuousIntegrationBuild: deterministic, with SourceLink to this commit.
-      - name: Pack
-        run: dotnet pack src/Enrolamiento -c Release -o artifacts
-      # Also checks the .nuspec (README, MIT, repository commit, dependency groups) and the .snupkg.
-      - name: Packed package on net8.0
-        run: dotnet run --project tests/PackageTest -f net8.0
-      - name: Notes from the CHANGELOG section of the tag
-        run: dotnet run --project tools/ReleaseNotes -c Release -- "${GITHUB_REF_NAME#v}" > notas.md
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: paquete
-          path: |
-            artifacts/Enrolamiento.*.nupkg
-            artifacts/Enrolamiento.*.snupkg
-          if-no-files-found: error
-          # The approval of `publish` has to come within these 7 days; after that, re-tag (RELEASING.md).
-          retention-days: 7
+          VERSION: ${{ inputs.version }}
+        run: dotnet run --project tools/ReleaseNotes -c Release -- "$VERSION" > notas.md
+      # La aprobación de `release` tiene que llegar dentro de estos 7 días, los mismos del artifact `paquete`.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notas
@@ -100,54 +124,72 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The same package, not a new pack: the suite on net48 and the packed package on net8.0 and net48.
-  verify-windows:
-    name: Verify the package on Windows
-    needs: verify
-    runs-on: windows-latest
-    timeout-minutes: 25
+  # La verificación de la integración continua (verify.yml) sobre el commit de `checks`: arma el paquete, el artifact
+  # `paquete`, que `release` sube sin armar otro.
+  suite:
+    name: Suite
+    needs: checks
+    uses: ./.github/workflows/verify.yml
     permissions:
       contents: read
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 8.0.x
-      - name: Conformance vectors (vectors-v3)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: enrolamiento/sdk-conformance
-          ref: vectors-v3
-          path: sdk-conformance
-          persist-credentials: false
-      - name: Test on net48
-        run: dotnet test tests/Enrolamiento.Tests -f net48
-        env:
-          ENROLAMIENTO_VECTORES: ${{ github.workspace }}/sdk-conformance/vectors
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: paquete
-          path: artifacts
-      - name: Packed package on net8.0
-        run: dotnet run --project tests/PackageTest -f net8.0
-      - name: Packed package on net48
-        run: dotnet run --project tests/PackageTest -f net48
+    with:
+      ref: ${{ needs.checks.outputs.sha }}
 
-  publish:
-    name: Publish on NuGet
-    needs: [verify, verify-windows]
+  # `release` depende de este job: llega a él solo si `checks` y `suite` pasaron, y con el commit que la suite probó.
+  verify:
+    name: Verify the commit to release
+    needs: [checks, suite]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Waits for a required reviewer. The trusted publishing policy only accepts tokens from this environment.
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      sha: ${{ needs.checks.outputs.sha }}
+    steps:
+      - name: The suite tested the commit to release
+        env:
+          SHA: ${{ needs.checks.outputs.sha }}
+          SHA_SUITE: ${{ needs.suite.outputs.sha }}
+        run: |
+          if [ -z "$SHA" ] || [ "$SHA" != "$SHA_SUITE" ]; then
+            echo "::error::La suite probó $SHA_SUITE y no el commit a publicar ($SHA)."
+            exit 1
+          fi
+          echo "Probado: $SHA"
+
+  release:
+    name: Publish, tag and draft the release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Espera a un revisor obligatorio. La política de publicación de confianza solo acepta tokens de este environment,
+    # y la clave de la App es un secreto suyo: no existe antes de la aprobación ni en ningún otro job.
     environment: release
     permissions:
-      id-token: write # required for trusted publishing
+      id-token: write # la publicación de confianza en nuget.org
     steps:
+      # Fijada por commit: este paso recibe la clave privada de la App. El token que devuelve vence en una hora y el
+      # paso posterior de la acción lo revoca al terminar el job. Si la App no está instalada en este repositorio o la
+      # instalación no tiene `contents: write`, GitHub no emite el token y el job falla acá, sin publicar nada.
+      - name: Installation token of the tagging App
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Solo este repositorio y solo contenido, aunque la App esté instalada en otro.
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      # No se mira el campo `permissions` de la respuesta: con un token de instalación, GitHub lo informa todo en false.
+      - name: The token reaches only this repository
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          repositorios="$(gh api /installation/repositories --jq '[.repositories[].full_name] | join(" ")')"
+          if [ "$repositorios" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::El token de la App alcanza a «$repositorios», no solo a $GITHUB_REPOSITORY."
+            exit 1
+          fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
@@ -155,47 +197,174 @@ jobs:
         with:
           name: paquete
           path: artifacts
-      # The nuget.org profile name (not the e-mail) of the account that created the trusted publishing policy, as a
-      # variable of the `release` environment: correcting it does not need a new tag, only a re-run of this job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notas
+      # Qué hay en nuget.org de esta versión, sin credenciales y sin código del repositorio: el .nuspec del paquete
+      # publicado, de https://api.nuget.org/v3-flatcontainer/enrolamiento/<versión>/enrolamiento.nuspec. Sin la
+      # versión (404), se sube. Con ella, se sigue sin subir el .nupkg solo si su `repository commit` es el commit
+      # probado: una corrida anterior de este mismo job ya lo subió. Otro commit, o nuget.org que no responde, falla.
+      # Antes, el paquete del artifact tiene que declarar ese mismo commit, para que la comparación diga algo.
+      # Las pruebas de este paso (tests/Enrolamiento.Tests/VersionEnNugetTests.cs) lo leen de este archivo y lo corren.
+      - name: The version on nuget.org, if any, is this commit
+        id: nuget
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          commit_del_nuspec() {
+            grep -oE '<repository [^>]*>' | grep -oE 'commit="[0-9a-f]{40}"' | head -n 1 | cut -d '"' -f 2 || true
+          }
+          paquete="artifacts/Enrolamiento.$VERSION.nupkg"
+          if [ ! -f "$paquete" ] || [ ! -f "artifacts/Enrolamiento.$VERSION.snupkg" ]; then
+            echo "::error::El artifact paquete no trae Enrolamiento.$VERSION.nupkg y .snupkg."
+            exit 1
+          fi
+          del_artifact="$(unzip -p "$paquete" Enrolamiento.nuspec | commit_del_nuspec)"
+          if [ "$del_artifact" != "$SHA" ]; then
+            echo "::error::El paquete del artifact declara el commit «$del_artifact», no el probado ($SHA)."
+            exit 1
+          fi
+          url="https://api.nuget.org/v3-flatcontainer/enrolamiento/$VERSION/enrolamiento.nuspec"
+          # curl no crea el archivo si la respuesta viene vacía.
+          : > "$RUNNER_TEMP/publicado.nuspec"
+          estado="$(curl --silent --show-error --location --retry 3 --retry-delay 5 --max-time 60 \
+            --output "$RUNNER_TEMP/publicado.nuspec" --write-out '%{http_code}' "$url" || true)"
+          case "$estado" in
+            404)
+              echo "nuget.org no tiene $VERSION: se sube."
+              echo 'subir=true' >> "$GITHUB_OUTPUT"
+              ;;
+            200)
+              publicado="$(commit_del_nuspec < "$RUNNER_TEMP/publicado.nuspec")"
+              if [ "$publicado" != "$SHA" ]; then
+                echo "::error::nuget.org ya tiene $VERSION, del commit «$publicado» y no de $SHA. Una versión" \
+                  'publicada no se reemplaza: publique otra (RELEASING.md).'
+                exit 1
+              fi
+              echo "::notice::nuget.org ya tiene $VERSION de $SHA (una corrida anterior): no se vuelve a subir."
+              echo 'subir=false' >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::No se pudo consultar $url (HTTP $estado). Vuelva a correr el job (RELEASING.md)."
+              exit 1
+              ;;
+          esac
+      # El nombre de perfil de nuget.org (no el correo) de la cuenta que creó la política de publicación de confianza,
+      # en una variable del environment `release`.
       - name: NUGET_USER is set
         env:
           NUGET_USER: ${{ vars.NUGET_USER }}
         run: |
           if [ -z "$NUGET_USER" ]; then
-            echo "::error::Define the variable NUGET_USER in the release environment (RELEASING.md)."
+            echo '::error::Defina la variable NUGET_USER en el environment release (RELEASING.md).'
             exit 1
           fi
-      # Pinned by commit: it exchanges this job's OIDC token for a NuGet API key that lasts one hour.
+      # Fijada por commit: cambia el token de OIDC de este job por una API key de NuGet que dura una hora.
       - name: NuGet login (OIDC, short-lived API key)
         id: login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ vars.NUGET_USER }}
-      # Pushes the .nupkg and, next to it, the .snupkg with the symbols. No --skip-duplicate, on purpose: if the
-      # version is already on nuget.org this fails with 409 instead of treating a package from another run as this
-      # one. After a partial publish, re-running this job always fails; RELEASING.md says how to finish by hand.
+      # Sin la versión en nuget.org: el .nupkg, y con él el .snupkg que está al lado. Sin --skip-duplicate: si otra
+      # corrida la subió entre el paso anterior y este, nuget.org responde 409 y el job falla; vuelto a correr, el paso
+      # anterior decide. Con la versión ya publicada desde este commit, solo el .snupkg, que pudo no haber llegado: con
+      # --skip-duplicate, porque es el mismo archivo y nuget.org rechaza símbolos que no sean del paquete publicado.
       - name: Push to nuget.org
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ inputs.version }}
+          SUBIR: ${{ steps.nuget.outputs.subir }}
         run: |
-          dotnet nuget push "artifacts/Enrolamiento.${GITHUB_REF_NAME#v}.nupkg" \
-            --api-key "$NUGET_API_KEY" \
-            --source https://api.nuget.org/v3/index.json
-
-  github-release:
-    name: Draft GitHub Release
-    needs: publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write # create the draft release
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: notas
+          if [ "$SUBIR" = true ]; then
+            dotnet nuget push "artifacts/Enrolamiento.$VERSION.nupkg" \
+              --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+          else
+            dotnet nuget push "artifacts/Enrolamiento.$VERSION.snupkg" \
+              --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          fi
+      # Etiqueta anotada sobre el commit probado: primero el objeto de la etiqueta, después la referencia. Crear la
+      # referencia nunca reemplaza una que existe (la API responde 422), así que este paso no mueve una etiqueta. Si ya
+      # existe sobre el commit probado (una corrida anterior, o un pedido que llegó y cuya respuesta se cortó), sigue;
+      # sobre otro commit, falla. Reintenta los cortes de red y los 5xx; un 4xx es la respuesta de GitHub y no.
+      - name: Create the annotated tag
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.verify.outputs.sha }}
+          SHA_EJECUCION: ${{ github.sha }}
+        run: |
+          if [ "$SHA" != "$SHA_EJECUCION" ]; then
+            echo "::error::El commit de la ejecución ($SHA_EJECUCION) no es el que probó verify ($SHA)."
+            exit 1
+          fi
+          # gh api con reintentos. Sale con 0 si GitHub respondió bien, 4 con un 404 y 1 con otro error.
+          api() {
+            local intento salida
+            for intento in 1 2 3 4 5; do
+              if salida="$(gh api "$@" 2> "$RUNNER_TEMP/gh-error.txt")"; then
+                printf '%s\n' "$salida"
+                return 0
+              fi
+              cat "$RUNNER_TEMP/gh-error.txt" >&2
+              if grep -q 'HTTP 404' "$RUNNER_TEMP/gh-error.txt"; then return 4; fi
+              if grep -Eq 'HTTP 4[0-9][0-9]' "$RUNNER_TEMP/gh-error.txt" \
+                && ! grep -q 'HTTP 429' "$RUNNER_TEMP/gh-error.txt"; then
+                return 1
+              fi
+              sleep $((intento * 10))
+            done
+            return 1
+          }
+          # El commit al que apunta la etiqueta, vacío si no existe.
+          commit_de_la_etiqueta() {
+            local ref codigo=0
+            ref="$(api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --jq '.object.type + " " + .object.sha')" \
+              || codigo=$?
+            if [ "$codigo" -eq 4 ]; then return 0; fi
+            if [ "$codigo" -ne 0 ]; then return 1; fi
+            if [ "${ref%% *}" = tag ]; then
+              api "repos/$GITHUB_REPOSITORY/git/tags/${ref#* }" --jq .object.sha
+            else
+              echo "${ref#* }"
+            fi
+          }
+          # Sale con 0 si la etiqueta apunta al commit probado y con 1 si no existe o apunta a otro.
+          etiqueta_lista() {
+            local actual
+            if ! actual="$(commit_de_la_etiqueta)"; then
+              echo "::error::No se pudo consultar la etiqueta v$VERSION."
+              exit 1
+            fi
+            if [ -z "$actual" ]; then return 1; fi
+            if [ "$actual" != "$SHA" ]; then
+              echo "::error::La etiqueta v$VERSION ya existe sobre $actual y no sobre $SHA: no se mueve (RELEASING.md)."
+              exit 1
+            fi
+            echo "v$VERSION ya existe sobre $SHA."
+            return 0
+          }
+          if etiqueta_lista; then exit 0; fi
+          if ! objeto="$(api "repos/$GITHUB_REPOSITORY/git/tags" -f tag="v$VERSION" \
+            -f message="Enrolamiento $VERSION" -f object="$SHA" -f type=commit --jq .sha)"; then
+            echo "::error::No se pudo crear el objeto de la etiqueta v$VERSION. Vuelva a correr el job (RELEASING.md)."
+            exit 1
+          fi
+          if api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$objeto" --silent; then
+            echo "v$VERSION -> $SHA"
+            exit 0
+          fi
+          if etiqueta_lista; then exit 0; fi
+          echo "::error::No se pudo crear v$VERSION. Vuelva a correr el job (RELEASING.md)."
+          exit 1
       - name: Create the draft release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ inputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "$GITHUB_REF_NAME" --notes-file notas.md
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; then
+            echo "::notice::El GitHub Release v$VERSION ya existe (una corrida anterior): no se crea otro."
+            exit 0
+          fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "v$VERSION" --notes-file notas.md

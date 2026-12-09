@@ -8,21 +8,23 @@ namespace Enrolamiento.ReleaseNotes
 {
     /// <summary>
     /// Las notas de una versión: su sección del <c>CHANGELOG.md</c>, sin el título <c>## X.Y.Z - …</c>, hasta el
-    /// próximo <c>## </c>. El job <c>github-release</c> de <c>.github/workflows/release.yml</c> las usa de cuerpo del
-    /// borrador de GitHub Release; el job <c>verify</c> corre antes <c>--verificar</c>, que frena la publicación si
-    /// el título de la versión no trae su fecha. Es lo mismo que <c>scripts/notas-de-version.mjs</c> del SDK de Node.
+    /// próximo <c>## </c>. El job <c>release</c> de <c>.github/workflows/release.yml</c> las usa de cuerpo del
+    /// borrador de GitHub Release; el job <c>checks</c> las saca y corre antes <c>--verificar</c>, que frena la
+    /// publicación si el título de la versión no trae su fecha. Es lo mismo que <c>scripts/notas-de-version.mjs</c> del SDK de Node.
     /// <code>
     /// dotnet run --project tools/ReleaseNotes -- 0.1.0 &gt; notas.md
     /// dotnet run --project tools/ReleaseNotes -- --verificar 0.1.0
     /// </code>
     /// Lee <c>CHANGELOG.md</c> de la carpeta actual. Si la versión no está, escribe el error en stderr y sale con 1.
     /// La sección <c>## Sin publicar</c> de arriba, vacía entre versiones, no es de ninguna versión: no se la busca.
-    /// <c>preparar X.Y.Z</c>, que deja lista una versión para etiquetar, está en <see cref="Preparacion"/>.
+    /// <c>preparar X.Y.Z</c>, que deja lista una versión para publicar, está en <see cref="Preparacion"/>, y
+    /// <c>borradores</c>, qué borradores de GitHub Release se publican, en <see cref="Borradores"/>.
     /// </summary>
     internal static class NotasDeVersion
     {
         private const string Uso = "Uso: dotnet run --project tools/ReleaseNotes -- [--verificar] <versión>\n" +
-            "     dotnet run --project tools/ReleaseNotes -- preparar X.Y.Z [--fecha AAAA-MM-DD] [--linea-base X.Y.Z]";
+            "     dotnet run --project tools/ReleaseNotes -- preparar X.Y.Z [--fecha AAAA-MM-DD] [--linea-base X.Y.Z]\n" +
+            "     dotnet run --project tools/ReleaseNotes -- borradores <releases.json> <index.json> <etiquetas.txt>";
 
         private static readonly Regex TituloConFecha = new Regex(@"^## \S+ - \d{4}-\d{2}-\d{2}$");
 

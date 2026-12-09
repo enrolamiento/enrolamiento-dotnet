@@ -16,6 +16,10 @@ namespace Enrolamiento.ReleaseNotes
                 return Preparacion.Ejecutar(args.Skip(1).ToList(), Directory.GetCurrentDirectory(), Console.Out, Console.Error,
                     ConsultarNuget, () => DateTime.UtcNow);
             }
+            if (args.Length > 0 && args[0] == "borradores")
+            {
+                return Borradores.Ejecutar(args.Skip(1).ToList(), Console.Out, Console.Error);
+            }
             return NotasDeVersion.Ejecutar(args, Directory.GetCurrentDirectory(), Console.Out, Console.Error);
         }
 

@@ -9,7 +9,7 @@ namespace Enrolamiento.Tests
 {
     /// <summary>
     /// Las notas de una versión salen de su sección del CHANGELOG: <c>tools/ReleaseNotes</c> las extrae para el borrador
-    /// de GitHub Release que arma el job <c>github-release</c> de <c>.github/workflows/release.yml</c>, y con
+    /// de GitHub Release que arma el job <c>release</c> de <c>.github/workflows/release.yml</c>, y con
     /// <c>--verificar</c> frena la publicación si el título de la versión no trae su fecha.
     /// </summary>
     public class NotasDeVersionTests

@@ -1,0 +1,68 @@
+name: Publish drafts
+
+# Publica el borrador de GitHub Release que deja release.yml cuando nuget.org ya tiene su versión: para cada borrador
+# `vX.Y.Z` (etiqueta y título), si https://api.nuget.org/v3-flatcontainer/enrolamiento/index.json lista `X.Y.Z` y la
+# etiqueta existe, `gh release edit --draft=false`; si no, lo deja para la hora siguiente. Sin borradores, termina sin
+# hacer nada, sin instalar .NET. Lo decide `tools/ReleaseNotes -- borradores` (tools/ReleaseNotes/Borradores.cs,
+# pruebas en tests/Enrolamiento.Tests/BorradoresTests.cs). No crea etiquetas ni ve secretos: solo el GITHUB_TOKEN, que
+# puede editar releases.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Una corrida a la vez; la siguiente espera.
+concurrency:
+  group: publicar-borradores
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  publish:
+    name: Publish drafts already on nuget.org
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Drafts
+        id: borradores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,name,isDraft \
+            > "$RUNNER_TEMP/releases.json"
+          if [ "$(jq '[.[] | select(.isDraft)] | length' "$RUNNER_TEMP/releases.json")" -eq 0 ]; then
+            echo 'No hay borradores.'
+            echo 'hay=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'hay=true' >> "$GITHUB_OUTPUT"
+          fi
+      # nuget.org, las etiquetas y .NET, solo si hay borradores: sin ellos, ninguna llamada de más.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.borradores.outputs.hay == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.borradores.outputs.hay == 'true'
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish the drafts whose version is on nuget.org
+        if: steps.borradores.outputs.hay == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://api.nuget.org/v3-flatcontainer/enrolamiento/index.json -o "$RUNNER_TEMP/index.json"
+          git ls-remote --tags --refs "https://github.com/$GITHUB_REPOSITORY.git" > "$RUNNER_TEMP/etiquetas.txt"
+          dotnet run --project tools/ReleaseNotes -c Release -- borradores \
+            "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/etiquetas.txt" \
+            > "$RUNNER_TEMP/publicar.txt"
+          while IFS= read -r etiqueta; do
+            gh release edit "$etiqueta" --repo "$GITHUB_REPOSITORY" --verify-tag --draft=false
+            echo "::notice::Publicado el GitHub Release $etiqueta."
+          done < "$RUNNER_TEMP/publicar.txt"
