@@ -191,8 +191,8 @@ La borra siempre, aunque un paso anterior haya fallado, y al final comprueba que
   comprueba y la borra. Mientras tanto no molesta: no es `vX.Y.Z`, así que no publica nada ni la toma
   `publicar-borradores.yml`.
 
-La etiqueta de prueba dispara la integración continua (`ci.yml` corre en todo push, también de etiquetas) sobre el
-mismo commit de `main`: es una corrida de más, y no hace falta mirarla.
+La etiqueta de prueba dispara `ci.yml`, que corre en todo push, pero sus jobs se saltean para las etiquetas
+`v0.0.0-prueba.<n>`: la etiqueta ya no existe cuando llegarían al checkout, y es el mismo commit de `main`.
 
 ## Cuando algo sale mal
 
