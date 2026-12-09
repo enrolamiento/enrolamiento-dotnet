@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -161,44 +160,23 @@ namespace Enrolamiento
 
         /// <summary>
         /// El <c>Message</c> de un cuerpo JSON del framework, o <see langword="null"/> si el cuerpo no es un objeto JSON
-        /// con <c>Message</c> de texto.
+        /// con <c>Message</c> de texto. El JSON se lee con <see cref="Json.Leer"/>: un surrogate escapado sin pareja es
+        /// U+FFFD (U3) y, si <c>Message</c> se repite, gana el último (U5).
         /// </summary>
         private static string? MensajeDeFramework(string cuerpo)
         {
             if (!Recortar(cuerpo).StartsWith("{", StringComparison.Ordinal)) return null;
-            // Como JSON.parse de Node y json_decode de PHP: un BOM al comienzo no es JSON.
-            if (cuerpo.Length > 0 && cuerpo[0] == '\uFEFF') return null;
-            JsonDocument documento;
-            try
+            // Como JSON.parse de Node y json_decode de PHP: un BOM al comienzo no es JSON (Json.Leer lo rechaza).
+            var datos = Json.Leer(cuerpo);
+            if (datos is not JsonElement objeto
+                || objeto.ValueKind != JsonValueKind.Object
+                || !objeto.TryGetProperty("Message", out var message)
+                || message.ValueKind != JsonValueKind.String)
             {
-                // Encoding.UTF8 reemplaza un surrogate suelto por U+FFFD; JsonDocument.Parse(string) lanzaría.
-                documento = JsonDocument.Parse(Encoding.UTF8.GetBytes(cuerpo));
-            }
-            catch (JsonException)
-            {
-                // No era JSON: se sigue como texto plano.
+                // No era JSON, o no es del framework: se sigue como texto plano.
                 return null;
             }
-            using (documento)
-            {
-                if (documento.RootElement.ValueKind != JsonValueKind.Object
-                    || !documento.RootElement.TryGetProperty("Message", out var message)
-                    || message.ValueKind != JsonValueKind.String)
-                {
-                    return null;
-                }
-                try
-                {
-                    return message.GetString();
-                }
-                catch (InvalidOperationException)
-                {
-                    // Un surrogate escapado suelto (\ud800) es JSON válido que GetString() no decodifica: se deja el
-                    // texto tal como vino, sin las comillas.
-                    var crudo = message.GetRawText();
-                    return crudo.Substring(1, crudo.Length - 2);
-                }
-            }
+            return message.GetString();
         }
 
         private static string? LeerReintentable(string? valor)

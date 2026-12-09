@@ -109,8 +109,8 @@ namespace Enrolamiento.Tests.Fakes
             /// Una respuesta con los bytes exactos del cuerpo, sin pasar por un <see cref="string"/>: así llega un byte
             /// que no es UTF-8 válido.
             /// </summary>
-            public static Respuesta ConBytes(int status, byte[] bytes) =>
-                new Respuesta(false, status, new Dictionary<string, string>(), "", bytes: bytes);
+            public static Respuesta ConBytes(int status, byte[] bytes, IReadOnlyDictionary<string, string>? cabeceras = null) =>
+                new Respuesta(false, status, cabeceras ?? new Dictionary<string, string>(), "", bytes: bytes);
 
             public static Respuesta Json(int status, string cuerpo) =>
                 Con(status, cuerpo, new Dictionary<string, string> { ["Content-Type"] = "application/json" });

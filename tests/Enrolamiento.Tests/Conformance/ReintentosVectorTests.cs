@@ -11,7 +11,8 @@ namespace Enrolamiento.Tests.Conformance
 {
     /// <summary>
     /// Los casos de <c>reintentos.json</c>, según la sección «<c>reintentos.json</c>» del README de los vectores: el
-    /// transporte devuelve la secuencia del caso, la espera no espera y el azar vale 0,5.
+    /// transporte devuelve la secuencia del caso, la espera no espera y el azar vale 0,5. En el formato 2, si el caso trae
+    /// <c>esperado.datos</c>, compara el valor JSON leído del 2xx (<see cref="RespuestaCruda.Datos"/>).
     /// </summary>
     public class ReintentosVectorTests
     {
@@ -45,7 +46,7 @@ namespace Enrolamiento.Tests.Conformance
             cliente.Esperar = (_, _) => Task.CompletedTask;
             cliente.Azar = () => 0.5;
 
-            Task Llamar() => cliente.EnviarAsync(operacion, Vectores.Parametros(entrada), null, CancellationToken.None);
+            Task<RespuestaCruda> Llamar() => cliente.EnviarAsync(operacion, Vectores.Parametros(entrada), null, CancellationToken.None);
             if (esperado.TryGetProperty("lanza", out var lanza))
             {
                 var error = await Assert.ThrowsAnyAsync<EnrolamientoError>(Llamar);
@@ -53,7 +54,13 @@ namespace Enrolamiento.Tests.Conformance
             }
             else
             {
-                await Llamar();
+                var respuesta = await Llamar();
+                // Formato 2: el valor JSON que devolvió la llamada, el que lee la capa tipada (U3 y U5 ya aplicados).
+                if (esperado.TryGetProperty("datos", out var datos))
+                {
+                    var leidos = Assert.NotNull(respuesta.Datos);
+                    Assert.True(Vectores.IgualJson(datos, leidos), $"datos: se esperaba {datos.GetRawText()} y llegó {leidos.GetRawText()}");
+                }
             }
             Assert.Equal(esperado.GetProperty("intentos").GetInt32(), transporte.Pedidos.Count);
             // Cada reintento repite el mismo pedido; Query lanza si un parámetro se repite.

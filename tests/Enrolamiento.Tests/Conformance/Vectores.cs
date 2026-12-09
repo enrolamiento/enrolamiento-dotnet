@@ -10,8 +10,9 @@ namespace Enrolamiento.Tests.Conformance
 {
     /// <summary>
     /// Lee los vectores de <c>enrolamiento/sdk-conformance</c> desde la carpeta de la variable
-    /// <c>ENROLAMIENTO_VECTORES</c> (la carpeta <c>vectors</c> de ese repositorio, en la etiqueta <c>vectors-v2</c>).
-    /// Si la variable falta, o el archivo no está, lanza: las pruebas de conformidad fallan, nunca se saltan.
+    /// <c>ENROLAMIENTO_VECTORES</c> (la carpeta <c>vectors</c> de ese repositorio, en la etiqueta <c>vectors-v3</c>).
+    /// Si la variable falta, o el archivo no está, lanza: las pruebas de conformidad fallan, nunca se saltan. Cada
+    /// archivo pasa por <see cref="FormatoDeVectores"/>, que rechaza una versión o una clave que no conoce.
     /// </summary>
     internal static class Vectores
     {
@@ -29,7 +30,7 @@ namespace Enrolamiento.Tests.Conformance
             {
                 throw new InvalidOperationException(
                     $"Falta la variable {Variable}: defínala con la carpeta vectors de enrolamiento/sdk-conformance " +
-                    $"en la etiqueta vectors-v2, por ejemplo `{Variable}=$HOME/projects/dx-wt/sdk-conformance/vectors " +
+                    $"en la etiqueta vectors-v3, por ejemplo `{Variable}=$HOME/projects/dx-wt/sdk-conformance/vectors " +
                     "dotnet test`. Las pruebas de conformidad no se saltan.");
             }
             var ruta = Path.Combine(carpeta, archivo + ".json");
@@ -44,7 +45,11 @@ namespace Enrolamiento.Tests.Conformance
 
         /// <summary>Los casos de un archivo (<c>casos[]</c>), cada uno con <c>nombre</c>, <c>entrada</c> y <c>esperado</c>.</summary>
         internal static IEnumerable<JsonElement> Casos(string archivo) =>
-            Cargar(archivo).GetProperty("casos").EnumerateArray();
+            FormatoDeVectores.CasosDe(archivo, Cargar(archivo));
+
+        /// <summary>Los casos de <c>utf8-corpus.json</c>, cada uno con <c>id</c>, <c>tipo</c>, <c>bytesBase64</c> y <c>esperado</c>.</summary>
+        internal static IReadOnlyList<JsonElement> CasosDelCorpus() =>
+            FormatoDeVectores.CasosDelCorpus(Cargar("utf8-corpus"));
 
         /// <summary>
         /// Los nombres de los casos, para un <c>[MemberData]</c>: el nombre queda como nombre visible de cada caso. Si
@@ -71,7 +76,9 @@ namespace Enrolamiento.Tests.Conformance
 
         /// <summary>
         /// Una respuesta de los vectores para el <see cref="TransporteFalso"/>: <c>{ "red": true }</c> es una falla de red;
-        /// las demás traen <c>status</c>, <c>cabeceras</c> (si vienen) y <c>cuerpo</c>.
+        /// las demás traen <c>status</c>, <c>cabeceras</c> (si vienen) y el cuerpo: <c>cuerpo</c>, un texto que se envía
+        /// en UTF-8, o <c>cuerpoBase64</c>, los bytes exactos (formato 2). <see cref="FormatoDeVectores"/> ya comprobó
+        /// que viene uno solo.
         /// </summary>
         internal static TransporteFalso.Respuesta Respuesta(JsonElement respuesta)
         {
@@ -81,7 +88,13 @@ namespace Enrolamiento.Tests.Conformance
             {
                 foreach (var cabecera in conCabeceras.EnumerateObject()) cabeceras[cabecera.Name] = cabecera.Value.GetString()!;
             }
-            return TransporteFalso.Respuesta.Con(respuesta.GetProperty("status").GetInt32(), respuesta.GetProperty("cuerpo").GetString()!, cabeceras);
+            var status = respuesta.GetProperty("status").GetInt32();
+            if (respuesta.TryGetProperty("cuerpoBase64", out var base64))
+            {
+                return TransporteFalso.Respuesta.ConBytes(status, FormatoDeVectores.BytesDeBase64("cuerpoBase64", base64), cabeceras);
+            }
+            var cuerpo = respuesta.TryGetProperty("cuerpo", out var texto) ? texto.GetString()! : "";
+            return TransporteFalso.Respuesta.Con(status, cuerpo, cabeceras);
         }
 
         /// <summary>Los nombres de la clase de <paramref name="error"/> y de sus bases, de la propia a <c>EnrolamientoError</c>.</summary>

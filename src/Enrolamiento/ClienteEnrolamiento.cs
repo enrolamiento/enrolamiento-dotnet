@@ -19,7 +19,7 @@ namespace Enrolamiento
         /// Versión de este paquete, la del ensamblado que corre: no es <c>const</c>, así que una librería compilada
         /// contra otra versión del paquete informa la que está cargada.
         /// </summary>
-        public static readonly string VERSION = "0.1.1";
+        public static readonly string VERSION = "0.2.0";
 
         /// <summary>
         /// URL del sandbox, para pasar como <c>UrlBase</c> y probar el SDK sin cuenta. Responde los ejemplos del
@@ -200,19 +200,20 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// El cuerpo de un 2xx como <typeparamref name="T"/>, con <see cref="Json.Opciones"/>, sin un BOM al comienzo.
-        /// Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>), un <c>null</c> de JSON o un JSON que no tiene la
-        /// forma de <typeparamref name="T"/> lanzan <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un
-        /// <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el método promete un valor, y nunca deja escapar
-        /// una <see cref="JsonException"/>.
+        /// Los datos de un 2xx (<see cref="RespuestaCruda.Datos"/>, ya leídos con U3 y U5) como
+        /// <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>),
+        /// un <c>null</c> de JSON o un JSON que no tiene la forma de <typeparamref name="T"/> lanzan
+        /// <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el
+        /// método promete un valor, y nunca deja escapar una <see cref="JsonException"/>. Un surrogate escapado sin
+        /// pareja ya no llega hasta aquí: U3 lo leyó como U+FFFD.
         /// </summary>
         internal static T LeerRespuesta<T>(string operacionId, RespuestaCruda respuesta)
         {
-            if (Pedido.EsSinDatos(respuesta.Cuerpo)) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            if (respuesta.Datos is not JsonElement datos) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
             T? valor;
             try
             {
-                valor = JsonSerializer.Deserialize<T>(Pedido.SinBom(respuesta.Cuerpo), Json.Opciones);
+                valor = JsonSerializer.Deserialize<T>(datos, Json.Opciones);
             }
             catch (Exception causa) when (!(causa is EnrolamientoError))
             {

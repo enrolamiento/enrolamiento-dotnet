@@ -26,7 +26,7 @@ Para quien mantiene el SDK. Cómo se trabaja en el repositorio está en [CONTRIB
 2. Con la integración continua en verde sobre `main`, etiquete el commit: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. El flujo `Release` (`.github/workflows/release.yml`) vuelve a comprobar todo antes de publicar: que la etiqueta
    sea `VersionDelPaquete`, el título del CHANGELOG, el contrato en formato canónico, `generate --check`,
-   `dotnet build -c Release` y las dos corridas de `dotnet test` con los vectores `vectors-v2`. Arma el paquete
+   `dotnet build -c Release` y las dos corridas de `dotnet test` con los vectores `vectors-v3`. Arma el paquete
    (determinista, con SourceLink al commit y los símbolos en un `.snupkg`), lo valida contra la versión de
    `PackageValidationBaselineVersion` (paso 6) y lo prueba con `tests/PackageTest`, que
    también revisa el `.nuspec`. En Windows corre la suite en `net48` y `PackageTest` en `net8.0` y `net48` con ese

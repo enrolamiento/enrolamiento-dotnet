@@ -77,7 +77,7 @@ namespace Enrolamiento.Tests
             using var cliente = Cliente(http);
             await Enviar(cliente, "certificaciones_v1_stats", Stats);
             var pedido = Assert.Single(transporte.Pedidos);
-            Assert.Equal("enrolamiento-dotnet/0.1.1", pedido.Cabecera("User-Agent"));
+            Assert.Equal("enrolamiento-dotnet/0.2.0", pedido.Cabecera("User-Agent"));
             Assert.Equal("application/json", pedido.Cabecera("Accept"));
             Assert.Null(pedido.Cabecera("Content-Type"));
         }

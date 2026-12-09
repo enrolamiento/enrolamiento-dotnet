@@ -12,10 +12,18 @@ using System.Text.Json;
 namespace Enrolamiento
 {
     /// <summary>
-    /// Lo que respondió la API a un intento, sin interpretar: el status, las cabeceras (sin distinguir mayúsculas, con
-    /// el nombre en minúsculas) y el cuerpo como texto UTF-8.
+    /// Lo que respondió la API a un intento: el status, las cabeceras (sin distinguir mayúsculas, con el nombre en
+    /// minúsculas) y el cuerpo como texto UTF-8 (<see cref="Utf8"/>, BOM incluido). En un 2xx que pasó por
+    /// <see cref="Pedido.ExigirJson"/>, <see cref="Datos"/> es el valor JSON leído.
     /// </summary>
-    internal sealed record RespuestaCruda(int Status, IReadOnlyDictionary<string, string> Cabeceras, string Cuerpo);
+    internal sealed record RespuestaCruda(int Status, IReadOnlyDictionary<string, string> Cabeceras, string Cuerpo)
+    {
+        /// <summary>
+        /// El valor JSON de un 2xx, leído con <see cref="Json.Leer"/> (U3 y U5); <see langword="null"/> si el cuerpo es
+        /// «sin datos» o si la respuesta no pasó por <see cref="Pedido.ExigirJson"/>.
+        /// </summary>
+        internal JsonElement? Datos { get; init; }
+    }
 
     /// <summary>Un pedido listo para enviar. Se arma una vez y sirve para cada intento.</summary>
     internal sealed class PedidoArmado
@@ -316,8 +324,8 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// Devuelve <paramref name="respuesta"/> (un 2xx) si su cuerpo es «sin datos» (<see cref="EsSinDatos"/>) o un solo
-        /// valor JSON completo (<see cref="EsJson"/>); si no (una página HTML del SII o de un intermediario, un JSON
+        /// Devuelve <paramref name="respuesta"/> (un 2xx) si su cuerpo es «sin datos» (<see cref="EsSinDatos"/>), o con
+        /// <see cref="RespuestaCruda.Datos"/> si es un solo valor JSON completo (<see cref="Json.Leer"/>); si no (una página HTML del SII o de un intermediario, un JSON
         /// cortado), lanza <see cref="ErrorDe2xxNoJson"/>. Es el único lugar donde un 2xx se valida como JSON: la capa
         /// tipada deserializa después de pasar por aquí. Es la regla de sdk-conformance, GUIDELINES §5 «Un 2xx que no es
         /// JSON», y va antes de clasificar: un 2xx nunca pasa por <see cref="ClasificadorDeErrores"/>, así que
@@ -325,8 +333,11 @@ namespace Enrolamiento
         /// </summary>
         internal static RespuestaCruda ExigirJson(Operacion op, RespuestaCruda respuesta)
         {
-            if (EsSinDatos(respuesta.Cuerpo) || EsJson(respuesta.Cuerpo)) return respuesta;
-            throw ErrorDe2xxNoJson(op.Id, respuesta);
+            // U2: el cuerpo ya está decodificado (U1); sin un BOM inicial, «sin datos» o un valor JSON (U3 y U5).
+            if (EsSinDatos(respuesta.Cuerpo)) return respuesta;
+            var datos = Json.Leer(SinBom(respuesta.Cuerpo));
+            if (datos is null) throw ErrorDe2xxNoJson(op.Id, respuesta);
+            return respuesta with { Datos = datos };
         }
 
         /// <summary>
@@ -390,39 +401,11 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// <see langword="true"/> si <paramref name="texto"/>, sin un BOM al comienzo, es exactamente un valor JSON
-        /// completo, también un escalar (<c>"texto"</c>, <c>true</c>, <c>42</c>, <c>null</c>), con blanco de JSON
-        /// alrededor. Lee hasta 64 niveles de anidación (<see cref="JsonReaderOptions.MaxDepth"/> por omisión), sin
-        /// comentarios ni comas finales, y sin armar el documento.
+        /// El cuerpo de una respuesta como texto UTF-8, completo (U1): un BOM al comienzo se conserva (no es
+        /// <c>ReadAsStringAsync</c>, que lo quita), cada subparte maximal inválida se lee como un U+FFFD y el
+        /// <c>charset</c> del <c>Content-Type</c> no cuenta. Usa <see cref="Utf8"/>, el decodificador propio, en todos
+        /// los destinos.
         /// </summary>
-        private static bool EsJson(string texto)
-        {
-            var sinBom = SinBom(texto);
-            // Solo se ignora un BOM: uno segundo no es JSON, lo salte o no el lector.
-            if (sinBom.Length > 0 && sinBom[0] == '\uFEFF') return false;
-            // El texto viene de LeerTexto, sin surrogates sueltos; Encoding.UTF8 reemplazaría uno por U+FFFD.
-            var lector = new Utf8JsonReader(Encoding.UTF8.GetBytes(sinBom), new JsonReaderOptions());
-            try
-            {
-                while (lector.Read())
-                {
-                }
-                return lector.BytesConsumed > 0;
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// El cuerpo de una respuesta como texto UTF-8, completo: un BOM al comienzo se conserva (no es
-        /// <c>ReadAsStringAsync</c>, que lo quita), y un byte que no es UTF-8 válido se lee como U+FFFD.
-        /// </summary>
-        internal static string LeerTexto(byte[] bytes) => Utf8SinBomNiExcepciones.GetString(bytes);
-
-        /// <summary>UTF-8 sin preámbulo y sin lanzar ante bytes inválidos: los reemplaza por U+FFFD.</summary>
-        private static readonly UTF8Encoding Utf8SinBomNiExcepciones =
-            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
+        internal static string LeerTexto(byte[] bytes) => Utf8.Decodificar(bytes);
     }
 }

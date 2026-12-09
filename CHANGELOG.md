@@ -4,7 +4,34 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Versionado Semántico](https://semver.org/lang/es/).
 
-## Sin publicar
+## 0.2.0 - 2026-12-09
+
+### Cambiado
+
+- **Un surrogate escapado sin pareja se lee como U+FFFD.** En un texto o una clave del JSON, cada `\uD800`–`\uDFFF`
+  sin pareja es un U+FFFD: `{"Comentario":"a\ud800b"}` da `a�b`. Un par alto y bajo (`\ud83d\ude00`) sigue siendo su
+  carácter, y `"\\ud800"` (la barra escapada) sigue siendo el texto literal `\ud800`. Antes, en la capa tipada, un
+  2xx así era `ErrorDeApi` con el texto propio «el SDK no puede leer» si el método leía ese campo (y éxito si no lo
+  leía); ahora es éxito. En el `Message` de `ErrorDeFramework` (y en el de un 401) quedaba la secuencia de escape
+  tal cual (`a\ud800b`); ahora es `a�b`. Nunca vuelve error un éxito ni cambia la familia de un error: un escape
+  cortado (`\ud80`) sigue sin ser JSON.
+- **Un U+FFFD por subparte maximal, en todos los runtimes.** El cuerpo se decodifica con un decodificador UTF-8
+  propio (Unicode, capítulo 3, tabla 3-7), el mismo en `net8.0` y en `netstandard2.0`: en .NET Framework ya no
+  depende del `UTF8Encoding` del framework, que no garantiza esa regla. `C0 AF` son dos U+FFFD, `E2 82` (un `€`
+  cortado) uno y `ED A0 80` tres. El `charset` del `Content-Type` sigue sin contar: siempre UTF-8.
+- **Con una clave repetida gana la última, entera**, en el lugar de la primera: `{"a":{"b":1},"a":{"c":2}}` se lee
+  como `{"a":{"c":2}}`, también en el `Message` del framework. Ya era lo que hacía `System.Text.Json` con los
+  modelos; ahora no depende de su versión, y vale también cuando dos claves quedan iguales tras cambiar sus
+  surrogates por U+FFFD.
+
+El texto propio «el SDK no puede leer» (`La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no
+puede leer: …`) queda solo para lo que no cambió: un 2xx «sin datos», un `null` o un JSON que no tiene la forma de la
+respuesta, donde el método promete un valor. `NaN`, `Infinity` y `-Infinity` siguen sin ser JSON («2xx no JSON»).
+
+Las reglas son U1 a U5, «Unicode mal formado», en la sección 5 de las pautas de
+[enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance/blob/vectors-v3/GUIDELINES.md). Las
+pruebas de conformidad corren con los vectores `vectors-v3`, que suman los casos de bytes (`cuerpoBase64`), los
+datos devueltos (`esperado.datos`) y el corpus de UTF-8.
 
 ## 0.1.1 - 2026-12-06
 

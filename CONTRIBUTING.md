@@ -96,11 +96,14 @@ cada semana, junto con los paquetes de NuGet). Define `OPENSSL_ENABLE_SHA1_SIGNA
 pide «El nombre fuerte», para que la política de OpenSSL del runner no haga fallar la firma:
 
 - `build-test` (Ubuntu): el contrato en formato canónico, `generate --check`, `dotnet build -c Release` y las dos
-  corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v2`.
+  corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v3` (por
+  ahora, el commit `a34c49a`: abajo, «Los vectores de conformidad»).
 - `smoke` (Ubuntu): `PrismTests` contra Prism 5.14.2, con Node 22.
 - `sandbox` (Ubuntu): `SandboxTests`; informa y no frena el merge (`continue-on-error`). Es lo único que corre en la
   ejecución nocturna.
-- `package-windows`: la suite en `net48`, `dotnet pack` y `PackageTest` en `net8.0` y en `net48`.
+- `package-windows`: la suite en `net48` (unidad y conformidad, con los mismos vectores: es la que prueba el
+  decodificador propio sobre .NET Framework), `dotnet pack` y `PackageTest` en `net8.0` y en `net48`. Corre en cada
+  push, no solo al publicar.
 
 `.github/workflows/contract-drift.yml` (decisión 11) corre los lunes a las 12:00 UTC, y a mano desde Actions: baja el
 contrato publicado con `dotnet run --project tools/Generator -- pull` y falla si `contract/` cambia
@@ -118,17 +121,27 @@ de la Release. Cada job pide solo sus permisos: `id-token: write` solo `publish`
 
 Las pruebas de conformidad (`tests/Enrolamiento.Tests/Conformance/`) leen los vectores de
 [enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la carpeta `vectors` que
-indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v2`.
+indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v3`.
+Mientras esa etiqueta no exista, `ci.yml` y `release.yml` los fijan al commit `a34c49a` (marcado PROVISORIO), que
+trae el formato 2 y los casos de U1, U2, U4 y U5 pero todavía no los de U3; esos se prueban apuntando la variable a
+una copia local con ellos.
 
 ```sh
 git clone https://github.com/enrolamiento/sdk-conformance ../sdk-conformance
-git -C ../sdk-conformance checkout vectors-v2
+git -C ../sdk-conformance checkout vectors-v3
 ENROLAMIENTO_VECTORES=$PWD/../sdk-conformance/vectors dotnet test
 ```
 
 Sin la variable, las pruebas de conformidad fallan con un mensaje que dice cómo definirla: no se saltan.
 `Vectores.Cargar("<archivo>")` devuelve la raíz de un archivo y cada caso de `casos[]` es un caso de un `[Theory]`,
-con el `nombre` del vector como nombre visible.
+con el `nombre` del vector como nombre visible. Antes, `FormatoDeVectores` (como `test/formato-de-vectores.ts` del SDK
+de Node) rechaza una `version` que no conoce y toda clave que no conoce en el caso, en `entrada`, en `esperado` y en
+cada respuesta simulada: un ejecutor que ignorara `cuerpoBase64` correría el caso con el cuerpo vacío. En el formato
+2 (`errores.json` y `reintentos.json`), una respuesta trae `cuerpo` (texto, que se envía en UTF-8) o `cuerpoBase64`
+(los bytes exactos, en base64 canónico), exactamente uno, y `reintentos.json` puede traer `esperado.datos`, que se
+compara con `RespuestaCruda.Datos`, el valor que lee la capa tipada. `CorpusUtf8Tests` corre `utf8-corpus.json` (los
+code points que da un oráculo independiente, con el BOM conservado) por el camino real: un 500 con esos bytes, cuyo
+`Cuerpo` es el texto que decodificó el cliente.
 
 Las pruebas que cambian variables de entorno del proceso van en la colección `EnvironmentCollection`, que corre sin
 paralelismo.
@@ -223,8 +236,8 @@ La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
   (`""`, sin recortar espacios) cuenta como faltante, igual que en la ruta (`Validacion.EsTextoVacio`). Node solo
   exige los de ruta; aquí lo promete el comentario de cada clase `…Parametros`, y ningún vector envía sin un
   requerido.
-- La respuesta se lee con `Json.Opciones`. Un 2xx con cuerpo vacío, con `null` o con un JSON que no tiene la forma
-  de `T` lanza `ErrorDeApi` con el status y el mensaje fijo de `Pedido.ErrorDeCuerpoIlegible` (el cuerpo queda en
+- La respuesta se lee de `RespuestaCruda.Datos` (abajo, «Unicode mal formado») con `Json.Opciones`. Un 2xx con
+  cuerpo vacío, con `null` o con un JSON que no tiene la forma de `T` lanza `ErrorDeApi` con el status y el mensaje fijo de `Pedido.ErrorDeCuerpoIlegible` (el cuerpo queda en
   `Cuerpo`): el método promete un valor, así que no devuelve `null` ni `default` (Node devolvería `undefined` con un
   cuerpo vacío). Nunca escapa una `JsonException`. El mensaje dice que la API respondió con éxito, que la operación
   pudo realizarse y que se verifique su resultado antes de repetirla (una no idempotente, como `Caf.DescargarAsync`,
@@ -236,6 +249,43 @@ La capa tipada (decisión 1) se genera desde las operaciones del catálogo:
 `Json.Opciones` (`src/Enrolamiento/Json.cs`) son las opciones de `System.Text.Json` del SDK: sin política de
 nombres, distinguiendo mayúsculas, sin convertidores (enums como número), sin escribir las propiedades `null` (como
 Node omite `undefined`) y sin escapar lo que no es ASCII.
+
+## Unicode mal formado
+
+Las reglas U1 a U5 de la guía (sección 5, «Unicode mal formado»), en el orden en que se aplican:
+
+- **U1.** `Pedido.LeerTexto` decodifica el cuerpo, en un 2xx y en un error, con `src/Enrolamiento/Utf8.cs`, un
+  decodificador propio de la tabla 3-7 de Unicode: un U+FFFD por subparte maximal, sin quitar el BOM, sin mirar el
+  `charset`, lineal y sin expresiones regulares. Se usa en los dos destinos porque el `UTF8Encoding` de .NET
+  Framework, el que carga el destino `netstandard2.0`, no garantiza la subparte maximal.
+- **U2.** `Pedido.ExigirJson`, en un 2xx: sin un BOM inicial (`SinBom`, uno solo), «sin datos» si solo queda blanco
+  de JSON (`EsSinDatos`); si no, `Json.Leer`, y «2xx no JSON» si no da un valor.
+- **U3.** `Json.Leer` pasa el texto por `src/Enrolamiento/EscanerJson.cs` antes del parser: tres estados (fuera de una
+  cadena, en una cadena, tras `\`) y cada `\uD800`–`\uDFFF` sin pareja cambia por `\uFFFD`, un escape de la misma
+  forma y el mismo largo, así que el parser ve la misma estructura (U3 nunca vuelve error un éxito ni cambia la familia
+  de un error). La barra escapada (`"\\ud800"`) no cambia, y un escape cortado se deja para que el parser lo rechace.
+  `ClasificadorDeErrores` lee el `Message` del framework con el mismo `Json.Leer`.
+- **U5.** `JsonDocument` rechaza `NaN`, `Infinity` y `-Infinity`. Si hay claves repetidas (también las que quedan
+  iguales tras U3), `Json.Leer` reescribe el valor con la última de cada una, entera, en el lugar de la primera, como
+  `JSON.parse`; así no depende de lo que haga cada versión de `System.Text.Json`. El resultado queda en
+  `RespuestaCruda.Datos`, que es lo que deserializa la capa tipada.
+- **U4.** La clasificación trabaja sobre el texto de U1, así que `Mensaje`, `Codigo` y `Subcodigo` nunca traen
+  bytes inválidos.
+
+Pruebas: `Utf8Tests` (la tabla 3-8, cada borde de la tabla 3-7 con el esperado del oráculo de Python, y en .NET
+(Core) todos los pares de bytes y las secuencias de borde de tres y cuatro contra `UTF8Encoding`), `SurrogatesTests`
+(U3 y U5, por `Json.Leer`, el diccionario, la capa tipada y el `Message`), `PropiedadesUnicodeTests` (las invariantes,
+con un generador sembrado: corre igual en `net8.0` y en `net48` sin sumar FsCheck ni FSharp.Core) y
+`RendimientoUnicodeTests` (cuerpos de 10 MB, sin otras pruebas en paralelo: menos de 2 s y menos de 3 veces el ASCII
+válido).
+
+El decodificador y el escáner se prueban además con mutaciones, con Stryker.NET (no corre en la integración
+continua). Desde `tests/Enrolamiento.Tests`, con `dotnet tool install -g dotnet-stryker`:
+
+```sh
+dotnet stryker --project Enrolamiento.csproj --target-framework net8.0 \
+  -m "**/Utf8.cs" -m "**/EscanerJson.cs" -b 90 --threshold-low 90 --threshold-high 95
+```
 
 ## La superficie pública
 
@@ -299,7 +349,7 @@ Enrolamiento. Dónde se cumple cada una:
    clasificación de una respuesta, en el orden de la guía); pruebas en `tests/Enrolamiento.Tests/ErrorsTests.cs` y
    vectores en `tests/Enrolamiento.Tests/Conformance/ErroresVectorTests.cs`. Un 2xx cuyo cuerpo no es JSON (una
    página HTML del SII o de un intermediario) sale como `ErrorDeApi` con su status y un mensaje fijo, nunca como
-   `JsonException`: lo valida `Pedido.ExigirJson` y el error lo arma `Pedido.ErrorDeCuerpoIlegible`, que la capa
+   `JsonException`: lo valida `Pedido.ExigirJson` (con `Json.Leer`) y el error lo arma `Pedido.ErrorDeCuerpoIlegible`, que la capa
    tipada (`ClienteEnrolamiento.LeerRespuesta`) usa también si el cuerpo viene vacío, es `null` o no tiene la forma de
    la respuesta. Llamar a un cliente ya liberado lanza `ErrorDeConexion` con motivo `Liberado`, sin enviar nada
    (`ErrorDeConexion.ClienteYaLiberado`), y no `ObjectDisposedException`, que es lo habitual en .NET: la guía pide
@@ -338,5 +388,5 @@ Enrolamiento. Dónde se cumple cada una:
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
     `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
-    continua los corre fijados a `vectors-v2` (jobs `build-test`, contra los dos destinos, y `package-windows`, en
+    continua los corre fijados a `vectors-v3` (por ahora, el commit `a34c49a`; jobs `build-test`, contra los dos destinos, y `package-windows`, en
     `net48`).

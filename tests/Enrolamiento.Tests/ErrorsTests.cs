@@ -147,13 +147,12 @@ namespace Enrolamiento.Tests
         [Theory]
         [InlineData(401)]
         [InlineData(404)]
-        public void MessageConUnSurrogateEscapadoSueltoNoLanza(int status)
+        public void MessageConUnSurrogateEscapadoSueltoEsU_FFFD(int status)
         {
-            // JSON válido; Node lo lee como texto y lo clasifica por Message. GetString() no lo decodifica: se deja la
-            // secuencia de escape tal cual.
+            // U3: JSON válido, y el surrogate sin pareja se lee como U+FFFD (en 0.1.1 quedaba la secuencia de escape).
             var error = Clasificar(status, "{\"Message\":\"a\\ud800b\"}");
             Assert.IsType(status == 401 ? typeof(ErrorDeAutenticacion) : typeof(ErrorDeFramework), error);
-            Assert.Equal("a\\ud800b", error.Mensaje);
+            Assert.Equal("a\uFFFDb", error.Mensaje);
         }
 
         [Theory]
