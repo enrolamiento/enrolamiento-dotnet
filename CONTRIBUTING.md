@@ -96,8 +96,8 @@ cada semana, junto con los paquetes de NuGet). Define `OPENSSL_ENABLE_SHA1_SIGNA
 pide «El nombre fuerte», para que la política de OpenSSL del runner no haga fallar la firma:
 
 - `build-test` (Ubuntu): el contrato en formato canónico, `generate --check`, `dotnet build -c Release` y las dos
-  corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v3` (por
-  ahora, el commit `a34c49a`: abajo, «Los vectores de conformidad»).
+  corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance` en la etiqueta `vectors-v3` (abajo,
+  «Los vectores de conformidad»).
 - `smoke` (Ubuntu): `PrismTests` contra Prism 5.14.2, con Node 22.
 - `sandbox` (Ubuntu): `SandboxTests`; informa y no frena el merge (`continue-on-error`). Es lo único que corre en la
   ejecución nocturna.
@@ -122,9 +122,6 @@ de la Release. Cada job pide solo sus permisos: `id-token: write` solo `publish`
 Las pruebas de conformidad (`tests/Enrolamiento.Tests/Conformance/`) leen los vectores de
 [enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la carpeta `vectors` que
 indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v3`.
-Mientras esa etiqueta no exista, `ci.yml` y `release.yml` los fijan al commit `a34c49a` (marcado PROVISORIO), que
-trae el formato 2 y los casos de U1, U2, U4 y U5 pero todavía no los de U3; esos se prueban apuntando la variable a
-una copia local con ellos.
 
 ```sh
 git clone https://github.com/enrolamiento/sdk-conformance ../sdk-conformance
@@ -388,5 +385,5 @@ Enrolamiento. Dónde se cumple cada una:
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
     `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
-    continua los corre fijados a `vectors-v3` (por ahora, el commit `a34c49a`; jobs `build-test`, contra los dos destinos, y `package-windows`, en
+    continua los corre fijados a `vectors-v3` (jobs `build-test`, contra los dos destinos, y `package-windows`, en
     `net48`).

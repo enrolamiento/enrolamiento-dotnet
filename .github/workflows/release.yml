@@ -46,13 +46,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      # PROVISORIO: a34c49a (formato 2, el corpus y los casos de U1, U2, U4 y U5, sin los de U3) hasta que exista la
-      # etiqueta vectors-v3; entonces, `ref: vectors-v3` y el nombre del paso.
-      - name: Conformance vectors (vectors-v3, provisionally a34c49a)
+      - name: Conformance vectors (vectors-v3)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: a34c49a32732083257acf3a92c2ec21b8dae8bba
+          ref: vectors-v3
           path: sdk-conformance
           persist-credentials: false
       - name: The tag is VersionDelPaquete
@@ -120,13 +118,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      # PROVISORIO: a34c49a (formato 2, el corpus y los casos de U1, U2, U4 y U5, sin los de U3) hasta que exista la
-      # etiqueta vectors-v3; entonces, `ref: vectors-v3` y el nombre del paso.
-      - name: Conformance vectors (vectors-v3, provisionally a34c49a)
+      - name: Conformance vectors (vectors-v3)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: a34c49a32732083257acf3a92c2ec21b8dae8bba
+          ref: vectors-v3
           path: sdk-conformance
           persist-credentials: false
       - name: Test on net48
