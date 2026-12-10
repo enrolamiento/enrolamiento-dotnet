@@ -148,48 +148,98 @@ namespace Enrolamiento.Tests
             Assert.DoesNotContain("mi-erp", error.Message);
         }
 
-        [Fact]
-        public async Task ElUserAgentVaAsiEnElPedidoReal()
+        /// <summary>
+        /// Los bytes de las cabeceras que escribe HttpClient en el socket (hasta la línea vacía), contra un servidor local
+        /// que responde <c>200 {}</c>. No sale a la red.
+        /// </summary>
+        private static async Task<byte[]> CabecerasEnElSocket(
+            Action<OpcionesCliente> ajustar, string operacion, Dictionary<string, object?> parametros)
         {
-            // Lo que escribe HttpClient en el socket, no lo que devuelve HttpHeaders: los productos van separados por un
-            // espacio, sin coma.
             var servidor = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
             servidor.Start();
             try
             {
-                using var cliente = new ClienteEnrolamiento(new OpcionesCliente
+                var opciones = new OpcionesCliente
                 {
                     Usuario = "11111111-1",
                     Apikey = "apikey-de-prueba",
                     UrlBase = "http://127.0.0.1:" + ((System.Net.IPEndPoint)servidor.LocalEndpoint).Port,
                     MaxReintentos = 0,
-                    Cabeceras = new Dictionary<string, string> { ["User-Agent"] = "mi-erp/2.3 (soporte@ejemplo.cl)" },
-                });
+                };
+                ajustar(opciones);
+                using var cliente = new ClienteEnrolamiento(opciones);
                 var aceptada = servidor.AcceptTcpClientAsync();
-                var pedido = Enviar(cliente, "certificaciones_v1_stats", Stats);
-                Assert.True(await Task.WhenAny(aceptada, Task.Delay(TimeSpan.FromSeconds(10))) == aceptada, "El servidor local no recibió la conexión.");
+                var pedido = Enviar(cliente, operacion, parametros);
+                var primero = await Task.WhenAny(aceptada, pedido, Task.Delay(TimeSpan.FromSeconds(10)));
+                if (primero == pedido) await pedido;
+                Assert.True(primero == aceptada, "El servidor local no recibió la conexión.");
                 using var conexion = await aceptada;
                 var flujo = conexion.GetStream();
-                var leido = new StringBuilder();
+                var leido = new List<byte>();
                 var bufer = new byte[4096];
-                while (!leido.ToString().Contains("\r\n\r\n"))
+                while (!TerminaLaCabecera(leido))
                 {
                     var n = await flujo.ReadAsync(bufer, 0, bufer.Length);
                     if (n == 0) break;
-                    leido.Append(Encoding.ASCII.GetString(bufer, 0, n));
+                    leido.AddRange(bufer.Take(n));
                 }
                 var respuesta = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
                 await flujo.WriteAsync(respuesta, 0, respuesta.Length);
                 await pedido;
-
-                var lineas = leido.ToString().Split(new[] { "\r\n" }, StringSplitOptions.None);
-                var userAgent = Assert.Single(lineas, l => l.StartsWith("User-Agent:", StringComparison.OrdinalIgnoreCase));
-                Assert.Equal("User-Agent: " + UserAgentDelSdk + " mi-erp/2.3 (soporte@ejemplo.cl)", userAgent);
+                var fin = IndiceDeLineaVacia(leido);
+                return leido.Take(fin < 0 ? leido.Count : fin).ToArray();
             }
             finally
             {
                 servidor.Stop();
             }
+        }
+
+        private static int IndiceDeLineaVacia(List<byte> bytes)
+        {
+            for (var i = 0; i + 3 < bytes.Count; i++)
+            {
+                if (bytes[i] == '\r' && bytes[i + 1] == '\n' && bytes[i + 2] == '\r' && bytes[i + 3] == '\n') return i;
+            }
+            return -1;
+        }
+
+        private static bool TerminaLaCabecera(List<byte> bytes) => IndiceDeLineaVacia(bytes) >= 0;
+
+        /// <summary>Las líneas de cabecera leídas byte a byte como Latin-1: cada byte es un carácter, sin decodificar UTF-8.</summary>
+        private static string[] LineasEnLatin1(byte[] bytes) =>
+            new string(bytes.Select(b => (char)b).ToArray()).Split(new[] { "\r\n" }, StringSplitOptions.None);
+
+        [Fact]
+        public async Task ElUserAgentVaAsiEnElPedidoReal()
+        {
+            // Lo que escribe HttpClient en el socket, no lo que devuelve HttpHeaders: los productos van separados por un
+            // espacio, sin coma.
+            var bytes = await CabecerasEnElSocket(
+                o => o.Cabeceras = new Dictionary<string, string> { ["User-Agent"] = "mi-erp/2.3 (soporte@ejemplo.cl)" },
+                "certificaciones_v1_stats", Stats);
+            var userAgent = Assert.Single(LineasEnLatin1(bytes), l => l.StartsWith("User-Agent:", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("User-Agent: " + UserAgentDelSdk + " mi-erp/2.3 (soporte@ejemplo.cl)", userAgent);
+        }
+
+        /// <summary>
+        /// Un carácter de U+0080 a U+00FF en un valor de cabecera va como un byte en Latin-1 (sdk-conformance, GUIDELINES
+        /// §11): <c>ñ</c> es 0xF1, no los dos bytes de UTF-8 (C3 B1). Vale para las <c>Cabeceras</c> y para un parámetro
+        /// de cabecera.
+        /// </summary>
+        [Fact]
+        public async Task UnCaracterDeLatin1EnUnaCabeceraVaComoUnByte()
+        {
+            var parametros = CafDescargar();
+            parametros["consultarSii"] = "año\u00FF";
+            var bytes = await CabecerasEnElSocket(
+                o => o.Cabeceras = new Dictionary<string, string> { ["X-Traza"] = "niño\u00A0é" },
+                "caf_v1_descargar", parametros);
+
+            var lineas = LineasEnLatin1(bytes);
+            Assert.Contains("X-Traza: ni\u00F1o\u00A0\u00E9", lineas);
+            Assert.Contains("X-Consultar-Sii: a\u00F1o\u00FF", lineas);
+            Assert.DoesNotContain((byte)0xC3, bytes);
         }
 
         // --- null es ausente en la query, en una cabecera y en ambiente (sdk-conformance, GUIDELINES §3) ---

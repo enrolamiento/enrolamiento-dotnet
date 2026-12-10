@@ -39,6 +39,12 @@ SDK.
   valor, en una clave, también en una clave repetida que pierde), con `ErrorDeFirma`. Hasta la 0.2.0 lo rechazaba solo
   en `evento`. Un par válido y `"\\ud800"` (la barra escapada) no cambian. **Con una clave repetida gana la última,
   entera**, también en `Cuerpo`, que ya no trae las dos. Sección 7 de las pautas.
+- **Un carácter de U+0080 a U+00FF en un valor de cabecera sale como un byte en Latin-1** (`ñ` es 0xF1), también con
+  el destino `netstandard2.0` cuando corre en .NET Core 3.1 o .NET 5 y posteriores: su handler compartido es ahora un
+  `SocketsHttpHandler` con los valores en Latin-1, como el de `net8.0`. Hasta la 0.2.0 ese destino, en esos runtimes,
+  lanzaba `ErrorDeConexion` («Request headers must contain only ASCII characters») sin enviar el pedido. En `net8.0` y
+  en .NET Framework no cambia: ya salía en Latin-1. Con un `HttpClient` propio (`OpcionesCliente.HttpClient`), la
+  codificación es la de su handler. Sección 11 de las pautas.
 
 ### Repositorio
 

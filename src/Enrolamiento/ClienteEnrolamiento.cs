@@ -342,8 +342,40 @@ namespace Enrolamiento
                 RequestHeaderEncodingSelector = (_, _) => Encoding.Latin1,
             };
 #else
-            return new HttpClientHandler();
+            return CrearSocketsHttpHandlerPorReflexion() ?? new HttpClientHandler();
 #endif
         }
+
+#if !NET5_0_OR_GREATER
+        /// <summary>
+        /// El destino <c>netstandard2.0</c> corriendo en .NET 5 o posterior (o en .NET Core 3.1, que también lo carga): un
+        /// <c>SocketsHttpHandler</c> con los valores de cabecera en Latin-1 (sdk-conformance, GUIDELINES §11), como el
+        /// destino <c>net8.0</c>. Sin él, <see cref="HttpClientHandler"/> rechaza todo carácter fuera de ASCII («Request
+        /// headers must contain only ASCII characters»). Se arma por reflexión porque <c>netstandard2.0</c> no ve el
+        /// tipo. En .NET Framework no existe y se usa <see cref="HttpClientHandler"/>, que ya escribe Latin-1.
+        /// <see langword="null"/> si el runtime no tiene <c>RequestHeaderEncodingSelector</c>.
+        /// </summary>
+        private static HttpMessageHandler? CrearSocketsHttpHandlerPorReflexion()
+        {
+            try
+            {
+                var tipo = typeof(HttpClientHandler).Assembly.GetType("System.Net.Http.SocketsHttpHandler", false);
+                var selector = tipo?.GetProperty("RequestHeaderEncodingSelector");
+                if (tipo is null || selector is null) return null;
+                var handler = (HttpMessageHandler)Activator.CreateInstance(tipo)!;
+                var latin1 = typeof(ClienteEnrolamiento).GetMethod(nameof(Latin1), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+                selector.SetValue(handler, Delegate.CreateDelegate(selector.PropertyType, latin1));
+                tipo.GetProperty("PooledConnectionLifetime")?.SetValue(handler, TimeSpan.FromMinutes(2));
+                return handler;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>La codificación de un valor de cabecera: Latin-1 (la validación rechaza lo que está sobre U+00FF).</summary>
+        private static Encoding Latin1(string nombre, HttpRequestMessage pedido) => Encoding.GetEncoding(28591);
+#endif
     }
 }
