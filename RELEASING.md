@@ -90,7 +90,7 @@ deja de verlos y falla antes de publicar.
    sin su título: `dotnet run --project tools/ReleaseNotes -- X.Y.Z`) al artifact `notas`. `suite` (**Suite / Build
    and test** y **Suite / Package and net48 (Windows)**) corre sobre ese commit el mismo flujo que la integración
    continua (`.github/workflows/verify.yml`): el contrato en formato canónico, `generate --check`,
-   `dotnet build -c Release`, las dos corridas de `dotnet test` con los vectores `vectors-v3`, y arma el paquete
+   `dotnet build -c Release`, las dos corridas de `dotnet test` con los vectores `vectors-v4`, y arma el paquete
    (determinista, con SourceLink al commit y los símbolos en un `.snupkg`), lo valida contra
    `PackageValidationBaselineVersion` y lo prueba con `tests/PackageTest`, que también revisa el `.nuspec`; en Windows
    corre la suite en `net48` y `PackageTest` en `net8.0` y `net48` con ese mismo paquete, el artifact `paquete`.

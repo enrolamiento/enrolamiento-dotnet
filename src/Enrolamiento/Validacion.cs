@@ -111,11 +111,13 @@ namespace Enrolamiento
 
         /// <summary>
         /// El <c>ambiente</c> del pedido (decisión 2): el de la llamada o, si falta, el del cliente. Solo 0 o 1; sin
-        /// ninguno, <see cref="ErrorDeConfiguracion"/>. Se llama solo para operaciones que reciben <c>ambiente</c>.
+        /// ninguno, <see cref="ErrorDeConfiguracion"/>. Un <c>null</c> de JSON en la llamada es un ambiente ausente
+        /// (sdk-conformance, GUIDELINES §3, «Ausente y nulo»): se toma el del cliente. Se llama solo para operaciones que
+        /// reciben <c>ambiente</c>.
         /// </summary>
         internal static int ResolverAmbiente(Operacion op, IReadOnlyDictionary<string, object?> parametros, Ambiente? delCliente)
         {
-            object? valor = parametros.TryGetValue("ambiente", out var deLaLlamada) && !EsAusente(deLaLlamada)
+            object? valor = parametros.TryGetValue("ambiente", out var deLaLlamada) && !EsAusente(deLaLlamada) && !EsNullDeJson(deLaLlamada)
                 ? deLaLlamada
                 : delCliente;
             if (EsAusente(valor)) throw new ErrorDeConfiguracion(MensajeSinAmbiente(op));

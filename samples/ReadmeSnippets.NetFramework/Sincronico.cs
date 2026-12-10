@@ -19,7 +19,7 @@ namespace ReadmeSnippets.NetFramework
             // Desde código sincrónico (un Page_Load, un controlador MVC 5 que no es async): no se cuelga.
             var estadisticas = Api.Cliente.Certificaciones.V1.StatsAsync().GetAwaiter().GetResult();
             #endregion
-            return estadisticas.Total;
+            return estadisticas?.Total;
         }
     }
 }

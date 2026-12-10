@@ -347,7 +347,7 @@ namespace Enrolamiento.Generator
                          (op.Requeridos.Count > 0 ? "" : " Opcionales.") + "</param>\n");
             texto.Append($"{s}/// <param name=\"opciones\">Opciones de esta llamada; ganan a las del cliente.</param>\n");
             texto.Append($"{s}/// <param name=\"cancellationToken\">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>\n");
-            texto.Append($"{s}/// <returns>La respuesta 200 de la operación.</returns>\n");
+            texto.Append($"{s}/// <returns>La respuesta 200 de la operación, o <see langword=\"null\"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeConfiguracion\">Un parámetro o una opción no es válido; no se envió nada.</exception>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeConexion\">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>\n");
             texto.Append($"{s}/// <exception cref=\"ErrorDeApi\">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>\n");

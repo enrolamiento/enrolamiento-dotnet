@@ -257,8 +257,9 @@ namespace Enrolamiento.Generator
                 (ajuste?.QueryFija ?? new Dictionary<string, string>()).OrderBy(p => p.Key, StringComparer.Ordinal).ToList(),
                 Texto(op, "summary"),
                 propiedades,
-                respuesta.ConNulo,
-                respuesta.ApiConNulo);
+                // Anulable: un 2xx «sin datos» devuelve null (sdk-conformance, GUIDELINES §5), aunque el contrato no lo admita.
+                (respuesta with { Anulable = true }).ConNulo,
+                (respuesta with { Anulable = true }).ApiConNulo);
         }
 
         /// <summary>
@@ -316,8 +317,9 @@ namespace Enrolamiento.Generator
         }
 
         /// <summary>
-        /// El tipo de la respuesta <c>200</c> <c>application/json</c> (la que Node toma), no anulable: el método promete
-        /// un valor. Sin ella, o anulable, la operación no se genera.
+        /// El tipo de la respuesta <c>200</c> <c>application/json</c> (la que Node toma), no anulable en el contrato. Sin
+        /// ella, o anulable, la operación no se genera. El método la devuelve anulable: un 2xx «sin datos» es
+        /// <see langword="null"/>.
         /// </summary>
         private static LectorDeEsquemas.Tipo? LeerRespuesta(JsonElement contrato, string id, JsonElement op, List<string> errores)
         {

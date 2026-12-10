@@ -71,8 +71,11 @@ namespace Enrolamiento
 
         /// <summary><c>yyyy-MM-ddTHH:mm:ss</c>, fracción de segundo opcional, con desfase (<c>-03:00</c>) o <c>Z</c>.</summary>
         private static readonly Regex FormatoFecha = new Regex(
-            @"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})\z",
+            @"^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?(?:Z|([+-])([0-9]{2}):([0-9]{2}))\z",
             RegexOptions.CultureInvariant);
+
+        /// <summary>Los días de cada mes en un año que no es bisiesto.</summary>
+        private static readonly int[] DiasDelMes = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
         private static readonly UTF8Encoding Utf8Estricto = new UTF8Encoding(false, true);
 
@@ -242,13 +245,13 @@ namespace Enrolamiento
 
         private static void ComprobarFecha(string fecha, int tolerancia, long ahora)
         {
-            if (!FormatoFecha.IsMatch(fecha) ||
-                !DateTimeOffset.TryParse(fecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var instante))
+            var instante = InstanteDeFecha(fecha);
+            if (instante is null)
             {
                 throw new ErrorDeFirma($"La cabecera {CabeceraFecha} no es una fecha legible: \"{ParaMensaje(fecha)}\".");
             }
             // En double: una resta de long podría desbordar con un AhoraMs extremo.
-            var diferencia = Math.Abs((double)ahora - instante.ToUnixTimeMilliseconds());
+            var diferencia = Math.Abs((double)ahora - instante.Value);
             if (!(diferencia <= tolerancia))
             {
                 var segundos = Math.Round(diferencia / 1000, MidpointRounding.AwayFromZero);
@@ -261,42 +264,96 @@ namespace Enrolamiento
             }
         }
 
+        /// <summary>
+        /// El instante de <c>X-Enrolamiento-Fecha</c>, en milisegundos desde 1970, o <see langword="null"/> si no es una
+        /// fecha del calendario (sdk-conformance, GUIDELINES §7, «La fecha»): <c>aaaa-mm-ddThh:mm:ss</c>, fracción de
+        /// segundo opcional (cuentan sus tres primeras cifras) y <c>Z</c> o un desfase <c>±hh:mm</c>. El mes va de 01 a
+        /// 12; el día, hasta el último de su mes (el 29 de febrero, solo en un año bisiesto); la hora de 00 a 23; los
+        /// minutos y los segundos de 00 a 59; el desfase, hasta <c>±23:59</c>. No usa <see cref="DateTimeOffset"/>:
+        /// rechaza un desfase de más de 14 horas, que la guía acepta.
+        /// </summary>
+        internal static long? InstanteDeFecha(string fecha)
+        {
+            var partes = FormatoFecha.Match(fecha);
+            if (!partes.Success) return null;
+            int Campo(int grupo) => int.Parse(partes.Groups[grupo].Value, NumberStyles.None, CultureInfo.InvariantCulture);
+            var anno = Campo(1);
+            var mes = Campo(2);
+            var dia = Campo(3);
+            var hora = Campo(4);
+            var minuto = Campo(5);
+            var segundo = Campo(6);
+            if (mes < 1 || mes > 12) return null;
+            var bisiesto = (anno % 4 == 0 && anno % 100 != 0) || anno % 400 == 0;
+            var diasDelMes = mes == 2 && bisiesto ? 29 : DiasDelMes[mes - 1];
+            if (dia < 1 || dia > diasDelMes || hora > 23 || minuto > 59 || segundo > 59) return null;
+            long desfaseMs = 0;
+            if (partes.Groups[8].Success)
+            {
+                var horasDelDesfase = Campo(9);
+                var minutosDelDesfase = Campo(10);
+                if (horasDelDesfase > 23 || minutosDelDesfase > 59) return null;
+                desfaseMs = (horasDelDesfase * 60L + minutosDelDesfase) * 60000L * (partes.Groups[8].Value == "-" ? -1 : 1);
+            }
+            var milisegundos = 0;
+            if (partes.Groups[7].Success)
+            {
+                milisegundos = int.Parse((partes.Groups[7].Value + "00").Substring(0, 3), NumberStyles.None, CultureInfo.InvariantCulture);
+            }
+            var segundosDelDia = (hora * 60L + minuto) * 60L + segundo;
+            return DiasDesde1970(anno, mes, dia) * 86400000L + segundosDelDia * 1000L + milisegundos - desfaseMs;
+        }
+
+        /// <summary>Los días entre el 1970-01-01 y una fecha del calendario gregoriano proléptico (days_from_civil).</summary>
+        private static long DiasDesde1970(int anno, int mes, int dia)
+        {
+            long y = mes <= 2 ? anno - 1 : anno;
+            var era = (y >= 0 ? y : y - 399) / 400;
+            var annoDeLaEra = y - era * 400;
+            var diaDelAnno = (153 * (mes > 2 ? mes - 3 : mes + 9) + 2) / 5 + dia - 1;
+            var diaDeLaEra = annoDeLaEra * 365 + annoDeLaEra / 4 - annoDeLaEra / 100 + diaDelAnno;
+            return era * 146097 + diaDeLaEra - 719468;
+        }
+
+        /// <summary>
+        /// El evento de un cuerpo ya verificado (sdk-conformance, GUIDELINES §7, «El cuerpo»). Lo mal formado se rechaza,
+        /// no se repara: U1 y U3 no se aplican a un webhook. UTF-8 estricto (un byte inválido no es un evento); se quita
+        /// un solo BOM inicial; un escape <c>\uD800</c>–<c>\uDFFF</c> sin pareja en cualquier parte del texto (un
+        /// valor, una clave, también una clave repetida que pierde) no es un evento. U5 sí: <c>NaN</c> no es JSON y,
+        /// con una clave repetida, gana la última, entera (<see cref="Json.Leer"/>).
+        /// </summary>
         private static EventoWebhook LeerEvento(byte[] bytes)
         {
-            JsonElement raiz;
+            string? texto;
             try
             {
-                var texto = Utf8Estricto.GetString(bytes);
-                // Como TextDecoder en Node: un BOM al comienzo se descarta.
-                if (texto.Length > 0 && texto[0] == '\uFEFF') texto = texto.Substring(1);
-                using var documento = JsonDocument.Parse(texto);
-                raiz = documento.RootElement.Clone();
+                texto = Utf8Estricto.GetString(bytes);
             }
-            catch (Exception error) when (error is DecoderFallbackException || error is JsonException)
+            catch (DecoderFallbackException)
+            {
+                texto = null;
+            }
+            // Como TextDecoder en Node: un BOM al comienzo se descarta. Uno segundo lo rechaza Json.Leer.
+            if (texto != null && texto.Length > 0 && texto[0] == '\uFEFF') texto = texto.Substring(1);
+            var raiz = texto is null || EscanerJson.TieneSurrogatesSueltos(texto) ? null : Json.Leer(texto);
+            if (raiz is null)
             {
                 throw new ErrorDeFirma("El cuerpo verificado no es JSON en UTF-8 válido.");
             }
 
             string? evento = null;
-            if (raiz.ValueKind == JsonValueKind.Object &&
-                raiz.TryGetProperty("evento", out var valor) &&
+            if (raiz.Value.ValueKind == JsonValueKind.Object &&
+                raiz.Value.TryGetProperty("evento", out var valor) &&
                 valor.ValueKind == JsonValueKind.String)
             {
-                try
-                {
-                    evento = valor.GetString();
-                }
-                catch (InvalidOperationException)
-                {
-                    // Un escape \uD800 suelto: no es un texto que se pueda representar.
-                }
+                evento = valor.GetString();
             }
             if (evento is null)
             {
                 throw new ErrorDeFirma("El cuerpo verificado no es un evento: no es un objeto JSON con `evento` de texto.");
             }
             // Un `evento` desconocido se devuelve igual: un evento nuevo de la API no debe romper a un SDK anterior.
-            return new EventoWebhook(evento, raiz);
+            return new EventoWebhook(evento, raiz.Value);
         }
 
         /// <summary>

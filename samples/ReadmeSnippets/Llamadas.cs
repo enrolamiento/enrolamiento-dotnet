@@ -21,7 +21,7 @@ namespace ReadmeSnippets
             });
 
             var estadisticas = await cliente.Certificaciones.V1.StatsAsync();
-            Console.WriteLine($"Certificaciones en el sandbox: {estadisticas.Total}");
+            Console.WriteLine($"Certificaciones en el sandbox: {estadisticas?.Total}");
             #endregion
         }
 
@@ -33,13 +33,13 @@ namespace ReadmeSnippets
 
             // Una lectura de su cuenta, sin RUT ni ambiente: si responde, sus credenciales sirven.
             var estadisticas = await cliente.Certificaciones.V1.StatsAsync();
-            Console.WriteLine($"Certificaciones de su cuenta: {estadisticas.Total}");
+            Console.WriteLine($"Certificaciones de su cuenta: {estadisticas?.Total}");
 
             try
             {
                 var certificacion = await cliente.Certificaciones.V1.ConsultarAsync(
                     new CertificacionesV1ConsultarParametros { rut = "11111111-1" });
-                Console.WriteLine(certificacion.Estado);
+                Console.WriteLine(certificacion?.Estado);
             }
             catch (ErrorDeApi error) when (error.Status == 404)
             {

@@ -251,9 +251,11 @@ namespace Enrolamiento
         }
 
         /// <summary>
-        /// Las cabeceras, como <c>Headers.set</c> de Node (la última gana, sin distinguir mayúsculas): Accept y
-        /// User-Agent, las del cliente, las de la llamada, los parámetros de cabecera, Content-Type si hay cuerpo y
-        /// Authorization.
+        /// Las cabeceras, como <c>Headers.set</c> de Node (la última gana, sin distinguir mayúsculas): Accept, las del
+        /// cliente, las de la llamada, los parámetros de cabecera, User-Agent, Content-Type si hay cuerpo y
+        /// Authorization. Un valor <see langword="null"/>, en las <c>Cabeceras</c> o en un parámetro de cabecera, es
+        /// una cabecera ausente (sdk-conformance, GUIDELINES §3, «Ausente y nulo»). El <c>User-Agent</c> de las
+        /// <c>Cabeceras</c> no reemplaza el del SDK: va detrás (<see cref="UserAgent"/>).
         /// </summary>
         private static IReadOnlyList<KeyValuePair<string, string>> ArmarCabeceras(
             Operacion op,
@@ -273,7 +275,7 @@ namespace Enrolamiento
             }
 
             Poner("Accept", "application/json");
-            Poner("User-Agent", "enrolamiento-dotnet/" + ClienteEnrolamiento.VERSION);
+            string? userAgentDelIntegrador = null;
             foreach (var extra in new[] { delCliente.Cabeceras, deLaLlamada?.Cabeceras })
             {
                 if (extra is null) continue;
@@ -284,17 +286,32 @@ namespace Enrolamiento
                     {
                         throw new ErrorDeConfiguracion(op.Id + ": una de las `Cabeceras` tiene un nombre que no es válido en HTTP.");
                     }
-                    Poner(cabecera.Key, Validacion.ComprobarValorDeCabecera(op, "la cabecera `" + cabecera.Key + "`", cabecera.Value));
+                    var valor = Validacion.ComprobarValorDeCabecera(op, "la cabecera `" + cabecera.Key + "`", cabecera.Value);
+                    if (string.Equals(cabecera.Key, "User-Agent", StringComparison.OrdinalIgnoreCase)) userAgentDelIntegrador = valor;
+                    else Poner(cabecera.Key, valor);
                 }
             }
             foreach (var parametro in op.Cabeceras)
             {
-                if (!parametros.TryGetValue(parametro.Key, out var valor) || Validacion.EsAusente(valor)) continue;
+                if (!parametros.TryGetValue(parametro.Key, out var valor) || Validacion.EsAusente(valor) || Validacion.EsNullDeJson(valor)) continue;
                 Poner(parametro.Value, Validacion.ComprobarValorDeCabecera(op, "`" + parametro.Key + "` (va en una cabecera)", valor!));
             }
+            Poner("User-Agent", UserAgent(userAgentDelIntegrador));
             if (conCuerpo) Poner("Content-Type", "application/json");
             Poner("Authorization", autorizacion);
             return cabeceras;
+        }
+
+        /// <summary>
+        /// El <c>User-Agent</c> del pedido (sdk-conformance, GUIDELINES §11): <c>enrolamiento-dotnet/&lt;VERSION&gt;</c>
+        /// siempre primero y, detrás, separado por un espacio, el de quien integra, sin el espacio ni los tabuladores de
+        /// los extremos. Si no hay o queda vacío, solo el del SDK.
+        /// </summary>
+        internal static string UserAgent(string? delIntegrador)
+        {
+            var propio = "enrolamiento-dotnet/" + ClienteEnrolamiento.VERSION;
+            var agregado = delIntegrador?.Trim(' ', '\t') ?? "";
+            return agregado.Length == 0 ? propio : propio + " " + agregado;
         }
 
         /// <summary>Las cabeceras de una respuesta, las del mensaje y las del contenido, por nombre en minúsculas.</summary>
@@ -361,10 +378,11 @@ namespace Enrolamiento
                 respuesta.Cuerpo);
 
         /// <summary>
-        /// El error de un 2xx que es JSON (o «sin datos») pero que la capa tipada no puede leer como la respuesta de la
-        /// operación: <c>null</c>, vacío o con otra forma. Es un <see cref="ErrorDeApi"/> con el status y un mensaje
-        /// fijo propio de .NET, que no es el de sdk-conformance: ese caso no está en los vectores. El mensaje dice que la
-        /// API respondió con éxito y que la operación pudo realizarse: quien la repite sin verificar puede duplicar una
+        /// El error de un 2xx que es JSON pero que la capa tipada no puede leer como la respuesta de la operación: con
+        /// otra forma. Un 2xx «sin datos» y el <c>null</c> de JSON no son error: son <see langword="null"/>. Es un
+        /// <see cref="ErrorDeApi"/> con el status y un mensaje fijo propio de .NET, que no es el de sdk-conformance: ese
+        /// caso no está en los vectores. El mensaje dice que la API respondió con éxito y que la operación pudo
+        /// realizarse: quien la repite sin verificar puede duplicar una
         /// operación no idempotente (timbrar folios). Nunca se reintenta, y la capa tipada nunca deja escapar una
         /// <c>JsonException</c>.
         /// </summary>
@@ -374,7 +392,7 @@ namespace Enrolamiento
                 respuesta.Status,
                 null,
                 null,
-                "La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no puede leer: vacío, null o " +
+                "La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no puede leer: " +
                 "distinto del JSON que espera la operación. La operación pudo realizarse: verifique su resultado antes de " +
                 "repetirla, porque repetirla podría hacerla dos veces (por ejemplo, timbrar folios otra vez). El SDK no " +
                 "la reintenta. El cuerpo recibido está en Cuerpo.",

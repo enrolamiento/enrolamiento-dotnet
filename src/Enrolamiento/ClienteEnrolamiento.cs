@@ -187,7 +187,8 @@ namespace Enrolamiento
         /// La entrada de los métodos <c>…Async</c> generados: envía por
         /// <see cref="EnviarAsync(string, IReadOnlyDictionary{string, object?}, OpcionesLlamada?, CancellationToken)"/>
         /// (la misma validación que el diccionario) y lee la respuesta como <typeparamref name="T"/>, el tipo de la
-        /// respuesta 200 del contrato.
+        /// respuesta 200 del contrato, anulable (<c>Certificacion?</c>, <c>bool?</c>): un 2xx «sin datos» es
+        /// <see langword="null"/>.
         /// </summary>
         internal async Task<T> EnviarTipadoAsync<T>(
             string operacionId,
@@ -201,15 +202,17 @@ namespace Enrolamiento
 
         /// <summary>
         /// Los datos de un 2xx (<see cref="RespuestaCruda.Datos"/>, ya leídos con U3 y U5) como
-        /// <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>),
-        /// un <c>null</c> de JSON o un JSON que no tiene la forma de <typeparamref name="T"/> lanzan
-        /// <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el
-        /// método promete un valor, y nunca deja escapar una <see cref="JsonException"/>. Un surrogate escapado sin
-        /// pareja ya no llega hasta aquí: U3 lo leyó como U+FFFD.
+        /// <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. <typeparamref name="T"/> es anulable (los métodos
+        /// generados lo piden así). Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>) devuelve
+        /// <see langword="null"/>, no lanza (sdk-conformance, GUIDELINES §5): el «sin datos» de .NET. Un <c>null</c> de
+        /// JSON también es <see langword="null"/>: la capa tipada no los distingue, como Python y PHP. Un JSON que no
+        /// tiene la forma de <typeparamref name="T"/> lanza <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un
+        /// <see cref="ErrorDeApi"/> con el status y un mensaje fijo), y nunca deja escapar una
+        /// <see cref="JsonException"/>. Un surrogate escapado sin pareja ya no llega hasta aquí: U3 lo leyó como U+FFFD.
         /// </summary>
         internal static T LeerRespuesta<T>(string operacionId, RespuestaCruda respuesta)
         {
-            if (respuesta.Datos is not JsonElement datos) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            if (respuesta.Datos is not JsonElement datos) return default!;
             T? valor;
             try
             {
@@ -219,8 +222,7 @@ namespace Enrolamiento
             {
                 throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
             }
-            if (valor is null) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
-            return valor;
+            return valor!;
         }
 
         /// <summary>

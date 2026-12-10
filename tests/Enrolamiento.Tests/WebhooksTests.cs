@@ -173,6 +173,150 @@ namespace Enrolamiento.Tests
             Assert.Contains("no es una fecha legible", error.Message);
         }
 
+        // --- La fecha del calendario (sdk-conformance, GUIDELINES §7, «La fecha») ---
+
+        [Theory]
+        [InlineData("1970-01-01T00:00:00Z", 0L)]
+        [InlineData("1970-01-01T00:00:00.001Z", 1L)]
+        [InlineData("1970-01-01T00:00:00.9999Z", 999L)]
+        [InlineData("1970-01-01T00:00:00.5Z", 500L)]
+        [InlineData("1970-01-01T00:00:00.05+00:00", 50L)]
+        [InlineData("1969-12-31T23:59:59Z", -1000L)]
+        [InlineData("2026-11-30T09:00:00-03:00", 1796040000000L)]
+        [InlineData("2026-12-01T11:59:00+23:59", 1796040000000L)]
+        [InlineData("2026-11-29T12:01:00-23:59", 1796040000000L)]
+        [InlineData("2000-02-29T12:00:00Z", 951825600000L)]
+        [InlineData("2028-02-29T12:00:00Z", 1835438400000L)]
+        [InlineData("2026-12-31T23:59:59Z", 1798761599000L)]
+        [InlineData("0000-01-01T00:00:00Z", -62167219200000L)]
+        [InlineData("9999-12-31T23:59:59.999Z", 253402300799999L)]
+        public void LaFechaSeLeeConCualquierDesfaseHasta2359(string fecha, long esperado)
+        {
+            Assert.Equal(esperado, Webhooks.InstanteDeFecha(fecha));
+        }
+
+        [Theory]
+        [InlineData("2026-02-30T12:00:00Z")]
+        [InlineData("2026-02-29T12:00:00Z")]
+        [InlineData("2100-02-29T12:00:00Z")]
+        [InlineData("1900-02-29T12:00:00Z")]
+        [InlineData("2026-04-31T12:00:00Z")]
+        [InlineData("2026-11-31T12:00:00Z")]
+        [InlineData("2026-12-32T12:00:00Z")]
+        [InlineData("2026-12-00T12:00:00Z")]
+        [InlineData("2026-00-10T12:00:00Z")]
+        [InlineData("2026-13-01T12:00:00Z")]
+        [InlineData("2026-11-30T24:00:00Z")]
+        [InlineData("2026-11-30T11:60:00Z")]
+        [InlineData("2026-11-30T11:59:60Z")]
+        [InlineData("2026-12-01T12:00:00+24:00")]
+        [InlineData("2026-11-30T13:00:00+00:60")]
+        [InlineData("2026-11-30T13:00:00-24:00")]
+        [InlineData("2026-11-30T13:00:00.Z")]
+        [InlineData("2026-11-30T13:00:00+0300")]
+        [InlineData("2026-11-30T13:00Z")]
+        [InlineData("2026-11-30T13:00:00z")]
+        [InlineData("2026-11-30T13:00:00Z\n")]
+        public void UnaFechaFueraDelCalendarioNoSeLee(string fecha)
+        {
+            Assert.Null(Webhooks.InstanteDeFecha(fecha));
+        }
+
+        [Theory]
+        [InlineData("2026-02-30T12:00:00Z", 1772452800000L)]
+        [InlineData("2026-11-30T24:00:00Z", 1796083200000L)]
+        public void UnaFechaFueraDelCalendarioEsErrorDeFirmaAunqueSuCorrimientoCaigaEnLaVentana(string fecha, long corrimiento)
+        {
+            // Date.parse lee el 30 de febrero como el 2 de marzo y las 24:00 como el día siguiente: con el reloj en ese
+            // instante, la entrega pasaría.
+            var cuerpo = Utf8("{\"evento\":\"prueba\"}");
+            var cabeceras = Webhooks.Firmar(cuerpo, Secreto, fecha);
+            var opciones = new OpcionesVerificar { Secreto = Secreto, AhoraMs = corrimiento };
+            var error = Assert.Throws<ErrorDeFirma>(() => Webhooks.Verificar(cuerpo, cabeceras, opciones));
+            Assert.Contains("no es una fecha legible", error.Message);
+        }
+
+        [Fact]
+        public void UnDesfaseDeMasDe14HorasPasa()
+        {
+            // DateTimeOffset no acepta más de ±14:00; la guía, hasta ±23:59.
+            var cuerpo = Utf8("{\"evento\":\"prueba\"}");
+            foreach (var fecha in new[] { "2026-12-01T11:59:00+23:59", "2026-11-29T12:01:00-23:59", "2026-11-30T23:00:00+14:00", "2026-11-30T09:00:00-14:30" })
+            {
+                var cabeceras = Webhooks.Firmar(cuerpo, Secreto, fecha);
+                var opciones = new OpcionesVerificar { Secreto = Secreto, AhoraMs = Webhooks.InstanteDeFecha(fecha) };
+                Assert.Equal("prueba", Webhooks.Verificar(cuerpo, cabeceras, opciones).Evento);
+            }
+        }
+
+        // --- El cuerpo (sdk-conformance, GUIDELINES §7, «El cuerpo»): lo mal formado se rechaza ---
+
+        [Theory]
+        [InlineData("{\"evento\":\"prueba\",\"dato\":\"a\\ud800b\"}")]
+        [InlineData("{\"evento\":\"prueba\",\"dato\":\"a\\udc00b\"}")]
+        [InlineData("{\"evento\":\"prueba\",\"dato\":\"\\udc00\\ud800\"}")]
+        [InlineData("{\"evento\":\"prueba\",\"dato\":\"a\\ud800\"}")]
+        [InlineData("{\"evento\":\"prueba\",\"dato\":\"\\ud800\\\\udc00\"}")]
+        [InlineData("{\"evento\":\"prueba\",\"\\ud800\":1}")]
+        [InlineData("{\"evento\":\"prueba\",\"lista\":[{\"x\":\"\\uDBFF\"}]}")]
+        [InlineData("{\"dato\":\"\\ud800\",\"evento\":\"prueba\",\"dato\":\"bien\"}")]
+        [InlineData("{\"\\udc00\":1,\"evento\":\"prueba\",\"\\udc00\":2}")]
+        public void UnSurrogateSinParejaEnCualquierParteNoPasa(string json)
+        {
+            var cuerpo = Utf8(json);
+            var error = Assert.Throws<ErrorDeFirma>(() => Webhooks.Verificar(cuerpo, Firmar(cuerpo), Opciones()));
+            Assert.Equal("El cuerpo verificado no es JSON en UTF-8 válido.", error.Message);
+        }
+
+        [Fact]
+        public void UnParDeSurrogatesYLaBarraEscapadaPasan()
+        {
+            var cuerpo = Utf8("{\"evento\":\"prueba\",\"cara\":\"\\ud83d\\ude00\",\"literal\":\"\\\\ud800\"}");
+            var evento = Webhooks.Verificar(cuerpo, Firmar(cuerpo), Opciones());
+            Assert.Equal("\U0001F600", evento.Cuerpo.GetProperty("cara").GetString());
+            Assert.Equal("\\ud800", evento.Cuerpo.GetProperty("literal").GetString());
+        }
+
+        [Fact]
+        public void ConUnaClaveRepetidaGanaLaUltimaEntera()
+        {
+            var cuerpo = Utf8("{\"evento\":\"viejo\",\"dato\":{\"a\":1},\"evento\":\"prueba\",\"dato\":{\"b\":2}}");
+            var evento = Webhooks.Verificar(cuerpo, Firmar(cuerpo), Opciones());
+            Assert.Equal("prueba", evento.Evento);
+            using var esperado = JsonDocument.Parse("{\"evento\":\"prueba\",\"dato\":{\"b\":2}}");
+            Assert.True(Vectores.IgualJson(esperado.RootElement, evento.Cuerpo), evento.Cuerpo.GetRawText());
+            Assert.Equal(new[] { "evento", "dato" }, evento.Cuerpo.EnumerateObject().Select(p => p.Name));
+        }
+
+        [Theory]
+        [InlineData(new byte[] { 0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF, 0x7B, 0x7D })]
+        [InlineData(new byte[] { 0x20, 0xEF, 0xBB, 0xBF, 0x7B, 0x7D })]
+        [InlineData(new byte[] { 0xEF, 0xBB, 0x7B, 0x7D })]
+        [InlineData(new byte[] { 0xEF, 0xBB, 0xBF })]
+        [InlineData(new byte[] { 0x7B, 0x22, 0x65, 0x76, 0x65, 0x6E, 0x74, 0x6F, 0x22, 0x3A, 0x22, 0xED, 0xA0, 0x80, 0x22, 0x7D })]
+        public void UnBomDeMasOUnUtf8InvalidoNoPasa(byte[] cuerpo)
+        {
+            Assert.Throws<ErrorDeFirma>(() => Webhooks.Verificar(cuerpo, Firmar(cuerpo), Opciones()));
+        }
+
+        [Theory]
+        [InlineData("{\"evento\":\"prueba\",\"n\":NaN}")]
+        [InlineData("{\"evento\":\"prueba\",\"n\":-Infinity}")]
+        public void NaNEInfinityNoSonJson(string json)
+        {
+            var cuerpo = Utf8(json);
+            Assert.Throws<ErrorDeFirma>(() => Webhooks.Verificar(cuerpo, Firmar(cuerpo), Opciones()));
+        }
+
+        [Fact]
+        public void LaFirmaCubreElBom()
+        {
+            var sinBom = Utf8("{\"evento\":\"prueba\"}");
+            var conBom = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(sinBom).ToArray();
+            Assert.Throws<ErrorDeFirma>(() => Webhooks.Verificar(conBom, Firmar(sinBom), Opciones()));
+            Assert.Throws<ErrorDeFirma>(() => Webhooks.Verificar(sinBom, Firmar(conBom), Opciones()));
+        }
+
         [Fact]
         public void CuerpoConBomSeAcepta()
         {

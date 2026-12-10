@@ -58,12 +58,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<AnulacionMasivaRestultadoAnular> AnulacionMasivaAnularAsync(
+        public Task<AnulacionMasivaRestultadoAnular?> AnulacionMasivaAnularAsync(
             CafAnulacionMasivaAnularParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -81,7 +81,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<AnulacionMasivaRestultadoAnular>("caf_v1_anulacion_masiva_anular", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<AnulacionMasivaRestultadoAnular?>("caf_v1_anulacion_masiva_anular", valores, opciones, cancellationToken);
         }
 
         /// <summary>Consultar el listado de folios emitidos para anulación masiva.</summary>
@@ -89,12 +89,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ConsultaMasivaRestultadoListar> AnulacionMasivaListarAsync(
+        public Task<ConsultaMasivaRestultadoListar?> AnulacionMasivaListarAsync(
             CafAnulacionMasivaListarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -108,7 +108,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<ConsultaMasivaRestultadoListar>("caf_v1_anulacion_masiva_listar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ConsultaMasivaRestultadoListar?>("caf_v1_anulacion_masiva_listar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Consultar los rangos de folios anulados para el tipo de documento.</summary>
@@ -116,12 +116,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<RestultadoFoliosAnulados> AnuladosAsync(
+        public Task<RestultadoFoliosAnulados?> AnuladosAsync(
             CafAnuladosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -135,7 +135,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<RestultadoFoliosAnulados>("caf_v1_anulados", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<RestultadoFoliosAnulados?>("caf_v1_anulados", valores, opciones, cancellationToken);
         }
 
         /// <summary>Anular un rango de folios en el SII.</summary>
@@ -143,12 +143,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> AnularAsync(
+        public Task<bool?> AnularAsync(
             CafAnularParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -166,7 +166,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<bool>("caf_v1_anular", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("caf_v1_anular", valores, opciones, cancellationToken);
         }
 
         /// <summary>Consultar el último folio emitido para el tipo de documento.</summary>
@@ -174,12 +174,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<RestultadoConsultaFolios> ConsultaAsync(
+        public Task<RestultadoConsultaFolios?> ConsultaAsync(
             CafConsultaParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -194,7 +194,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<RestultadoConsultaFolios>("caf_v1_consulta", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<RestultadoConsultaFolios?>("caf_v1_consulta", valores, opciones, cancellationToken);
         }
 
         /// <summary>Descargar un CAF desde el SII.</summary>
@@ -202,12 +202,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<string> DescargarAsync(
+        public Task<string?> DescargarAsync(
             CafDescargarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -225,7 +225,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<string>("caf_v1_descargar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<string?>("caf_v1_descargar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Consultar en el SII, CAF por CAF, los tramos de folios disponibles, utilizados y anulados de un rango.</summary>
@@ -233,12 +233,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ResultadoDetalleFolios> DetalleFoliosAsync(
+        public Task<ResultadoDetalleFolios?> DetalleFoliosAsync(
             CafDetalleFoliosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -254,7 +254,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<ResultadoDetalleFolios>("caf_v1_detalle_folios", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ResultadoDetalleFolios?>("caf_v1_detalle_folios", valores, opciones, cancellationToken);
         }
 
         /// <summary>Consultar en el SII, CAF por CAF, los tramos de folios disponibles, utilizados y anulados de todos los CAF de un tipo.</summary>
@@ -262,12 +262,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ResultadoDetalleFolios> DetalleFoliosTodosAsync(
+        public Task<ResultadoDetalleFolios?> DetalleFoliosTodosAsync(
             CafDetalleFoliosTodosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -281,7 +281,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<ResultadoDetalleFolios>("caf_v1_detalle_folios_todos", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ResultadoDetalleFolios?>("caf_v1_detalle_folios_todos", valores, opciones, cancellationToken);
         }
 
         /// <summary>Consultar en el SII el estado de un rango de folios: disponibles, utilizados y anulados.</summary>
@@ -289,12 +289,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ResultadoEstadoFolios> EstadoFoliosAsync(
+        public Task<ResultadoEstadoFolios?> EstadoFoliosAsync(
             CafEstadoFoliosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -310,7 +310,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<ResultadoEstadoFolios>("caf_v1_estado_folios", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ResultadoEstadoFolios?>("caf_v1_estado_folios", valores, opciones, cancellationToken);
         }
 
         /// <summary>Listar los CAF que el SII tiene autorizados para la empresa y el tipo de documento, en el ambiente pedido.</summary>
@@ -318,12 +318,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ConsultaMasivaRestultadoListar> ListarAsync(
+        public Task<ConsultaMasivaRestultadoListar?> ListarAsync(
             CafListarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -337,7 +337,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<ConsultaMasivaRestultadoListar>("caf_v1_listar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ConsultaMasivaRestultadoListar?>("caf_v1_listar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Olvidar la memoria de rechazos del SII de una empresa. Solo para operaciones.</summary>
@@ -345,12 +345,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<int> OlvidarMemoriaAsync(
+        public Task<int?> OlvidarMemoriaAsync(
             CafOlvidarMemoriaParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -360,7 +360,7 @@ namespace Enrolamiento
             {
                 ClienteEnrolamiento.Poner(valores, "rut", parametros.rut);
             }
-            return _cliente.EnviarTipadoAsync<int>("caf_v1_memoria", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<int?>("caf_v1_memoria", valores, opciones, cancellationToken);
         }
 
         /// <summary>Reobtener un CAF ya timbrado desde el SII: el último o, con folioInicial, el que empieza en ese folio.</summary>
@@ -368,12 +368,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<string> ReobtenerAsync(
+        public Task<string?> ReobtenerAsync(
             CafReobtenerParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -389,7 +389,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<string>("caf_v1_reobtener", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<string?>("caf_v1_reobtener", valores, opciones, cancellationToken);
         }
 
         /// <summary>Revisar en el SII qué CAF vencidos de la empresa todavía tienen folios disponibles, que hay que anular.</summary>
@@ -397,12 +397,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ResultadoCafVencidos> VencidosAsync(
+        public Task<ResultadoCafVencidos?> VencidosAsync(
             CafVencidosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -416,7 +416,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<ResultadoCafVencidos>("caf_v1_vencidos", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ResultadoCafVencidos?>("caf_v1_vencidos", valores, opciones, cancellationToken);
         }
     }
 
@@ -451,12 +451,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> ActualizarAsync(
+        public Task<bool?> ActualizarAsync(
             CertificacionesV1ActualizarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -475,7 +475,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Servicios", parametros.Servicios);
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v1_actualizar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v1_actualizar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Actualiza casillas de intercambio en el SII para la empresa en el ambiente de producción.</summary>
@@ -483,12 +483,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> ActualizarCasillasIntercambioAsync(
+        public Task<bool?> ActualizarCasillasIntercambioAsync(
             CertificacionesV1ActualizarCasillasIntercambioParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -503,7 +503,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v1_actualizar_casillas_intercambio", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v1_actualizar_casillas_intercambio", valores, opciones, cancellationToken);
         }
 
         /// <summary>Buscar certificación, especificando un set de filtros.</summary>
@@ -511,12 +511,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<IReadOnlyList<Certificacion>> BuscarAsync(
+        public Task<IReadOnlyList<Certificacion>?> BuscarAsync(
             CertificacionesV1BuscarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -532,7 +532,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "PasoEnSII", parametros.PasoEnSII);
                 ClienteEnrolamiento.Poner(valores, "RUT", parametros.RUT);
             }
-            return _cliente.EnviarTipadoAsync<IReadOnlyList<Certificacion>>("certificaciones_v1_buscar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<IReadOnlyList<Certificacion>?>("certificaciones_v1_buscar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Obtener los datos de una certificación, dado el RUT de la empresa.</summary>
@@ -540,12 +540,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<Certificacion> ConsultarAsync(
+        public Task<Certificacion?> ConsultarAsync(
             CertificacionesV1ConsultarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -555,7 +555,7 @@ namespace Enrolamiento
             {
                 ClienteEnrolamiento.Poner(valores, "rut", parametros.rut);
             }
-            return _cliente.EnviarTipadoAsync<Certificacion>("certificaciones_v1_consultar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<Certificacion?>("certificaciones_v1_consultar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Crear una nueva certificación.</summary>
@@ -563,12 +563,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<Certificacion> CrearAsync(
+        public Task<Certificacion?> CrearAsync(
             CertificacionesV1CrearParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -582,7 +582,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
                 ClienteEnrolamiento.Poner(valores, "TodosSets", parametros.TodosSets);
             }
-            return _cliente.EnviarTipadoAsync<Certificacion>("certificaciones_v1_crear", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<Certificacion?>("certificaciones_v1_crear", valores, opciones, cancellationToken);
         }
 
         /// <summary>Declarar cumplimiento a la certificación en curso.</summary>
@@ -590,12 +590,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> DeclararCumplimientoAsync(
+        public Task<bool?> DeclararCumplimientoAsync(
             CertificacionesV1DeclararCumplimientoParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -609,7 +609,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v1_declarar_cumplimiento", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v1_declarar_cumplimiento", valores, opciones, cancellationToken);
         }
 
         /// <summary>Iniciar el proceso de certificación.</summary>
@@ -617,12 +617,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> IniciarAsync(
+        public Task<bool?> IniciarAsync(
             CertificacionesV1IniciarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -641,7 +641,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Servicios", parametros.Servicios);
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v1_iniciar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v1_iniciar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Reinicia la certificación, eliminando todos los datos generados para la misma.</summary>
@@ -649,12 +649,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> ReiniciarAsync(
+        public Task<bool?> ReiniciarAsync(
             CertificacionesV1ReiniciarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -675,7 +675,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Servicios", parametros.Servicios);
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v1_reiniciar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v1_reiniciar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Muestra estadísticas de las certificaciones.</summary>
@@ -683,18 +683,18 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato. Opcionales.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<Estadisticas> StatsAsync(
+        public Task<Estadisticas?> StatsAsync(
             CertificacionesV1StatsParametros? parametros = null,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
         {
             var valores = new Dictionary<string, object?>(StringComparer.Ordinal);
-            return _cliente.EnviarTipadoAsync<Estadisticas>("certificaciones_v1_stats", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<Estadisticas?>("certificaciones_v1_stats", valores, opciones, cancellationToken);
         }
     }
 
@@ -713,12 +713,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> ActualizarAsync(
+        public Task<bool?> ActualizarAsync(
             CertificacionesV2ActualizarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -737,7 +737,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Servicios", parametros.Servicios);
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v2_actualizar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v2_actualizar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Crear una nueva certificación.</summary>
@@ -745,12 +745,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<Certificacion> CrearAsync(
+        public Task<Certificacion?> CrearAsync(
             CertificacionesV2CrearParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -764,7 +764,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
                 ClienteEnrolamiento.Poner(valores, "TodosSets", parametros.TodosSets);
             }
-            return _cliente.EnviarTipadoAsync<Certificacion>("certificaciones_v2_crear", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<Certificacion?>("certificaciones_v2_crear", valores, opciones, cancellationToken);
         }
 
         /// <summary>Iniciar el proceso de certificación.</summary>
@@ -772,12 +772,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> IniciarAsync(
+        public Task<bool?> IniciarAsync(
             CertificacionesV2IniciarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -796,7 +796,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Servicios", parametros.Servicios);
                 ClienteEnrolamiento.Poner(valores, "Sets", parametros.Sets);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificaciones_v2_iniciar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificaciones_v2_iniciar", valores, opciones, cancellationToken);
         }
     }
 
@@ -815,12 +815,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato. Opcionales.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<string> DescargarECertAsync(
+        public Task<string?> DescargarECertAsync(
             CertificadosDescargarECertParametros? parametros = null,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -832,7 +832,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "ContrasennaPfx", parametros.ContrasennaPfx);
                 ClienteEnrolamiento.Poner(valores, "Usuario", parametros.Usuario);
             }
-            return _cliente.EnviarTipadoAsync<string>("certificados_v1_descargar_e_cert", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<string?>("certificados_v1_descargar_e_cert", valores, opciones, cancellationToken);
         }
 
         /// <summary>Solicita un certificado.</summary>
@@ -840,12 +840,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato. Opcionales.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<string> SolicitarAsync(
+        public Task<string?> SolicitarAsync(
             CertificadosSolicitarParametros? parametros = null,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -856,7 +856,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Empresa", parametros.Empresa);
                 ClienteEnrolamiento.Poner(valores, "Subscriptor", parametros.Subscriptor);
             }
-            return _cliente.EnviarTipadoAsync<string>("certificados_v1_solicitar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<string?>("certificados_v1_solicitar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Valida que el certificado tenga permisos para la empresa.</summary>
@@ -864,12 +864,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> ValidarAsync(
+        public Task<bool?> ValidarAsync(
             CertificadosValidarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -883,7 +883,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<bool>("certificados_v1_validar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("certificados_v1_validar", valores, opciones, cancellationToken);
         }
     }
 
@@ -902,12 +902,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<EmpresaInfo> DatosAsync(
+        public Task<EmpresaInfo?> DatosAsync(
             EmpresasDatosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -920,7 +920,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<EmpresaInfo>("empresas_v1_datos", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<EmpresaInfo?>("empresas_v1_datos", valores, opciones, cancellationToken);
         }
 
         /// <summary>Actualiza el usuario con RUT {rutUsuario} con permisos en el SII para la empresa con RUT {rutEmpresa}.</summary>
@@ -928,12 +928,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<bool> PermisosAsync(
+        public Task<bool?> PermisosAsync(
             EmpresasPermisosParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -947,7 +947,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "Contrasenna", parametros.Contrasenna);
                 ClienteEnrolamiento.Poner(valores, "Data", parametros.Data);
             }
-            return _cliente.EnviarTipadoAsync<bool>("empresas_v1_permisos", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<bool?>("empresas_v1_permisos", valores, opciones, cancellationToken);
         }
     }
 
@@ -966,12 +966,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<SesionDePortabilidad> SesionesAsync(
+        public Task<SesionDePortabilidad?> SesionesAsync(
             PortabilidadSesionesParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -986,7 +986,7 @@ namespace Enrolamiento
                 ClienteEnrolamiento.Poner(valores, "rut", parametros.rut);
                 ClienteEnrolamiento.Poner(valores, "url_retorno", parametros.url_retorno);
             }
-            return _cliente.EnviarTipadoAsync<SesionDePortabilidad>("portabilidad_v1_sesiones", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<SesionDePortabilidad?>("portabilidad_v1_sesiones", valores, opciones, cancellationToken);
         }
     }
 
@@ -1005,12 +1005,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<Respaldo> ConsultarAsync(
+        public Task<Respaldo?> ConsultarAsync(
             RespaldosConsultarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -1020,7 +1020,7 @@ namespace Enrolamiento
             {
                 ClienteEnrolamiento.Poner(valores, "id", parametros.id);
             }
-            return _cliente.EnviarTipadoAsync<Respaldo>("respaldos_v1_consultar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<Respaldo?>("respaldos_v1_consultar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Descargar el archivo .zip de un respaldo MiPyme.</summary>
@@ -1028,12 +1028,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<DescargaDeRespaldo> DescargarAsync(
+        public Task<DescargaDeRespaldo?> DescargarAsync(
             RespaldosDescargarParametros parametros,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -1043,7 +1043,7 @@ namespace Enrolamiento
             {
                 ClienteEnrolamiento.Poner(valores, "id", parametros.id);
             }
-            return _cliente.EnviarTipadoAsync<DescargaDeRespaldo>("respaldos_v1_descargar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<DescargaDeRespaldo?>("respaldos_v1_descargar", valores, opciones, cancellationToken);
         }
 
         /// <summary>Listar los respaldos MiPyme de una empresa.</summary>
@@ -1051,12 +1051,12 @@ namespace Enrolamiento
         /// <param name="parametros">Ruta, query, cabeceras y cuerpo, con los nombres del contrato. Opcionales.</param>
         /// <param name="opciones">Opciones de esta llamada; ganan a las del cliente.</param>
         /// <param name="cancellationToken">Cancela el pedido y la espera entre intentos; lo cancelado no se reintenta.</param>
-        /// <returns>La respuesta 200 de la operación.</returns>
+        /// <returns>La respuesta 200 de la operación, o <see langword="null"/> si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON <c>null</c>.</returns>
         /// <exception cref="ErrorDeConfiguracion">Un parámetro o una opción no es válido; no se envió nada.</exception>
         /// <exception cref="ErrorDeConexion">No llegó respuesta de la API, o el cliente ya estaba liberado (no se envió nada).</exception>
         /// <exception cref="ErrorDeApi">La API respondió con un error, o con un 2xx que no es el JSON de la operación.</exception>
         /// <seealso href="https://developers.enrolamiento.cl/docs/referencia/">Referencia de la API</seealso>
-        public Task<ListaDeRespaldos> ListarAsync(
+        public Task<ListaDeRespaldos?> ListarAsync(
             RespaldosListarParametros? parametros = null,
             OpcionesLlamada? opciones = null,
             CancellationToken cancellationToken = default)
@@ -1066,7 +1066,7 @@ namespace Enrolamiento
             {
                 ClienteEnrolamiento.Poner(valores, "rut", parametros.rut);
             }
-            return _cliente.EnviarTipadoAsync<ListaDeRespaldos>("respaldos_v1_listar", valores, opciones, cancellationToken);
+            return _cliente.EnviarTipadoAsync<ListaDeRespaldos?>("respaldos_v1_listar", valores, opciones, cancellationToken);
         }
     }
 }

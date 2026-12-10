@@ -34,7 +34,7 @@ using var cliente = new ClienteEnrolamiento(new OpcionesCliente
 });
 
 var estadisticas = await cliente.Certificaciones.V1.StatsAsync();
-Console.WriteLine($"Certificaciones en el sandbox: {estadisticas.Total}");
+Console.WriteLine($"Certificaciones en el sandbox: {estadisticas?.Total}");
 ```
 
 ## Primera llamada
@@ -53,13 +53,13 @@ using var cliente = new ClienteEnrolamiento(new OpcionesCliente { Ambiente = Amb
 
 // Una lectura de su cuenta, sin RUT ni ambiente: si responde, sus credenciales sirven.
 var estadisticas = await cliente.Certificaciones.V1.StatsAsync();
-Console.WriteLine($"Certificaciones de su cuenta: {estadisticas.Total}");
+Console.WriteLine($"Certificaciones de su cuenta: {estadisticas?.Total}");
 
 try
 {
     var certificacion = await cliente.Certificaciones.V1.ConsultarAsync(
         new CertificacionesV1ConsultarParametros { rut = "11111111-1" });
-    Console.WriteLine(certificacion.Estado);
+    Console.WriteLine(certificacion?.Estado);
 }
 catch (ErrorDeApi error) when (error.Status == 404)
 {
@@ -90,8 +90,9 @@ El cliente tiene un método por operación de la API, agrupados como en la
 Cada método recibe una clase de parámetros con el nombre del grupo y del método (`CafListarParametros`,
 `CertificacionesV1ConsultarParametros`), cuyas propiedades son los nombres de campo de la API, sin traducir (`rut`,
 `tipoDocumento`, `Data`, `Contrasenna`): una errata no compila. Las propiedades que usted no asigna no se envían.
-Devuelve la respuesta 200 como su modelo (`Certificacion`, `Estadisticas`, `bool`…), con los nombres del contrato.
-Todos aceptan además `OpcionesLlamada` y un `CancellationToken`.
+Devuelve la respuesta 200 como su modelo (`Certificacion?`, `Estadisticas?`, `bool?`…), con los nombres del contrato,
+o `null` si la API respondió con éxito sin datos (un cuerpo vacío) o con el JSON `null`. Todos aceptan además
+`OpcionesLlamada` y un `CancellationToken`.
 
 ## `Ambiente`
 
@@ -152,8 +153,8 @@ Dos reglas más, que valen en todas las operaciones:
   de un firewall o de un proxy que llegó con status 200, o un JSON cortado. Trae el `Status` 2xx, `Codigo`,
   `Subcodigo` y `Reintentable` en `null` y la respuesta completa en `Cabeceras` y `Cuerpo`, BOM incluido. La
   operación pudo realizarse: verifique su resultado antes de repetirla. El SDK **nunca** lo reintenta. Un JSON que
-  no tiene la forma de la respuesta del método (o `null`, o un cuerpo vacío donde el método devuelve un valor) lanza
-  también `ErrorDeApi`, con otro mensaje que dice lo mismo.
+  no tiene la forma de la respuesta del método lanza también `ErrorDeApi`, con otro mensaje que dice lo mismo. Un 2xx
+  «sin datos» (un cuerpo vacío, con solo blanco de JSON o con solo un BOM) no es un error: el método devuelve `null`.
 - **`Mensaje` nunca trae HTML.** Si el texto que iba a quedar en `Mensaje` es una página HTML o XML, en su lugar va
   un texto fijo que lo dice, y el HTML sigue entero en `Cuerpo`.
 
@@ -223,7 +224,9 @@ var certificacion = await cliente.Certificaciones.V1.ConsultarAsync(
 `Webhooks.Verificar(cuerpoCrudo, leerCabecera)` comprueba la firma de una entrega con el secreto de
 `ENROLAMIENTO_WEBHOOK_SECRETO` (**Mi cuenta › Webhooks**), o con el de `OpcionesVerificar.Secreto`, y devuelve su
 evento; si no pasa, lanza `ErrorDeFirma`. Use el cuerpo crudo, tal como llegó; responda con un 2xx en menos de
-10 segundos y deduplique por el `id` del evento. Los eventos y sus campos están en la guía
+10 segundos y deduplique por el `id` del evento. Una fecha que no existe en el calendario (el 30 de febrero, las
+24:00) no pasa. El cuerpo se lee como UTF-8 estricto, sin un BOM inicial: un byte que no es UTF-8 válido, un
+surrogate escapado sin pareja (`"\ud800"`) o `NaN` lanzan `ErrorDeFirma`; la API nunca los envía. Los eventos y sus campos están en la guía
 [Webhooks](https://developers.enrolamiento.cl/docs/webhooks/).
 
 `leerCabecera` es una función que recibe el nombre de una cabecera y devuelve su valor o `null`: sirve
