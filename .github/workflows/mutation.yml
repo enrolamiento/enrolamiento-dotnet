@@ -47,7 +47,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: 9348ec43dcca5877d241e7606139e19766be90b9 # vectors-v4 branch; pin the vectors-v4 tag once it exists
+          ref: a9dcd3e947db8212bded4592ddebecd20b362a05 # vectors-v4 branch; pin the vectors-v4 tag once it exists
           path: sdk-conformance
           persist-credentials: false
       - name: Restore Stryker.NET
