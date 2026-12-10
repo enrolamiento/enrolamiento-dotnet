@@ -35,7 +35,13 @@ namespace Enrolamiento.Tests.Fakes
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var cabeceras = new List<KeyValuePair<string, string>>();
-            foreach (var cabecera in request.Headers) cabeceras.Add(new KeyValuePair<string, string>(cabecera.Key, string.Join(", ", cabecera.Value)));
+            // Como va en el pedido: HttpClient separa con un espacio los productos del User-Agent, y con una coma los
+            // valores de las demás cabeceras.
+            foreach (var cabecera in request.Headers)
+            {
+                var separador = string.Equals(cabecera.Key, "User-Agent", StringComparison.OrdinalIgnoreCase) ? " " : ", ";
+                cabeceras.Add(new KeyValuePair<string, string>(cabecera.Key, string.Join(separador, cabecera.Value)));
+            }
             string? cuerpo = null;
             if (request.Content != null)
             {

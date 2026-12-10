@@ -107,9 +107,9 @@ fallar la firma:
 - `verify` / `build-test` (Ubuntu): que el CHANGELOG tenga `VersionDelPaquete` con fecha
   (`tools/ReleaseNotes -- --verificar`), el contrato en formato canónico, `generate --check`,
   `dotnet build -c Release` y las dos corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance`
-  en la etiqueta `vectors-v3` (abajo, «Los vectores de conformidad»). Después arma el paquete con `dotnet pack` (que
-  lo valida contra `PackageValidationBaselineVersion`), lo prueba con `PackageTest` en `net8.0` y lo sube como
-  artifact `paquete`.
+  de la etiqueta `vectors-v4` (abajo, «Los vectores de conformidad»).
+  Después arma el paquete con `dotnet pack` (que lo valida contra `PackageValidationBaselineVersion`), lo prueba con
+  `PackageTest` en `net8.0` y lo sube como artifact `paquete`.
 - `verify` / `package-windows`, cuando termina `build-test`: la suite en `net48` (unidad y conformidad, con los
   mismos vectores: es la que prueba el decodificador propio sobre .NET Framework) y `PackageTest` en `net8.0` y en
   `net48` con ese mismo paquete, sin armar otro. Corre en cada push, no solo al publicar.
@@ -146,11 +146,12 @@ prueba la App sin publicar: crea y borra una etiqueta `v0.0.0-prueba.<corrida>`.
 
 Las pruebas de conformidad (`tests/Enrolamiento.Tests/Conformance/`) leen los vectores de
 [enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la carpeta `vectors` que
-indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma fijados a la etiqueta `vectors-v3`.
+indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma de la etiqueta `vectors-v4`
+(`.github/workflows/verify.yml`).
 
 ```sh
 git clone https://github.com/enrolamiento/sdk-conformance ../sdk-conformance
-git -C ../sdk-conformance checkout vectors-v3
+git -C ../sdk-conformance checkout vectors-v4
 ENROLAMIENTO_VECTORES=$PWD/../sdk-conformance/vectors dotnet test
 ```
 
@@ -341,7 +342,10 @@ publicado, la línea `*REMOVED*` que pide el analizador va a mano en `src/Enrola
 Lo que el analizador deja pasar con un `*REMOVED*`, el paquete no: `EnablePackageValidation` hace que
 `dotnet pack` compare el paquete con la última versión publicada (`PackageValidationBaselineVersion`, que
 `preparar X.Y.Z` sube con cada versión, [RELEASING.md](RELEASING.md)) y falle, CP0001 o CP0002, si algo de su API
-desapareció o cambió.
+desapareció o cambió. Un cambio así hecho a propósito se deja pasar con
+`src/Enrolamiento/CompatibilitySuppressions.xml`, que escribe
+`dotnet pack src/Enrolamiento -c Release -p:GenerateCompatibilitySuppressionFile=true`, y se anota en el CHANGELOG.
+El archivo se borra cuando `PackageValidationBaselineVersion` ya es una versión publicada con el cambio.
 
 ## El nombre fuerte
 
@@ -425,7 +429,7 @@ Enrolamiento. Dónde se cumple cada una:
     README sirven en nuget.org) y `tests/PackageTest/Paquete.cs` (el `.nuspec` y el `.snupkg` del paquete armado).
 11. **Versión del contrato**: `src/Enrolamiento/ClienteEnrolamiento.cs` (`VERSION`),
     `src/Enrolamiento/Generated/Contrato.g.cs` (`VERSION_DEL_CONTRATO`, generado), `src/Enrolamiento/Pedido.cs`
-    (`User-Agent: enrolamiento-dotnet/<VERSION>`) y `tools/Generator` (`generate --check`); pruebas en
+    (`User-Agent: enrolamiento-dotnet/<VERSION>`, siempre primero; el de las `Cabeceras` va detrás) y `tools/Generator` (`generate --check`); pruebas en
     `tests/Enrolamiento.Tests/GeneratorTests.cs`. Las dos versiones son `static readonly`, no `const`: un `const` se
     copia en el ensamblado de quien lo usa, y una librería compilada contra la 0.1.0 que corre con la 0.2.0 informaría
     «0.1.0» (`ConstantesTests` lo vigila). `URL_DEL_SANDBOX` sí es `const`. La integración continua falla si
@@ -434,5 +438,5 @@ Enrolamiento. Dónde se cumple cada una:
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
     `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
-    continua los corre fijados a `vectors-v3` (jobs `build-test`, contra los dos destinos, y `package-windows`, en
-    `net48`, de `.github/workflows/verify.yml`).
+    continua los corre con la etiqueta `vectors-v4` (jobs `build-test`,
+    contra los dos destinos, y `package-windows`, en `net48`, de `.github/workflows/verify.yml`).

@@ -187,7 +187,8 @@ namespace Enrolamiento
         /// La entrada de los métodos <c>…Async</c> generados: envía por
         /// <see cref="EnviarAsync(string, IReadOnlyDictionary{string, object?}, OpcionesLlamada?, CancellationToken)"/>
         /// (la misma validación que el diccionario) y lee la respuesta como <typeparamref name="T"/>, el tipo de la
-        /// respuesta 200 del contrato.
+        /// respuesta 200 del contrato, anulable (<c>Certificacion?</c>, <c>bool?</c>): un 2xx «sin datos» es
+        /// <see langword="null"/>.
         /// </summary>
         internal async Task<T> EnviarTipadoAsync<T>(
             string operacionId,
@@ -201,15 +202,17 @@ namespace Enrolamiento
 
         /// <summary>
         /// Los datos de un 2xx (<see cref="RespuestaCruda.Datos"/>, ya leídos con U3 y U5) como
-        /// <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>),
-        /// un <c>null</c> de JSON o un JSON que no tiene la forma de <typeparamref name="T"/> lanzan
-        /// <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un <see cref="ErrorDeApi"/> con el status y un mensaje fijo): el
-        /// método promete un valor, y nunca deja escapar una <see cref="JsonException"/>. Un surrogate escapado sin
-        /// pareja ya no llega hasta aquí: U3 lo leyó como U+FFFD.
+        /// <typeparamref name="T"/>, con <see cref="Json.Opciones"/>. <typeparamref name="T"/> es anulable (los métodos
+        /// generados lo piden así). Un cuerpo «sin datos» (<see cref="Pedido.EsSinDatos"/>) devuelve
+        /// <see langword="null"/>, no lanza (sdk-conformance, GUIDELINES §5): el «sin datos» de .NET. Un <c>null</c> de
+        /// JSON también es <see langword="null"/>: la capa tipada no los distingue, como Python y PHP. Un JSON que no
+        /// tiene la forma de <typeparamref name="T"/> lanza <see cref="Pedido.ErrorDeCuerpoIlegible"/> (un
+        /// <see cref="ErrorDeApi"/> con el status y un mensaje fijo), y nunca deja escapar una
+        /// <see cref="JsonException"/>. Un surrogate escapado sin pareja ya no llega hasta aquí: U3 lo leyó como U+FFFD.
         /// </summary>
         internal static T LeerRespuesta<T>(string operacionId, RespuestaCruda respuesta)
         {
-            if (respuesta.Datos is not JsonElement datos) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
+            if (respuesta.Datos is not JsonElement datos) return default!;
             T? valor;
             try
             {
@@ -219,8 +222,7 @@ namespace Enrolamiento
             {
                 throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
             }
-            if (valor is null) throw Pedido.ErrorDeCuerpoIlegible(operacionId, respuesta);
-            return valor;
+            return valor!;
         }
 
         /// <summary>
@@ -340,8 +342,40 @@ namespace Enrolamiento
                 RequestHeaderEncodingSelector = (_, _) => Encoding.Latin1,
             };
 #else
-            return new HttpClientHandler();
+            return CrearSocketsHttpHandlerPorReflexion() ?? new HttpClientHandler();
 #endif
         }
+
+#if !NET5_0_OR_GREATER
+        /// <summary>
+        /// El destino <c>netstandard2.0</c> corriendo en .NET 5 o posterior (o en .NET Core 3.1, que también lo carga): un
+        /// <c>SocketsHttpHandler</c> con los valores de cabecera en Latin-1 (sdk-conformance, GUIDELINES §11), como el
+        /// destino <c>net8.0</c>. Sin él, <see cref="HttpClientHandler"/> rechaza todo carácter fuera de ASCII («Request
+        /// headers must contain only ASCII characters»). Se arma por reflexión porque <c>netstandard2.0</c> no ve el
+        /// tipo. En .NET Framework no existe y se usa <see cref="HttpClientHandler"/>, que ya escribe Latin-1.
+        /// <see langword="null"/> si el runtime no tiene <c>RequestHeaderEncodingSelector</c>.
+        /// </summary>
+        private static HttpMessageHandler? CrearSocketsHttpHandlerPorReflexion()
+        {
+            try
+            {
+                var tipo = typeof(HttpClientHandler).Assembly.GetType("System.Net.Http.SocketsHttpHandler", false);
+                var selector = tipo?.GetProperty("RequestHeaderEncodingSelector");
+                if (tipo is null || selector is null) return null;
+                var handler = (HttpMessageHandler)Activator.CreateInstance(tipo)!;
+                var latin1 = typeof(ClienteEnrolamiento).GetMethod(nameof(Latin1), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+                selector.SetValue(handler, Delegate.CreateDelegate(selector.PropertyType, latin1));
+                tipo.GetProperty("PooledConnectionLifetime")?.SetValue(handler, TimeSpan.FromMinutes(2));
+                return handler;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>La codificación de un valor de cabecera: Latin-1 (la validación rechaza lo que está sobre U+00FF).</summary>
+        private static Encoding Latin1(string nombre, HttpRequestMessage pedido) => Encoding.GetEncoding(28591);
+#endif
     }
 }

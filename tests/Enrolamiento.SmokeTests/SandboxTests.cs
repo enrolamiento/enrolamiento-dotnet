@@ -20,7 +20,7 @@ namespace Enrolamiento.SmokeTests
                 Ambiente = Ambiente.Homologacion,
             });
             var stats = await cliente.Certificaciones.V1.StatsAsync();
-            Assert.True(stats.Total > 0);
+            Assert.True(stats!.Total > 0);
         }
     }
 }

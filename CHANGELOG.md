@@ -6,6 +6,56 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+Las conductas que fijan las pautas comunes de los SDK oficiales con los vectores `vectors-v4`
+([GUIDELINES.md](https://github.com/enrolamiento/sdk-conformance/blob/vectors-v4/GUIDELINES.md)), iguales en todos los
+SDK.
+
+### Cambiado
+
+- **Un 2xx «sin datos» devuelve `null` en los métodos tipados, no lanza.** Un cuerpo vacío, con solo blanco de JSON o
+  con solo un BOM, y también el JSON `null`, dan `null` en todo método `…Async`, aunque la operación declare una
+  respuesta. Por eso cada método devuelve ahora un tipo anulable: `Task<Certificacion?>`, `Task<string?>`,
+  `Task<IReadOnlyList<Certificacion>?>`, y `Task<bool?>` y `Task<int?>` donde antes era `Task<bool>` y `Task<int>`
+  (los 10 métodos que devuelven un booleano y `Caf.OlvidarMemoriaAsync`). Un código que hace
+  `bool ok = await cliente.Caf.AnularAsync(…)` deja de compilar: use `bool? ok` y decida qué hacer con `null`. Hasta
+  la 0.2.0 los dos casos lanzaban `ErrorDeApi` con el texto propio «el SDK no puede leer»; ese texto queda para un
+  JSON que no tiene la forma de la respuesta, y ya no dice «vacío, null o». La entrada por diccionario no cambia.
+  Sección 5 de las pautas.
+- **El `User-Agent` de `Cabeceras` ya no reemplaza el del SDK**: va detrás, separado por un espacio
+  (`enrolamiento-dotnet/<VERSION> mi-erp/2.3`), sin el espacio ni los tabuladores de los extremos; vacío, no agrega
+  nada. El de `OpcionesLlamada.Cabeceras` gana al de `OpcionesCliente.Cabeceras`, sin importar las mayúsculas del
+  nombre. Hasta la 0.2.0 lo reemplazaba. Sección 11 de las pautas.
+- **El `null` de JSON es un valor ausente en una cabecera y en `ambiente`**, en la entrada por diccionario. Un
+  parámetro de cabecera con un `JsonElement` `null` (`["consultarSii"] = null` leído de un JSON) no se envía; hasta la
+  0.2.0 lanzaba `ErrorDeConfiguracion`. Un `ambiente` así toma el de `OpcionesCliente.Ambiente` o, si no hay, lanza el
+  `ErrorDeConfiguracion` de siempre por falta de ambiente; hasta la 0.2.0 lanzaba por un valor que no es 0 ni 1. En la
+  query ya era así; en el cuerpo, `null` sigue yendo como `null`, y una clave desconocida en `null` sigue siendo un
+  error. Sección 3 de las pautas, «Ausente y nulo».
+- **`Webhooks.Verificar` lee la fecha con las reglas del calendario, y acepta un desfase hasta `±23:59`.** Rechaza el
+  30 de febrero, el 29 de febrero de un año que no es bisiesto, el 31 de noviembre, las `24:00`, el minuto 60 o un
+  desfase de 24 horas; hasta la 0.2.0 también los rechazaba, pero además rechazaba un desfase de más de 14 horas
+  (`+23:59`), que la guía acepta. De la fracción de segundo cuentan los milisegundos. Sección 7 de las pautas.
+- **`Webhooks.Verificar` rechaza un surrogate escapado sin pareja en cualquier parte del cuerpo** (`"\ud800"` en un
+  valor, en una clave, también en una clave repetida que pierde), con `ErrorDeFirma`. Hasta la 0.2.0 lo rechazaba solo
+  en `evento`. Un par válido y `"\\ud800"` (la barra escapada) no cambian. **Con una clave repetida gana la última,
+  entera**, también en `Cuerpo`, que ya no trae las dos. Sección 7 de las pautas.
+- **Un carácter de U+0080 a U+00FF en un valor de cabecera sale como un byte en Latin-1** (`ñ` es 0xF1), también con
+  el destino `netstandard2.0` cuando corre en .NET Core 3.1 o .NET 5 y posteriores: su handler compartido es ahora un
+  `SocketsHttpHandler` con los valores en Latin-1, como el de `net8.0`. Hasta la 0.2.0 ese destino, en esos runtimes,
+  lanzaba `ErrorDeConexion` («Request headers must contain only ASCII characters») sin enviar el pedido. En `net8.0` y
+  en .NET Framework no cambia: ya salía en Latin-1. Con un `HttpClient` propio (`OpcionesCliente.HttpClient`), la
+  codificación es la de su handler. Sección 11 de las pautas.
+
+### Repositorio
+
+- El ejecutor de conformidad lee el formato 2 de `parametros.json` (las `cabeceras` de las opciones,
+  `queryCodificada` y `userAgentDelIntegrador`) y el formato 3 de `reintentos.json` (`sinDatos`, que comprueba también
+  en el método tipado), y compara la query sin decodificar y el `User-Agent`. La CI lo corre contra la
+  etiqueta `vectors-v4` de sdk-conformance.
+- `src/Enrolamiento/CompatibilitySuppressions.xml` deja pasar en `dotnet pack` el cambio de `Task<bool>` y
+  `Task<int>` a `Task<bool?>` y `Task<int?>` frente a la 0.2.0. Se borra cuando `PackageValidationBaselineVersion` ya
+  es una versión publicada con el cambio.
+
 ## 0.2.0 - 2026-12-09
 
 ### Cambiado

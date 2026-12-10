@@ -126,6 +126,7 @@ namespace Enrolamiento.Tests
 
             var stats = await cliente.Certificaciones.V1.StatsAsync();
 
+            Assert.NotNull(stats);
             Assert.Equal(3970, stats.Total);
             Assert.Equal("https://api.enrolamiento.cl/v1/certificaciones/stats", Assert.Single(transporte.Pedidos).Url);
         }
@@ -440,11 +441,12 @@ namespace Enrolamiento.Tests
             using var http = new HttpClient(transporte);
             using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
 
-            IReadOnlyList<Certificacion> lista = await cliente.Certificaciones.V1.BuscarAsync(
+            IReadOnlyList<Certificacion>? lista = await cliente.Certificaciones.V1.BuscarAsync(
                 new CertificacionesV1BuscarParametros { pagina = 1, cantidadPorPagina = 10, Estapa = "Inicio" });
-            bool anulado = await cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 });
-            int olvidados = await cliente.Caf.OlvidarMemoriaAsync(new CafOlvidarMemoriaParametros { rut = "11111111-1" });
+            bool? anulado = await cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 });
+            int? olvidados = await cliente.Caf.OlvidarMemoriaAsync(new CafOlvidarMemoriaParametros { rut = "11111111-1" });
 
+            Assert.NotNull(lista);
             Assert.NotEmpty(lista);
             Assert.True(anulado);
             Assert.Equal(3, olvidados);
@@ -452,9 +454,6 @@ namespace Enrolamiento.Tests
         }
 
         [Theory]
-        [InlineData("")]
-        [InlineData("   ")]
-        [InlineData("null")]
         [InlineData("\"no es un objeto\"")]
         [InlineData("{\"Total\":\"tres mil\"}")]
         [InlineData("[1,2]")]
@@ -489,8 +488,6 @@ namespace Enrolamiento.Tests
         }
 
         [Theory]
-        [InlineData("")]
-        [InlineData("null")]
         [InlineData("{\"no\":\"es base64\"}")]
         [InlineData("<html><body>DTE-OFGA</body></html>")]
         public async Task DescargarCon2xxIlegibleNoSeReintentaYDiceQuePudoTimbrar(string cuerpo)
@@ -512,11 +509,11 @@ namespace Enrolamiento.Tests
 
         /// <summary>
         /// El texto propio de .NET para un 2xx que el SDK no puede leer como la respuesta de la operación: JSON con otra
-        /// forma, <c>null</c> o «sin datos» donde el método promete un valor. No es el de sdk-conformance, que es solo
-        /// para un cuerpo que no es JSON (Ruling R2).
+        /// forma. No es el de sdk-conformance, que es solo para un cuerpo que no es JSON (Ruling R2). «Sin datos» y el
+        /// <c>null</c> de JSON no son error: son <see langword="null"/>.
         /// </summary>
         private const string CuerpoIlegible =
-            "La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no puede leer: vacío, null o " +
+            "La API respondió con éxito (status 2xx), pero con un cuerpo que el SDK no puede leer: " +
             "distinto del JSON que espera la operación. La operación pudo realizarse: verifique su resultado antes de " +
             "repetirla, porque repetirla podría hacerla dos veces (por ejemplo, timbrar folios otra vez). El SDK no " +
             "la reintenta. El cuerpo recibido está en Cuerpo.";
@@ -525,11 +522,7 @@ namespace Enrolamiento.Tests
         [InlineData("{\"Total\":\"tres mil\"}")]
         [InlineData("[1,2]")]
         [InlineData("\"no es un objeto\"")]
-        [InlineData("null")]
-        [InlineData("")]
-        [InlineData("\uFEFF")]
-        [InlineData(" \r\n")]
-        public async Task UnJsonConOtraFormaONadaDondeSeEsperaUnValorTieneElTextoPropioDeDotNet(string cuerpo)
+        public async Task UnJsonConOtraFormaTieneElTextoPropioDeDotNet(string cuerpo)
         {
             var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, cuerpo));
             using var http = new HttpClient(transporte);
@@ -584,19 +577,95 @@ namespace Enrolamiento.Tests
             Assert.Equal("a\uFFFD", await cliente.Caf.DescargarAsync(Descargar()));
         }
 
-        [Fact]
-        public async Task UnBooleanoNuloEsErrorDeApi()
+        // --- «Sin datos» (sdk-conformance, GUIDELINES §5): null en todo método tipado, también los de tipo valor ---
+
+        public static TheoryData<int, string> RespuestasSinDatos() => new TheoryData<int, string>
         {
-            var transporte = new TransporteFalso(Respuesta("null"));
+            { 200, "" },
+            { 200, " \t\r\n" },
+            { 200, "\uFEFF" },
+            { 200, "\uFEFF \n" },
+            { 201, "" },
+            { 204, "" },
+        };
+
+        [Theory]
+        [MemberData(nameof(RespuestasSinDatos))]
+        public async Task Un2xxSinDatosDevuelveNullEnUnMetodoQueDevuelveUnModelo(int status, string cuerpo)
+        {
+            // stats es idempotente y MaxReintentos está en el tope: «sin datos» no es un error y no se reintenta.
+            var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(status, cuerpo));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.MaxReintentos = 10);
+
+            Assert.Null(await cliente.Certificaciones.V1.StatsAsync());
+            Assert.Single(transporte.Pedidos);
+        }
+
+        [Theory]
+        [MemberData(nameof(RespuestasSinDatos))]
+        public async Task Un2xxSinDatosDevuelveNullEnMetodosDeTipoValorTextoYLista(int status, string cuerpo)
+        {
+            var transporte = new TransporteFalso(
+                TransporteFalso.Respuesta.Json(status, cuerpo),
+                TransporteFalso.Respuesta.Json(status, cuerpo),
+                TransporteFalso.Respuesta.Json(status, cuerpo),
+                TransporteFalso.Respuesta.Json(status, cuerpo));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o =>
+            {
+                o.Ambiente = Ambiente.Homologacion;
+                o.MaxReintentos = 10;
+            });
+
+            bool? anulado = await cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 });
+            int? olvidados = await cliente.Caf.OlvidarMemoriaAsync(new CafOlvidarMemoriaParametros { rut = "11111111-1" });
+            string? caf = await cliente.Caf.DescargarAsync(Descargar());
+            IReadOnlyList<Certificacion>? lista = await cliente.Certificaciones.V1.BuscarAsync(
+                new CertificacionesV1BuscarParametros { pagina = 1, cantidadPorPagina = 10 });
+
+            Assert.Null(anulado);
+            Assert.Null(olvidados);
+            Assert.Null(caf);
+            Assert.Null(lista);
+            // Uno por llamada: caf.descargar no es idempotente, y un «sin datos» no se repite.
+            Assert.Equal(4, transporte.Pedidos.Count);
+        }
+
+        [Fact]
+        public async Task ElJsonNullEsNullEnLaCapaTipadaComoSinDatos()
+        {
+            var transporte = new TransporteFalso(Respuesta("null"), Respuesta("null"), Respuesta(" null "), Respuesta("\uFEFFnull"));
             using var http = new HttpClient(transporte);
             using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
 
-            var error = await Assert.ThrowsAsync<ErrorDeApi>(() =>
-                cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 }));
-
-            Assert.Equal(200, error.Status);
-            AssertDiceQuePudoRealizarse(error, "null");
+            Assert.Null(await cliente.Caf.AnularAsync(new CafAnularParametros { rut = "11111111-1", tipoDocumento = 33, inicio = 1, fin = 2 }));
+            Assert.Null(await cliente.Certificaciones.V1.StatsAsync());
+            Assert.Null(await cliente.Caf.OlvidarMemoriaAsync(new CafOlvidarMemoriaParametros { rut = "11111111-1" }));
+            Assert.Null(await cliente.Caf.DescargarAsync(Descargar()));
         }
+
+#if NET6_0_OR_GREATER
+        [Fact]
+        public void LosMetodosTipadosDevuelvenUnTipoAnulable()
+        {
+            // Un tipo valor tiene que ser Nullable<T>: con bool, «sin datos» sería un false que nadie distingue.
+            var contexto = new NullabilityInfoContext();
+            foreach (var metodo in MetodosDeLosGrupos().Values)
+            {
+                var resultado = metodo.ReturnType.GetGenericArguments().Single();
+                if (resultado.IsValueType)
+                {
+                    Assert.True(Nullable.GetUnderlyingType(resultado) != null, metodo.DeclaringType!.Name + "." + metodo.Name + " devuelve " + resultado.Name);
+                }
+                else
+                {
+                    var info = contexto.Create(metodo.ReturnParameter).GenericTypeArguments.Single();
+                    Assert.True(info.ReadState == NullabilityState.Nullable, metodo.DeclaringType!.Name + "." + metodo.Name + " no devuelve un tipo anulable");
+                }
+            }
+        }
+#endif
 
         [Fact]
         public void ElComentarioDeAmbienteEsElDelSdkNoElDelContrato()
@@ -621,7 +690,7 @@ namespace Enrolamiento.Tests
         // --- La forma de la superficie, contra el catálogo ---
 
         /// <summary>Los métodos <c>…Async</c> públicos de los grupos del cliente, por camino (<c>Certificaciones.V1.StatsAsync</c>).</summary>
-        private static Dictionary<string, MethodInfo> MetodosDeLosGrupos()
+        internal static Dictionary<string, MethodInfo> MetodosDeLosGrupos()
         {
             var metodos = new Dictionary<string, MethodInfo>(StringComparer.Ordinal);
             void Recorrer(Type tipo, string camino)
@@ -641,7 +710,7 @@ namespace Enrolamiento.Tests
             return metodos;
         }
 
-        private static string CaminoDe(Operacion op) =>
+        internal static string CaminoDe(Operacion op) =>
             string.Concat(op.Grupo.Select(g => Pascal(g) + ".")) + Pascal(op.Nombre) + "Async";
 
         private static string ClaseDeParametros(Operacion op) =>

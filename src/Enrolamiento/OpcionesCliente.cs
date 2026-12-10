@@ -39,7 +39,11 @@ namespace Enrolamiento
         /// </summary>
         public int? EsperaMaximaMs { get; set; }
 
-        /// <summary>Cabeceras que se suman a cada pedido. Las de la llamada ganan.</summary>
+        /// <summary>
+        /// Cabeceras que se suman a cada pedido. Las de la llamada ganan. Un valor <c>null</c> no se envía. Un
+        /// <c>User-Agent</c> no reemplaza el del SDK: va detrás, separado por un espacio
+        /// (<c>enrolamiento-dotnet/&lt;VERSION&gt; mi-erp/2.3</c>).
+        /// </summary>
         public IDictionary<string, string>? Cabeceras { get; set; }
 
         /// <summary>

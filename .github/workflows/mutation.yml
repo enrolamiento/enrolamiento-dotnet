@@ -43,11 +43,11 @@ jobs:
             8.0.x
             10.0.x
       # Los vectores de conformidad también matan mutantes (por el camino real del cliente): los mismos de ci.yml.
-      - name: Conformance vectors (vectors-v3)
+      - name: Conformance vectors (vectors-v4)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: vectors-v3
+          ref: vectors-v4
           path: sdk-conformance
           persist-credentials: false
       - name: Restore Stryker.NET

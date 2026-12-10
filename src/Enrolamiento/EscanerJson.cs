@@ -73,6 +73,13 @@ namespace Enrolamiento
             return copia is null ? json : new string(copia);
         }
 
+        /// <summary>
+        /// <see langword="true"/> si <paramref name="json"/> trae, en un texto o una clave, un escape
+        /// <c>\uD800</c>–<c>\uDFFF</c> sin pareja: lo que <see cref="SinSurrogatesSueltos"/> cambiaría. Lo usan los
+        /// webhooks, que lo rechazan en vez de repararlo (sdk-conformance, GUIDELINES §7).
+        /// </summary>
+        internal static bool TieneSurrogatesSueltos(string json) => !ReferenceEquals(SinSurrogatesSueltos(json), json);
+
         /// <summary>Los cuatro dígitos hexadecimales desde <paramref name="inicio"/>, o -1 si no están.</summary>
         private static int Hexadecimal(string texto, int inicio)
         {

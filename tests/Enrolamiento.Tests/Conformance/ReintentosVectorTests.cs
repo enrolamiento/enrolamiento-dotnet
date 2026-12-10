@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +13,9 @@ namespace Enrolamiento.Tests.Conformance
     /// <summary>
     /// Los casos de <c>reintentos.json</c>, según la sección «<c>reintentos.json</c>» del README de los vectores: el
     /// transporte devuelve la secuencia del caso, la espera no espera y el azar vale 0,5. En el formato 2, si el caso trae
-    /// <c>esperado.datos</c>, compara el valor JSON leído del 2xx (<see cref="RespuestaCruda.Datos"/>).
+    /// <c>esperado.datos</c>, compara el valor JSON leído del 2xx (<see cref="RespuestaCruda.Datos"/>). En el formato 3,
+    /// con <c>esperado.sinDatos</c>, la llamada no devolvió datos y el método tipado de la operación devuelve
+    /// <see langword="null"/>, aunque declare un tipo de respuesta.
     /// </summary>
     public class ReintentosVectorTests
     {
@@ -61,6 +64,12 @@ namespace Enrolamiento.Tests.Conformance
                     var leidos = Assert.NotNull(respuesta.Datos);
                     Assert.True(Vectores.IgualJson(datos, leidos), $"datos: se esperaba {datos.GetRawText()} y llegó {leidos.GetRawText()}");
                 }
+                // Formato 3: «sin datos» no es un error ni un valor, en la entrada por diccionario ni en la capa tipada.
+                if (esperado.TryGetProperty("sinDatos", out _))
+                {
+                    Assert.Null(respuesta.Datos);
+                    Assert.Null(LeerComoElMetodoTipado(operacion, respuesta));
+                }
             }
             Assert.Equal(esperado.GetProperty("intentos").GetInt32(), transporte.Pedidos.Count);
             // Cada reintento repite el mismo pedido; Query lanza si un parámetro se repite.
@@ -71,6 +80,18 @@ namespace Enrolamiento.Tests.Conformance
                 Assert.Equal(primero.Query, pedido.Query);
                 Assert.Equal(primero.Cuerpo, pedido.Cuerpo);
             }
+        }
+
+        /// <summary>
+        /// Lo que devolvería el método <c>…Async</c> generado de <paramref name="operacion"/> con
+        /// <paramref name="respuesta"/>: <see cref="ClienteEnrolamiento.LeerRespuesta{T}"/> con su tipo de respuesta.
+        /// </summary>
+        private static object? LeerComoElMetodoTipado(string operacion, RespuestaCruda respuesta)
+        {
+            var metodo = CapaTipadaTests.MetodosDeLosGrupos()[CapaTipadaTests.CaminoDe(Catalogo.Operaciones[operacion])];
+            var tipo = metodo.ReturnType.GetGenericArguments().Single();
+            var leer = typeof(ClienteEnrolamiento).GetMethod(nameof(ClienteEnrolamiento.LeerRespuesta), BindingFlags.NonPublic | BindingFlags.Static)!;
+            return leer.MakeGenericMethod(tipo).Invoke(null, new object[] { operacion, respuesta });
         }
     }
 }

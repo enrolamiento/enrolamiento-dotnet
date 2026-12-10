@@ -62,7 +62,7 @@ namespace Enrolamiento.Tests
             largada.Set();
             var resultados = await Task.WhenAll(tareas);
 
-            Assert.All(resultados, r => Assert.Equal(1, r.Total));
+            Assert.All(resultados, r => Assert.Equal(1, r!.Total));
             Assert.Equal(llamadas, transporte.Pedidos.Count);
             var esperado = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("11111111-1:apikey-de-prueba"));
             Assert.Equal(new[] { esperado }, transporte.Pedidos.Select(p => p.Cabecera("Authorization")).Distinct());
@@ -80,6 +80,223 @@ namespace Enrolamiento.Tests
             Assert.Equal("enrolamiento-dotnet/0.2.0", pedido.Cabecera("User-Agent"));
             Assert.Equal("application/json", pedido.Cabecera("Accept"));
             Assert.Null(pedido.Cabecera("Content-Type"));
+        }
+
+        // --- El User-Agent del integrador va detrás del del SDK (sdk-conformance, GUIDELINES §11) ---
+
+        private static string UserAgentDelSdk => "enrolamiento-dotnet/" + ClienteEnrolamiento.VERSION;
+
+        private static async Task<string?> UserAgentEnviado(IDictionary<string, string>? delCliente, IDictionary<string, string>? deLaLlamada)
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Cabeceras = delCliente);
+            await Enviar(cliente, "certificaciones_v1_stats", Stats, deLaLlamada is null ? null : new OpcionesLlamada { Cabeceras = deLaLlamada });
+            var pedido = Assert.Single(transporte.Pedidos);
+            Assert.Single(pedido.Cabeceras, c => c.Key.Equals("User-Agent", StringComparison.OrdinalIgnoreCase));
+            return pedido.Cabecera("User-Agent");
+        }
+
+        [Fact]
+        public async Task ElUserAgentDelClienteVaDetrasDelDelSdk()
+        {
+            Assert.Equal(UserAgentDelSdk + " mi-erp/2.3",
+                await UserAgentEnviado(new Dictionary<string, string> { ["User-Agent"] = "mi-erp/2.3" }, null));
+        }
+
+        [Fact]
+        public async Task ElUserAgentDeLaLlamadaGanaAlDelClienteSinImportarMayusculas()
+        {
+            Assert.Equal(UserAgentDelSdk + " llamada/2.0 (soporte@ejemplo.cl)", await UserAgentEnviado(
+                new Dictionary<string, string> { ["User-Agent"] = "cliente/1.0" },
+                new Dictionary<string, string> { ["uSER-aGENT"] = "llamada/2.0 (soporte@ejemplo.cl)" }));
+        }
+
+        [Theory]
+        [InlineData(" \t mi-erp/2.3 \t", " mi-erp/2.3")]
+        [InlineData("mi-erp/2.3\t", " mi-erp/2.3")]
+        [InlineData("", "")]
+        [InlineData("   ", "")]
+        [InlineData("\t", "")]
+        public async Task ElUserAgentDelIntegradorSinElBlancoDeLosExtremos(string delIntegrador, string detras)
+        {
+            Assert.Equal(UserAgentDelSdk + detras,
+                await UserAgentEnviado(new Dictionary<string, string> { ["User-Agent"] = delIntegrador }, null));
+        }
+
+        [Fact]
+        public async Task UnUserAgentNullEnLaLlamadaDejaElDelCliente()
+        {
+            Assert.Equal(UserAgentDelSdk + " mi-erp/2.3", await UserAgentEnviado(
+                new Dictionary<string, string> { ["User-Agent"] = "mi-erp/2.3" },
+                new Dictionary<string, string> { ["User-Agent"] = null! }));
+        }
+
+        [Theory]
+        [InlineData("mi-erp/2.3\r\nX-Inyectada: 1")]
+        [InlineData("mi-erp\n2.3")]
+        [InlineData("mi-erp\u00002.3")]
+        [InlineData("mi-erp\u007F2.3")]
+        [InlineData("mi-erp \u20AC")]
+        public async Task UnUserAgentConControlesOFueraDeLatin1NoSeEnvia(string valor)
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Cabeceras = new Dictionary<string, string> { ["User-Agent"] = valor });
+            var error = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => Enviar(cliente, "certificaciones_v1_stats", Stats));
+            Assert.Empty(transporte.Pedidos);
+            Assert.DoesNotContain("mi-erp", error.Message);
+        }
+
+        /// <summary>
+        /// Los bytes de las cabeceras que escribe HttpClient en el socket (hasta la línea vacía), contra un servidor local
+        /// que responde <c>200 {}</c>. No sale a la red.
+        /// </summary>
+        private static async Task<byte[]> CabecerasEnElSocket(
+            Action<OpcionesCliente> ajustar, string operacion, Dictionary<string, object?> parametros)
+        {
+            var servidor = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            servidor.Start();
+            try
+            {
+                var opciones = new OpcionesCliente
+                {
+                    Usuario = "11111111-1",
+                    Apikey = "apikey-de-prueba",
+                    UrlBase = "http://127.0.0.1:" + ((System.Net.IPEndPoint)servidor.LocalEndpoint).Port,
+                    MaxReintentos = 0,
+                };
+                ajustar(opciones);
+                using var cliente = new ClienteEnrolamiento(opciones);
+                var aceptada = servidor.AcceptTcpClientAsync();
+                var pedido = Enviar(cliente, operacion, parametros);
+                var primero = await Task.WhenAny(aceptada, pedido, Task.Delay(TimeSpan.FromSeconds(10)));
+                if (primero == pedido) await pedido;
+                Assert.True(primero == aceptada, "El servidor local no recibió la conexión.");
+                using var conexion = await aceptada;
+                var flujo = conexion.GetStream();
+                var leido = new List<byte>();
+                var bufer = new byte[4096];
+                while (!TerminaLaCabecera(leido))
+                {
+                    var n = await flujo.ReadAsync(bufer, 0, bufer.Length);
+                    if (n == 0) break;
+                    leido.AddRange(bufer.Take(n));
+                }
+                var respuesta = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+                await flujo.WriteAsync(respuesta, 0, respuesta.Length);
+                await pedido;
+                var fin = IndiceDeLineaVacia(leido);
+                return leido.Take(fin < 0 ? leido.Count : fin).ToArray();
+            }
+            finally
+            {
+                servidor.Stop();
+            }
+        }
+
+        private static int IndiceDeLineaVacia(List<byte> bytes)
+        {
+            for (var i = 0; i + 3 < bytes.Count; i++)
+            {
+                if (bytes[i] == '\r' && bytes[i + 1] == '\n' && bytes[i + 2] == '\r' && bytes[i + 3] == '\n') return i;
+            }
+            return -1;
+        }
+
+        private static bool TerminaLaCabecera(List<byte> bytes) => IndiceDeLineaVacia(bytes) >= 0;
+
+        /// <summary>Las líneas de cabecera leídas byte a byte como Latin-1: cada byte es un carácter, sin decodificar UTF-8.</summary>
+        private static string[] LineasEnLatin1(byte[] bytes) =>
+            new string(bytes.Select(b => (char)b).ToArray()).Split(new[] { "\r\n" }, StringSplitOptions.None);
+
+        [Fact]
+        public async Task ElUserAgentVaAsiEnElPedidoReal()
+        {
+            // Lo que escribe HttpClient en el socket, no lo que devuelve HttpHeaders: los productos van separados por un
+            // espacio, sin coma.
+            var bytes = await CabecerasEnElSocket(
+                o => o.Cabeceras = new Dictionary<string, string> { ["User-Agent"] = "mi-erp/2.3 (soporte@ejemplo.cl)" },
+                "certificaciones_v1_stats", Stats);
+            var userAgent = Assert.Single(LineasEnLatin1(bytes), l => l.StartsWith("User-Agent:", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("User-Agent: " + UserAgentDelSdk + " mi-erp/2.3 (soporte@ejemplo.cl)", userAgent);
+        }
+
+        /// <summary>
+        /// Un carácter de U+0080 a U+00FF en un valor de cabecera va como un byte en Latin-1 (sdk-conformance, GUIDELINES
+        /// §11): <c>ñ</c> es 0xF1, no los dos bytes de UTF-8 (C3 B1). Vale para las <c>Cabeceras</c> y para un parámetro
+        /// de cabecera.
+        /// </summary>
+        [Fact]
+        public async Task UnCaracterDeLatin1EnUnaCabeceraVaComoUnByte()
+        {
+            var parametros = CafDescargar();
+            parametros["consultarSii"] = "año\u00FF";
+            var bytes = await CabecerasEnElSocket(
+                o => o.Cabeceras = new Dictionary<string, string> { ["X-Traza"] = "niño\u00A0é" },
+                "caf_v1_descargar", parametros);
+
+            var lineas = LineasEnLatin1(bytes);
+            Assert.Contains("X-Traza: ni\u00F1o\u00A0\u00E9", lineas);
+            Assert.Contains("X-Consultar-Sii: a\u00F1o\u00FF", lineas);
+            Assert.DoesNotContain((byte)0xC3, bytes);
+        }
+
+        // --- null es ausente en la query, en una cabecera y en ambiente (sdk-conformance, GUIDELINES §3) ---
+
+        private static object Nulo() => System.Text.Json.JsonDocument.Parse("null").RootElement.Clone();
+
+        [Fact]
+        public async Task UnNullDeJsonEnUnParametroDeCabeceraNoSeEnvia()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+            var parametros = CafDescargar();
+            parametros["consultarSii"] = Nulo();
+            parametros["ultimoFolio"] = Nulo();
+            await Enviar(cliente, "caf_v1_descargar", parametros);
+            var pedido = Assert.Single(transporte.Pedidos);
+            Assert.Null(pedido.Cabecera("X-Consultar-Sii"));
+            Assert.False(pedido.Query.ContainsKey("ultimoFolio"));
+        }
+
+        [Fact]
+        public async Task UnNullDeJsonEnAmbienteTomaElDelCliente()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Produccion);
+            var parametros = CafDescargar();
+            parametros["ambiente"] = Nulo();
+            await Enviar(cliente, "caf_v1_descargar", parametros);
+            Assert.Equal("1", Assert.Single(transporte.Pedidos).Query["ambiente"]);
+        }
+
+        [Fact]
+        public async Task UnNullDeJsonEnAmbienteSinElDelClienteEsQueFalta()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+            var parametros = CafDescargar();
+            parametros["ambiente"] = Nulo();
+            var error = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => Enviar(cliente, "caf_v1_descargar", parametros));
+            Assert.Contains("falta `ambiente`", error.Message);
+            Assert.Empty(transporte.Pedidos);
+        }
+
+        [Fact]
+        public async Task UnNullDeJsonEnAmbienteDeUnaOperacionSinAmbienteSigueSiendoDesconocido()
+        {
+            var transporte = TransporteFalso.Ok();
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http, o => o.Ambiente = Ambiente.Homologacion);
+            var parametros = Consultar("11111111-1");
+            parametros["ambiente"] = Nulo();
+            var error = await Assert.ThrowsAsync<ErrorDeConfiguracion>(() => Enviar(cliente, "certificaciones_v1_consultar", parametros));
+            Assert.Contains("la operación no recibe `ambiente`", error.Message);
+            Assert.Empty(transporte.Pedidos);
         }
 
         [Fact]

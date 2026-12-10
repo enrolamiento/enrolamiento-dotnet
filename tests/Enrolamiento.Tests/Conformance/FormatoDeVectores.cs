@@ -14,14 +14,17 @@ namespace Enrolamiento.Tests.Conformance
     /// </summary>
     internal static class FormatoDeVectores
     {
-        /// <summary>Los archivos de casos y las versiones de su formato que este ejecutor entiende. El formato 2 amplía el 1.</summary>
+        /// <summary>
+        /// Los archivos de casos y las versiones de su formato que este ejecutor entiende. Cada formato amplía el anterior:
+        /// el 2 de <c>parametros.json</c> y el 3 de <c>reintentos.json</c> son de <c>vectors-v4</c>.
+        /// </summary>
         internal static readonly IReadOnlyDictionary<string, int[]> VersionesConocidas = new Dictionary<string, int[]>
         {
             ["webhooks"] = new[] { 1 },
             ["ambiente"] = new[] { 1 },
-            ["parametros"] = new[] { 1 },
+            ["parametros"] = new[] { 1, 2 },
             ["errores"] = new[] { 1, 2 },
-            ["reintentos"] = new[] { 1, 2 },
+            ["reintentos"] = new[] { 1, 2, 3 },
         };
 
         /// <summary>Las versiones del corpus de UTF-8 (<c>utf8-corpus.json</c>) que este ejecutor entiende.</summary>
@@ -118,10 +121,19 @@ namespace Enrolamiento.Tests.Conformance
                 case "ambiente":
                 case "parametros":
                 {
-                    ComprobarClaves($"{donde}, entrada", entrada, Llamada.Concat(new[] { "ambienteDelCliente" }).ToArray());
+                    // El formato 2 de parametros.json (vectors-v4) suma las cabeceras de las opciones, la query codificada y
+                    // el User-Agent del integrador.
+                    var formato2 = archivo == "parametros" && version >= 2;
+                    var opciones = formato2 ? new[] { "opcionesDelCliente", "opcionesDeLlamada" } : Array.Empty<string>();
+                    ComprobarClaves($"{donde}, entrada", entrada, Llamada.Concat(new[] { "ambienteDelCliente" }).ToArray(), opciones);
+                    foreach (var clave in opciones)
+                    {
+                        if (entrada.TryGetProperty(clave, out var deOpciones)) ComprobarOpciones($"{donde}, {clave}", deOpciones);
+                    }
                     if (EsVerdadero(esperado, "envia"))
                     {
-                        ComprobarClaves($"{donde}, esperado", esperado, new[] { "envia", "metodoHttp", "ruta", "query", "cuerpo" }, new[] { "cabeceras" });
+                        var extras = formato2 ? new[] { "cabeceras", "queryCodificada", "userAgentDelIntegrador" } : new[] { "cabeceras" };
+                        ComprobarClaves($"{donde}, esperado", esperado, new[] { "envia", "metodoHttp", "ruta", "query", "cuerpo" }, extras);
                     }
                     else
                     {
@@ -146,7 +158,17 @@ namespace Enrolamiento.Tests.Conformance
                     if (respuestas.ValueKind != JsonValueKind.Array) throw new InvalidOperationException($"{donde}: respuestas no es un arreglo");
                     var i = 0;
                     foreach (var respuesta in respuestas.EnumerateArray()) ComprobarRespuesta($"{donde}, respuesta {++i}", respuesta, version);
-                    ComprobarClaves($"{donde}, esperado", esperado, new[] { "intentos" }, version == 1 ? new[] { "lanza" } : new[] { "lanza", "datos" });
+                    ComprobarClaves($"{donde}, esperado", esperado, new[] { "intentos" },
+                        version == 1 ? new[] { "lanza" } : version == 2 ? new[] { "lanza", "datos" } : new[] { "lanza", "datos", "sinDatos" });
+                    // Formato 3: `sinDatos` es true, y nunca junto a `datos` ni a `lanza`.
+                    if (esperado.TryGetProperty("sinDatos", out var sinDatos))
+                    {
+                        if (sinDatos.ValueKind != JsonValueKind.True) throw new InvalidOperationException($"{donde}: sinDatos tiene que ser true");
+                        if (esperado.TryGetProperty("datos", out _) || esperado.TryGetProperty("lanza", out _))
+                        {
+                            throw new InvalidOperationException($"{donde}: sinDatos no va con datos ni con lanza");
+                        }
+                    }
                     return;
                 }
             }
@@ -175,6 +197,18 @@ namespace Enrolamiento.Tests.Conformance
             var conBytes = respuesta.TryGetProperty("cuerpoBase64", out var base64);
             if (conTexto == conBytes) throw new InvalidOperationException($"{donde}: una respuesta trae cuerpo o cuerpoBase64, exactamente uno");
             if (conBytes) BytesDeBase64(donde + ", cuerpoBase64", base64);
+        }
+
+        /// <summary>Las opciones de un caso de envío (formato 2 de <c>parametros.json</c>): solo <c>cabeceras</c>, de nombre a texto o <c>null</c>.</summary>
+        private static void ComprobarOpciones(string donde, JsonElement opciones)
+        {
+            ComprobarClaves(donde, opciones, new[] { "cabeceras" });
+            var cabeceras = opciones.GetProperty("cabeceras");
+            if (cabeceras.ValueKind != JsonValueKind.Object ||
+                cabeceras.EnumerateObject().Any(c => c.Value.ValueKind != JsonValueKind.String && c.Value.ValueKind != JsonValueKind.Null))
+            {
+                throw new InvalidOperationException($"{donde}: cabeceras no es un objeto de nombre a texto o null");
+            }
         }
 
         private static bool EsVerdadero(JsonElement objeto, string clave) =>

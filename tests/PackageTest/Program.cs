@@ -54,7 +54,8 @@ namespace PackageTest
                 HttpClient = http,
             }))
             {
-                var stats = await cliente.Certificaciones.V1.StatsAsync().ConfigureAwait(false);
+                var stats = await cliente.Certificaciones.V1.StatsAsync().ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("StatsAsync devolvió null.");
                 Console.WriteLine("StatsAsync: Total " + stats.Total + ", " + transporte.Url);
                 if (stats.Total != 42) throw new InvalidOperationException("StatsAsync no leyó Total.");
             }

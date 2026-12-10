@@ -30,7 +30,7 @@ namespace Enrolamiento.SmokeTests
                 Contrasenna = Humo.Contrasenna,
                 Data = Humo.Data,
             });
-            Assert.Equal(new long?[] { 1101, 1001 }, cafs.Cafs!.Select(c => c.FolioInicial));
+            Assert.Equal(new long?[] { 1101, 1001 }, cafs!.Cafs!.Select(c => c.FolioInicial));
         }
 
         [FactContraPrism]
@@ -38,7 +38,7 @@ namespace Enrolamiento.SmokeTests
         {
             using var cliente = Cliente();
             var certificacion = await cliente.Certificaciones.V1.ConsultarAsync(new CertificacionesV1ConsultarParametros { rut = Humo.Rut });
-            Assert.Equal("Calle Ejemplo 123, Santiago", certificacion.Direccion);
+            Assert.Equal("Calle Ejemplo 123, Santiago", certificacion!.Direccion);
         }
 
         [FactContraPrism]
@@ -81,7 +81,7 @@ namespace Enrolamiento.SmokeTests
                 Contrasenna = Humo.Contrasenna,
                 Data = Humo.Data,
             });
-            Assert.Equal("Calle Ejemplo 123, Santiago", empresa.Direccion);
+            Assert.Equal("Calle Ejemplo 123, Santiago", empresa!.Direccion);
         }
 
         [FactContraPrism]
@@ -96,7 +96,7 @@ namespace Enrolamiento.SmokeTests
                 referencia_externa = "cliente-4821",
                 url_retorno = "https://erp.ejemplo.cl/portabilidad/volver",
             });
-            Assert.Equal("9b1e4c7a2d5f48e0b3a6c9d2e5f8a1b4", sesion.id);
+            Assert.Equal("9b1e4c7a2d5f48e0b3a6c9d2e5f8a1b4", sesion!.id);
         }
 
         [FactContraPrism]
@@ -104,7 +104,7 @@ namespace Enrolamiento.SmokeTests
         {
             using var cliente = Cliente();
             var lista = await cliente.Respaldos.ListarAsync(new RespaldosListarParametros { rut = Humo.Rut });
-            Assert.Equal("3f9c2a7e5b1d4c08a6e2f0b9d7c41e53", lista.respaldos.First().id);
+            Assert.Equal("3f9c2a7e5b1d4c08a6e2f0b9d7c41e53", lista!.respaldos.First().id);
         }
     }
 }

@@ -10,7 +10,7 @@ namespace Enrolamiento.Tests.Conformance
 {
     /// <summary>
     /// Lee los vectores de <c>enrolamiento/sdk-conformance</c> desde la carpeta de la variable
-    /// <c>ENROLAMIENTO_VECTORES</c> (la carpeta <c>vectors</c> de ese repositorio, en la etiqueta <c>vectors-v3</c>).
+    /// <c>ENROLAMIENTO_VECTORES</c> (la carpeta <c>vectors</c> de ese repositorio, en la etiqueta <c>vectors-v4</c>).
     /// Si la variable falta, o el archivo no está, lanza: las pruebas de conformidad fallan, nunca se saltan. Cada
     /// archivo pasa por <see cref="FormatoDeVectores"/>, que rechaza una versión o una clave que no conoce.
     /// </summary>
@@ -30,7 +30,7 @@ namespace Enrolamiento.Tests.Conformance
             {
                 throw new InvalidOperationException(
                     $"Falta la variable {Variable}: defínala con la carpeta vectors de enrolamiento/sdk-conformance " +
-                    $"en la etiqueta vectors-v3, por ejemplo `{Variable}=$HOME/projects/dx-wt/sdk-conformance/vectors " +
+                    $"en la rama vectors-v4, por ejemplo `{Variable}=$HOME/projects/dx-wt/sdk-conformance/vectors " +
                     "dotnet test`. Las pruebas de conformidad no se saltan.");
             }
             var ruta = Path.Combine(carpeta, archivo + ".json");

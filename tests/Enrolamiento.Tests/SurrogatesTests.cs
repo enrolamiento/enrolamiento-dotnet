@@ -183,8 +183,8 @@ namespace Enrolamiento.Tests
 
             var certificacion = await cliente.Certificaciones.V1.ConsultarAsync(new CertificacionesV1ConsultarParametros { rut = "11111111-1" });
 
-            Assert.Equal("1\uFFFD", certificacion.CodigoError);
-            Assert.Equal("a\uFFFD\uFFFDb", certificacion.Comentario);
+            Assert.Equal("1\uFFFD", certificacion!.CodigoError);
+            Assert.Equal("a\uFFFD\uFFFDb", certificacion!.Comentario);
         }
 
         [Fact]
@@ -193,7 +193,7 @@ namespace Enrolamiento.Tests
             var transporte = new TransporteFalso(TransporteFalso.Respuesta.Json(200, @"{""Total"":3,""Nuevo"":""\ud800""}"));
             using var cliente = Cliente(transporte);
 
-            Assert.Equal(3, (await cliente.Certificaciones.V1.StatsAsync()).Total);
+            Assert.Equal(3, (await cliente.Certificaciones.V1.StatsAsync())!.Total);
         }
 
         [Fact]
@@ -205,7 +205,7 @@ namespace Enrolamiento.Tests
 
             var estadisticas = await cliente.Certificaciones.V1.StatsAsync();
 
-            Assert.Equal(2, estadisticas.Total);
+            Assert.Equal(2, estadisticas!.Total);
             Assert.Equal(new Dictionary<string, int> { ["\uFFFD"] = 2 }, estadisticas.PorEstado);
         }
 
@@ -218,7 +218,7 @@ namespace Enrolamiento.Tests
 
             var estadisticas = await cliente.Certificaciones.V1.StatsAsync();
 
-            Assert.Equal(new Dictionary<string, int> { ["b"] = 2 }, estadisticas.PorEstado);
+            Assert.Equal(new Dictionary<string, int> { ["b"] = 2 }, estadisticas!.PorEstado);
         }
 
         [Theory]
