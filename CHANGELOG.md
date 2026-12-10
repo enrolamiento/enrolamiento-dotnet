@@ -6,6 +6,8 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+## 0.3.0 - 2026-12-10
+
 Las conductas que fijan las pautas comunes de los SDK oficiales con los vectores `vectors-v4`
 ([GUIDELINES.md](https://github.com/enrolamiento/sdk-conformance/blob/vectors-v4/GUIDELINES.md)), iguales en todos los
 SDK.
