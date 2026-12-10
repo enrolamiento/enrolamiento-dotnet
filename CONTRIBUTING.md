@@ -107,7 +107,7 @@ fallar la firma:
 - `verify` / `build-test` (Ubuntu): que el CHANGELOG tenga `VersionDelPaquete` con fecha
   (`tools/ReleaseNotes -- --verificar`), el contrato en formato canónico, `generate --check`,
   `dotnet build -c Release` y las dos corridas de `dotnet test`, con los vectores de `enrolamiento/sdk-conformance`
-  de la rama `vectors-v4`, fijada a un commit hasta que exista su etiqueta (abajo, «Los vectores de conformidad»).
+  de la etiqueta `vectors-v4` (abajo, «Los vectores de conformidad»).
   Después arma el paquete con `dotnet pack` (que lo valida contra `PackageValidationBaselineVersion`), lo prueba con
   `PackageTest` en `net8.0` y lo sube como artifact `paquete`.
 - `verify` / `package-windows`, cuando termina `build-test`: la suite en `net48` (unidad y conformidad, con los
@@ -146,8 +146,8 @@ prueba la App sin publicar: crea y borra una etiqueta `v0.0.0-prueba.<corrida>`.
 
 Las pruebas de conformidad (`tests/Enrolamiento.Tests/Conformance/`) leen los vectores de
 [enrolamiento/sdk-conformance](https://github.com/enrolamiento/sdk-conformance) desde la carpeta `vectors` que
-indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma de la rama `vectors-v4`, fijados a un
-commit (`.github/workflows/verify.yml`) hasta que exista la etiqueta `vectors-v4`.
+indique la variable `ENROLAMIENTO_VECTORES`; la integración continua los toma de la etiqueta `vectors-v4`
+(`.github/workflows/verify.yml`).
 
 ```sh
 git clone https://github.com/enrolamiento/sdk-conformance ../sdk-conformance
@@ -438,5 +438,5 @@ Enrolamiento. Dónde se cumple cada una:
 12. **Conformidad**: `tests/Enrolamiento.Tests/Conformance/` (`Vectores.cs` carga los archivos);
     `webhooks.json` en `WebhooksVectorTests.cs`; `ambiente.json` y `parametros.json` en `ParametrosVectorTests.cs`;
     `errores.json` en `ErroresVectorTests.cs`; `reintentos.json` en `ReintentosVectorTests.cs`. La integración
-    continua los corre fijados a un commit de la rama `vectors-v4`, hasta que exista su etiqueta (jobs `build-test`,
+    continua los corre con la etiqueta `vectors-v4` (jobs `build-test`,
     contra los dos destinos, y `package-windows`, en `net48`, de `.github/workflows/verify.yml`).

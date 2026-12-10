@@ -50,12 +50,12 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      # Fijado a la etiqueta (o, hasta que exista, a un commit), nunca a main; subir de etiqueta es un cambio del SDK.
-      - name: Conformance vectors (vectors-v4 branch, until the tag exists)
+      # Fijado a una etiqueta, nunca a main; subir de etiqueta es un cambio del SDK.
+      - name: Conformance vectors (vectors-v4)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: a9dcd3e947db8212bded4592ddebecd20b362a05 # vectors-v4 branch; pin the vectors-v4 tag once it exists
+          ref: vectors-v4
           path: sdk-conformance
           persist-credentials: false
       # Entre versiones, VersionDelPaquete es la última preparada, y su sección del CHANGELOG ya tiene fecha.
@@ -113,11 +113,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - name: Conformance vectors (vectors-v4 branch, until the tag exists)
+      - name: Conformance vectors (vectors-v4)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: enrolamiento/sdk-conformance
-          ref: a9dcd3e947db8212bded4592ddebecd20b362a05 # vectors-v4 branch; pin the vectors-v4 tag once it exists
+          ref: vectors-v4
           path: sdk-conformance
           persist-credentials: false
       # En Windows el proyecto de pruebas suma net48, que carga el destino netstandard2.0 con el System.Text.Json del

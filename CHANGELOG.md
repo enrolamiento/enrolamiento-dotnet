@@ -50,8 +50,8 @@ SDK.
 
 - El ejecutor de conformidad lee el formato 2 de `parametros.json` (las `cabeceras` de las opciones,
   `queryCodificada` y `userAgentDelIntegrador`) y el formato 3 de `reintentos.json` (`sinDatos`, que comprueba también
-  en el método tipado), y compara la query sin decodificar y el `User-Agent`. La CI lo corre contra un commit de la
-  rama `vectors-v4` de sdk-conformance, hasta que exista la etiqueta.
+  en el método tipado), y compara la query sin decodificar y el `User-Agent`. La CI lo corre contra la
+  etiqueta `vectors-v4` de sdk-conformance.
 - `src/Enrolamiento/CompatibilitySuppressions.xml` deja pasar en `dotnet pack` el cambio de `Task<bool>` y
   `Task<int>` a `Task<bool?>` y `Task<int?>` frente a la 0.2.0. Se borra cuando `PackageValidationBaselineVersion` ya
   es una versión publicada con el cambio.
