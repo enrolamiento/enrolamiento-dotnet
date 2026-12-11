@@ -6,7 +6,7 @@
     <Deterministic>true</Deterministic>
     <ImplicitUsings>disable</ImplicitUsings>
     <!-- Versión de System.Text.Json del destino netstandard2.0; las pruebas contra ese destino usan la misma. -->
-    <SystemTextJsonVersion>10.0.15</SystemTextJsonVersion>
+    <SystemTextJsonVersion>10.0.16</SystemTextJsonVersion>
     <!--
       Versión del paquete Enrolamiento: la usan src/Enrolamiento (Version) y tests/PackageTest, que instala exactamente
       esta versión desde artifacts/ (nuget.config) y comprueba que ClienteEnrolamiento.VERSION es la misma.

@@ -22,6 +22,12 @@ Generada de la versión **1.20.0** del contrato OpenAPI de la API de Enrolamient
   folios de ese tipo porque la empresa tiene folios suficientes sin usar. Llega como `ErrorDeNegocio`, con
   `Reintentable` en `"no"`: no lo repita. Hasta la API anterior, ese caso llegaba como `AUT_DOCTYPE_NOT_AUTHORIZED`.
 
+### Cambiado
+
+- El destino `netstandard2.0` depende de `System.Text.Json` 10.0.16 (antes 10.0.15), que corrige dos denegaciones de
+  servicio de severidad alta (CVE-2026-128145 y CVE-2026-136570). Si mantiene a mano los *binding redirects*, los de
+  `System.Text.Json` y `System.Text.Encodings.Web` pasan a `10.0.0.16` (ver el README).
+
 ## 0.3.0 - 2026-12-10
 
 Las conductas que fijan las pautas comunes de los SDK oficiales con los vectores `vectors-v4`

@@ -83,7 +83,7 @@ En `net48` es una app clásica: `AutoGenerateBindingRedirects=false` y un `app.c
 bloque: actualice los dos (lo vigila `ReadmeTests`) y confírmelo en la integración continua de Windows. El bloque
 es el que calcula MSBuild: compile una consola `net48` aparte, con `AutoGenerateBindingRedirects` y una referencia a
 `src/Enrolamiento`, y copie los redirects de su `.exe.config` (compila también en Linux). Con `System.Text.Json`
-10.0.15 son `System.Memory`, `System.Text.Encodings.Web` y `System.Text.Json`.
+10.0.16 son `System.Memory`, `System.Text.Encodings.Web` y `System.Text.Json`.
 
 ## Los bloques del README
 

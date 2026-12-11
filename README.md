@@ -407,7 +407,7 @@ builder.Services.AddHttpClient("enrolamiento")
   proyecto; lo recomendable es pasar a .NET 8 o posterior.
 - **Binding redirects.** Un proyecto con formato SDK, o con `AutoGenerateBindingRedirects` activado, los genera solo.
   Una aplicación clásica que los mantiene a mano en `web.config` o `app.config` necesita estos, dentro de
-  `<configuration>`, para la versión de `System.Text.Json` que trae el paquete (10.0.15); si instala una posterior,
+  `<configuration>`, para la versión de `System.Text.Json` que trae el paquete (10.0.16); si instala una posterior,
   use las versiones de ensamblado de esa. Sin ellos, la primera llamada falla al cargar `System.Memory`,
   `System.Text.Encodings.Web` o `System.Text.Json`.
 
@@ -420,11 +420,11 @@ builder.Services.AddHttpClient("enrolamiento")
     </dependentAssembly>
     <dependentAssembly>
       <assemblyIdentity name="System.Text.Encodings.Web" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
-      <bindingRedirect oldVersion="0.0.0.0-10.0.0.15" newVersion="10.0.0.15" />
+      <bindingRedirect oldVersion="0.0.0.0-10.0.0.16" newVersion="10.0.0.16" />
     </dependentAssembly>
     <dependentAssembly>
       <assemblyIdentity name="System.Text.Json" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
-      <bindingRedirect oldVersion="0.0.0.0-10.0.0.15" newVersion="10.0.0.15" />
+      <bindingRedirect oldVersion="0.0.0.0-10.0.0.16" newVersion="10.0.0.16" />
     </dependentAssembly>
   </assemblyBinding>
 </runtime>
