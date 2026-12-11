@@ -437,7 +437,7 @@ builder.Services.AddHttpClient("enrolamiento")
 ## Versión del contrato
 
 El SDK se genera del contrato OpenAPI publicado en https://developers.enrolamiento.cl/openapi.json. Esta versión
-se generó de la **1.19.0** del contrato, la misma que expone `ClienteEnrolamiento.VERSION_DEL_CONTRATO`:
+se generó de la **1.20.0** del contrato, la misma que expone `ClienteEnrolamiento.VERSION_DEL_CONTRATO`:
 
 ```csharp
 Console.WriteLine($"Enrolamiento {ClienteEnrolamiento.VERSION}, contrato {ClienteEnrolamiento.VERSION_DEL_CONTRATO}");

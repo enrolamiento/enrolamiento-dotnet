@@ -6,6 +6,22 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+## 0.4.0 - 2026-12-11
+
+Generada de la versión **1.20.0** del contrato OpenAPI de la API de Enrolamiento (la 0.3.0, de la 1.19.0).
+
+### Agregado
+
+- El código `SII_TIMBRAJE_NO_DISPONIBLE` de `Caf.DescargarAsync` (contrato 1.20.0): el SII no pudo completar la
+  solicitud de timbraje, con su página «No ha sido posible completar su solicitud. Inténtelo más tarde» o con la
+  página de la solicitud incompleta. Llega como `ErrorDeNegocio` con su `Codigo` y `Reintentable` en `"si"`. El SDK
+  no lo reintenta solo, porque `Caf.DescargarAsync` nunca se repite sin que usted lo decida: espere los segundos de
+  `Retry-After` (en `Cabeceras`) y repita, con espera creciente. El mensaje trae el código que el SII pide informar a
+  su Mesa de Ayuda, si la página lo trae. Hasta la API anterior, ese caso llegaba como `UKN`.
+- El código `AUT_FOLIOS_SUFICIENTES` de `Caf.DescargarAsync` (contrato 1.20.0): el SII no autoriza timbrar más
+  folios de ese tipo porque la empresa tiene folios suficientes sin usar. Llega como `ErrorDeNegocio`, con
+  `Reintentable` en `"no"`: no lo repita. Hasta la API anterior, ese caso llegaba como `AUT_DOCTYPE_NOT_AUTHORIZED`.
+
 ## 0.3.0 - 2026-12-10
 
 Las conductas que fijan las pautas comunes de los SDK oficiales con los vectores `vectors-v4`

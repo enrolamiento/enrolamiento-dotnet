@@ -19,7 +19,7 @@ namespace Enrolamiento
         /// Versión de este paquete, la del ensamblado que corre: no es <c>const</c>, así que una librería compilada
         /// contra otra versión del paquete informa la que está cargada.
         /// </summary>
-        public static readonly string VERSION = "0.3.0";
+        public static readonly string VERSION = "0.4.0";
 
         /// <summary>
         /// URL del sandbox, para pasar como <c>UrlBase</c> y probar el SDK sin cuenta. Responde los ejemplos del
