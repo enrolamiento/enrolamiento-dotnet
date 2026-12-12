@@ -2512,7 +2512,7 @@
     },
     "description": "API de Enrolamiento: certificación de emisores de documentos tributarios electrónicos ante el\nSII, folios (CAF), certificados digitales y datos de empresas.\n\n## Autenticación\n\nHTTP Basic en cada request: el usuario es el `UserName` del cliente y la contraseña, su `APIKey`.\nSin el header, la API responde **401** con `{\"Message\": …}` en JSON; con otro esquema o con\ncredenciales inválidas, **401** sin cuerpo. En los dos casos manda `WWW-Authenticate: Basic`.\n\n## Formatos\n\nJSON. Mande siempre `Accept: application/json` y, en todo request con cuerpo,\n`Content-Type: application/json`: sin ese header el cuerpo no se lee como JSON, y qué hace la\nAPI en ese caso no está verificado. La API también negocia XML (`application/xml`, `text/xml`)\ncomo legado; este contrato documenta solo JSON.\n\nVarias lecturas son POST (las consultas de CAF y de empresa) porque el certificado viaja en el\ncuerpo.\n\n## Errores: cuatro familias\n\n- **Negocio** (`text/plain`): casi siempre **HTTP 500**, también para rechazos que no son fallas\n  (`INSUFICIENTE_SALDO`, `CERT_REQUERIDO`). El cuerpo es `CODIGO:mensaje` o\n  `CODIGO:SUBCODIGO:mensaje -- excepción`. El 404 de negocio de las certificaciones trae solo el\n  mensaje («No existe una certificación…»), igual que el 403 de las certificaciones. Desde la 1.10.0, las operaciones de\n  Respaldos responden sus errores de negocio con su status y con código: `404`, `409` y `410`,\n  `CODIGO:mensaje` con `X-Codigo-Error`. Desde la 1.11.0, las operaciones de folios (CAF) y de\n  Respaldos se usan solo si su cuenta tiene contratada la función: sin contrato responden `403`\n  `FUNCION_NO_CONTRATADA`, y si la API no pudo verificarlo, `503` `FUNCION_NO_VERIFICABLE`\n  (reintentable), los dos con `X-Codigo-Error`. **El status no sirve para decidir un reintento; el\n  código sí**: cada código está clasificado en `x-errores` (raíz), y cada operación lista en\n  `x-reintentable` qué se reintenta solo, qué con cuidado y qué nunca, para los códigos de su\n  catálogo (`x-error-codes`). Esa lista no es completa: los códigos que se arman en tiempo de\n  ejecución no figuran en ninguna operación.\n  **Regla de respaldo:** un código que no figura en `x-reintentable` de la operación se resuelve con\n  `x-errores` aplicando la misma regla de idempotencia de la operación (`si` y\n  `x-idempotente: true` → automático; `si` sin eso, o `desconocido` → manual; `no` → nunca).\n  Desde la versión 1.1, cada error de negocio con código trae además `X-Codigo-Error` y\n  `X-Reintentable` (el valor de `x-errores` para ese código), y `Retry-After` cuando vale\n  reintentar.\n- **Framework** (`application/json`): verbo incorrecto, parámetro de query obligatorio ausente,\n  parámetro numérico de la ruta que no convierte (**400**) o excepción no controlada. Cuerpo\n  `{\"Message\": …}`; puede traer además el detalle (`MessageDetail` y, en un 500,\n  `ExceptionMessage`, `ExceptionType` y `StackTrace`), según la configuración del servidor.\n  No dependa del detalle. Desde la versión 1.1, una excepción no controlada de un tipo que la\n  API reconoce (las de negocio y las del certificado) ya no sale acá: sale como error de\n  negocio, `text/plain` con su código.\n- **Autenticación**: 401; con cuerpo JSON solo si falta el header `Authorization`.\n- **Rate limit**: 409 **sin** `X-Codigo-Error`, abajo.\n\n**Precedencia: si la respuesta trae `X-Codigo-Error`, decide el código.** Un 409 o un 404 con\n`X-Codigo-Error` es un error de negocio: se busca su código en `x-reintentable` de la operación,\ny esa clasificación manda sobre la entrada `\"409\"` de `automatico`, que es la del rate limit. Un\n409 sin `X-Codigo-Error` es el rate limit.\n\nUna URL que no corresponde a ninguna operación (una ruta mal escrita, un segmento de más o de\nmenos) en general no llega a la API: el 404 lo responde el servidor web con una página HTML, no\ncon JSON. Esto se infiere del código y no está verificado contra el servidor desplegado. Para\nclasificar un 404, reconozca en positivo el de negocio: con `X-Codigo-Error`, `CODIGO:mensaje`\n(por ejemplo `RESPALDO_NO_EXISTE`); sin código, el de las certificaciones, texto plano que\nempieza con «No existe una certificación…», como siempre. Cualquier otro 404 es una URL que no\ncorresponde a ninguna operación: un JSON con `Message` o una página HTML del servidor.\n\n## Rate limit\n\nLa API limita a **120 requests por minuto**. El límite no se cuenta por credencial: se cuenta\npor la dirección de red desde la que la conexión llega al servidor de la aplicación, que\ndetrás de la infraestructura actual es la de un intermediario de red, y no la del cliente. El\ncupo podría entonces compartirse con otros clientes, y un cliente podría recibir el rechazo sin\nhaber hecho 120 requests propios. Esto no está verificado contra el servidor desplegado, que\npodría contar por cliente. No asuma un cupo propio de 120 por minuto.\n\nEl rechazo es **`409 Conflict`** —no `429`— **sin `X-Codigo-Error`**, con el cuerpo de texto\n`The allowed number of requests has been exceeded.` (no es JSON). El código de la API lo emite\ncon `Content-Type: text/plain; charset=utf-8`; que ninguna capa intermedia lo cambie no está\nverificado contra el servidor desplegado, así que lea el cuerpo como texto sin depender del\nheader.\n\nToda respuesta de la API trae `RateLimit-Limit` (hoy `120`) y `RateLimit-Remaining` (en el 409\ndel rate limit, `0`). **Ese 409 no trae `Retry-After`.** La ventana es fija, de 60 segundos\ndesde el primer request que la abrió; los requests rechazados también cuentan. El contador vive\nen la memoria del proceso de la aplicación y vuelve a cero cuando ese proceso se recicla. Ante\nun 409 sin `X-Codigo-Error`, esperar al menos 60 segundos antes de reintentar.",
     "title": "API de Enrolamiento",
-    "version": "1.19.0"
+    "version": "1.20.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2664,12 +2664,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "// IRREVERSIBLE\nusing System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/anulacion-masiva/1/anular/1/1?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "// IRREVERSIBLE\nusing Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.AnulacionMasivaAnularAsync(new CafAnulacionMasivaAnularParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 1,\n    folioInicial = 1,\n    folioFinal = 1,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\n// IRREVERSIBLE\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/anulacion-masiva/1/anular/1/1?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n// IRREVERSIBLE\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->anulacionMasivaAnular([\n    'rut' => '1-9',\n    'tipoDocumento' => 1,\n    'folioInicial' => 1,\n    'folioFinal' => 1,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -2679,7 +2679,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "# IRREVERSIBLE\nimport requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/anulacion-masiva/1/anular/1/1?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "# IRREVERSIBLE\nfrom enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.anulacion_masiva_anular(\n    rut=\"1-9\",\n    tipoDocumento=1,\n    folioInicial=1,\n    folioFinal=1,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -2960,12 +2960,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/anulacion-masiva/1/listar?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.AnulacionMasivaListarAsync(new CafAnulacionMasivaListarParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 1,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/anulacion-masiva/1/listar?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->anulacionMasivaListar([\n    'rut' => '1-9',\n    'tipoDocumento' => 1,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -2975,7 +2975,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/anulacion-masiva/1/listar?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.anulacion_masiva_listar(\n    rut=\"1-9\",\n    tipoDocumento=1,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -3254,12 +3254,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/anulados/1?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.AnuladosAsync(new CafAnuladosParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 1,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/anulados/1?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->anulados([\n    'rut' => '1-9',\n    'tipoDocumento' => 1,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -3269,7 +3269,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/anulados/1?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.anulados(\n    rut=\"1-9\",\n    tipoDocumento=1,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -3591,12 +3591,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "// IRREVERSIBLE\nusing System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/anular/1/1061/1100?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "// IRREVERSIBLE\nusing Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.AnularAsync(new CafAnularParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 1,\n    inicio = 1061,\n    fin = 1100,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\n// IRREVERSIBLE\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/anular/1/1061/1100?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n// IRREVERSIBLE\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->anular([\n    'rut' => '1-9',\n    'tipoDocumento' => 1,\n    'inicio' => 1061,\n    'fin' => 1100,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -3606,7 +3606,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "# IRREVERSIBLE\nimport requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/anular/1/1061/1100?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "# IRREVERSIBLE\nfrom enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.anular(\n    rut=\"1-9\",\n    tipoDocumento=1,\n    inicio=1061,\n    fin=1100,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -3997,12 +3997,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/consulta/1?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.ConsultaAsync(new CafConsultaParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 1,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/consulta/1?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->consulta([\n    'rut' => '1-9',\n    'tipoDocumento' => 1,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -4012,7 +4012,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/consulta/1?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.consulta(\n    rut=\"1-9\",\n    tipoDocumento=1,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -4353,12 +4353,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/descargar/1/1?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.DescargarAsync(new CafDescargarParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 1,\n    cantidad = 1,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/descargar/1/1?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->descargar([\n    'rut' => '1-9',\n    'tipoDocumento' => 1,\n    'cantidad' => 1,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -4368,7 +4368,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/descargar/1/1?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.descargar(\n    rut=\"1-9\",\n    tipoDocumento=1,\n    cantidad=1,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -4399,6 +4399,16 @@
           },
           {
             "codigo": "AUT_DOCTYPE_NOT_AUTHORIZED",
+            "familia": "negocio-dinamico",
+            "mensajes": [
+              "EL SII no autoriza timbraje, es posible que ya usted tenga suficientes folios para emitir facturas. En caso contrario contacte el SII.",
+              "Error descargando el CAF. {detalle}",
+              "Error validando el certificado"
+            ],
+            "status": 500
+          },
+          {
+            "codigo": "AUT_FOLIOS_SUFICIENTES",
             "familia": "negocio-dinamico",
             "mensajes": [
               "EL SII no autoriza timbraje, es posible que ya usted tenga suficientes folios para emitir facturas. En caso contrario contacte el SII.",
@@ -4577,6 +4587,16 @@
             "status": 500
           },
           {
+            "codigo": "SII_TIMBRAJE_NO_DISPONIBLE",
+            "familia": "negocio-dinamico",
+            "mensajes": [
+              "EL SII no autoriza timbraje, es posible que ya usted tenga suficientes folios para emitir facturas. En caso contrario contacte el SII.",
+              "Error descargando el CAF. {detalle}",
+              "Error validando el certificado"
+            ],
+            "status": 500
+          },
+          {
             "codigo": "UKN",
             "familia": "negocio-dinamico",
             "mensajes": [
@@ -4617,12 +4637,14 @@
             "FUNCION_NO_VERIFICABLE",
             "RESP_HTTP_ERROR",
             "SEC_USER_NOT_AUTHENTICATED",
+            "SII_TIMBRAJE_NO_DISPONIBLE",
             "UKN"
           ],
           "nunca": [
             "AUT_COMP_ACTIVITIES_VERIFICATION",
             "AUT_COMP_OR_REP_SITUATION",
             "AUT_DOCTYPE_NOT_AUTHORIZED",
+            "AUT_FOLIOS_SUFICIENTES",
             "CAF_DENIED_SII_EXCEED",
             "CAF_DENIED_SII_NOTENOUGH",
             "CERT_AUTH_NOT_CONFIGURED",
@@ -4954,12 +4976,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/detalle-folios/33/todos?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.DetalleFoliosTodosAsync(new CafDetalleFoliosTodosParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/detalle-folios/33/todos?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->detalleFoliosTodos([\n    'rut' => '1-9',\n    'tipoDocumento' => 33,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -4969,7 +4991,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/detalle-folios/33/todos?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.detalle_folios_todos(\n    rut=\"1-9\",\n    tipoDocumento=33,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -5455,12 +5477,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/detalle-folios/33/1051/1250?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.DetalleFoliosAsync(new CafDetalleFoliosParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    folioInicial = 1051,\n    folioFinal = 1250,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/detalle-folios/33/1051/1250?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->detalleFolios([\n    'rut' => '1-9',\n    'tipoDocumento' => 33,\n    'folioInicial' => 1051,\n    'folioFinal' => 1250,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -5470,7 +5492,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/detalle-folios/33/1051/1250?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.detalle_folios(\n    rut=\"1-9\",\n    tipoDocumento=33,\n    folioInicial=1051,\n    folioFinal=1250,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -5849,12 +5871,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/estado-folios/33/1001/1100?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.EstadoFoliosAsync(new CafEstadoFoliosParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    folioInicial = 1001,\n    folioFinal = 1100,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta.Disponibles);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/estado-folios/33/1001/1100?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->estadoFolios([\n    'rut' => '1-9',\n    'tipoDocumento' => 33,\n    'folioInicial' => 1001,\n    'folioFinal' => 1100,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);\necho $respuesta['Disponibles'] ?? 0, \"\\n\";"
           },
           {
             "label": "Java",
@@ -5864,7 +5886,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/estado-folios/33/1001/1100?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.estado_folios(\n    rut=\"1-9\",\n    tipoDocumento=33,\n    folioInicial=1001,\n    folioFinal=1100,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)\nprint((respuesta or {}).get(\"Disponibles\", 0))"
           },
           {
             "label": "JavaScript",
@@ -6228,12 +6250,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/listar/33?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.ListarAsync(new CafListarParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/listar/33?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->listar([\n    'rut' => '1-9',\n    'tipoDocumento' => 33,\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -6243,7 +6265,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/listar/33?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.listar(\n    rut=\"1-9\",\n    tipoDocumento=33,\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -6505,12 +6527,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Delete,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/memoria\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.OlvidarMemoriaAsync(new CafOlvidarMemoriaParametros\n{\n    rut = \"1-9\",\n});\nConsole.WriteLine(respuesta);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('DELETE', 'https://api.enrolamiento.cl/v1/caf/1-9/memoria', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->olvidarMemoria([\n    'rut' => '1-9',\n]);\necho $respuesta ?? 0, \"\\n\";"
           },
           {
             "label": "Java",
@@ -6520,7 +6542,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/memoria\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.delete(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.olvidar_memoria(\n    rut=\"1-9\",\n)\nprint(respuesta or 0)"
           },
           {
             "label": "JavaScript",
@@ -6780,12 +6802,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/reobtener/33?ambiente=0&folioInicial=1101\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.ReobtenerAsync(new CafReobtenerParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    ambiente = Ambiente.Homologacion,\n    folioInicial = 1101,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/reobtener/33?ambiente=0&folioInicial=1101', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->reobtener([\n    'rut' => '1-9',\n    'tipoDocumento' => 33,\n    'ambiente' => 0,\n    'folioInicial' => 1101,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -6795,7 +6817,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/reobtener/33?ambiente=0&folioInicial=1101\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.reobtener(\n    rut=\"1-9\",\n    tipoDocumento=33,\n    ambiente=0,\n    folioInicial=1101,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -7227,12 +7249,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/caf/1-9/vencidos?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.VencidosAsync(new CafVencidosParametros\n{\n    rut = \"1-9\",\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/caf/1-9/vencidos?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->caf->vencidos([\n    'rut' => '1-9',\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -7242,7 +7264,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/caf/1-9/vencidos?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.caf.vencidos(\n    rut=\"1-9\",\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -7618,12 +7640,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Get,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/buscar/1/1\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.BuscarAsync(new CertificacionesV1BuscarParametros\n{\n    pagina = 1,\n    cantidadPorPagina = 1,\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('GET', 'https://api.enrolamiento.cl/v1/certificaciones/buscar/1/1', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->buscar([\n    'pagina' => 1,\n    'cantidadPorPagina' => 1,\n]);"
           },
           {
             "label": "Java",
@@ -7633,7 +7655,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/buscar/1/1\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.buscar(\n    pagina=1,\n    cantidadPorPagina=1,\n)"
           },
           {
             "label": "JavaScript",
@@ -7728,12 +7750,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Get,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/stats\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.StatsAsync();\nConsole.WriteLine(respuesta.Total);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('GET', 'https://api.enrolamiento.cl/v1/certificaciones/stats', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->stats();\necho $respuesta['Total'] ?? 0, \"\\n\";"
           },
           {
             "label": "Java",
@@ -7743,7 +7765,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/stats\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.stats()\nprint((respuesta or {}).get(\"Total\", 0))"
           },
           {
             "label": "JavaScript",
@@ -7858,12 +7880,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/actualizar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Direccion\\\":\\\"Calle Ejemplo 123, Santiago\\\",\\\"Giro\\\":\\\"Desarrollo de software\\\",\\\"Productos\\\":[{\\\"Nombre\\\":\\\"Licencia mensual\\\",\\\"Precio\\\":10000}],\\\"RazonSocial\\\":\\\"Comercial Ejemplo SpA\\\",\\\"Referencia\\\":\\\"Pedido 42\\\",\\\"Servicios\\\":[{\\\"Nombre\\\":\\\"Implementación\\\",\\\"Precio\\\":100000}],\\\"Sets\\\":[33]}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.ActualizarAsync(new CertificacionesV1ActualizarParametros\n{\n    rut = \"1-9\",\n    Direccion = \"Calle Ejemplo 123, Santiago\",\n    Giro = \"Desarrollo de software\",\n    Productos = new[]\n    {\n        new Producto { Nombre = \"Licencia mensual\", Precio = 10000 },\n    },\n    RazonSocial = \"Comercial Ejemplo SpA\",\n    Referencia = \"Pedido 42\",\n    Servicios = new[]\n    {\n        new Servicio { Nombre = \"Implementación\", Precio = 100000 },\n    },\n    Sets = new[] { Set.SetBasico },\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/actualizar', [\n  'body' => '{\"Direccion\":\"Calle Ejemplo 123, Santiago\",\"Giro\":\"Desarrollo de software\",\"Productos\":[{\"Nombre\":\"Licencia mensual\",\"Precio\":10000}],\"RazonSocial\":\"Comercial Ejemplo SpA\",\"Referencia\":\"Pedido 42\",\"Servicios\":[{\"Nombre\":\"Implementación\",\"Precio\":100000}],\"Sets\":[33]}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->actualizar([\n    'rut' => '1-9',\n    'Direccion' => 'Calle Ejemplo 123, Santiago',\n    'Giro' => 'Desarrollo de software',\n    'Productos' => [['Nombre' => 'Licencia mensual', 'Precio' => 10000]],\n    'RazonSocial' => 'Comercial Ejemplo SpA',\n    'Referencia' => 'Pedido 42',\n    'Servicios' => [['Nombre' => 'Implementación', 'Precio' => 100000]],\n    'Sets' => [33],\n]);"
           },
           {
             "label": "Java",
@@ -7873,7 +7895,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/actualizar\"\n\npayload = {\n  \"Direccion\": \"Calle Ejemplo 123, Santiago\",\n  \"Giro\": \"Desarrollo de software\",\n  \"Productos\": [\n    {\n      \"Nombre\": \"Licencia mensual\",\n      \"Precio\": 10000\n    }\n  ],\n  \"RazonSocial\": \"Comercial Ejemplo SpA\",\n  \"Referencia\": \"Pedido 42\",\n  \"Servicios\": [\n    {\n      \"Nombre\": \"Implementación\",\n      \"Precio\": 100000\n    }\n  ],\n  \"Sets\": [33]\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.actualizar(\n    rut=\"1-9\",\n    Direccion=\"Calle Ejemplo 123, Santiago\",\n    Giro=\"Desarrollo de software\",\n    Productos=[{\"Nombre\": \"Licencia mensual\", \"Precio\": 10000}],\n    RazonSocial=\"Comercial Ejemplo SpA\",\n    Referencia=\"Pedido 42\",\n    Servicios=[{\"Nombre\": \"Implementación\", \"Precio\": 100000}],\n    Sets=[33],\n)"
           },
           {
             "label": "JavaScript",
@@ -8146,12 +8168,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/actualizar-casillas-intercambio?correoContactoSii=contacto-sii%40example.com&correoContactoEmpresa=intercambio%40example.com&ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.ActualizarCasillasIntercambioAsync(new CertificacionesV1ActualizarCasillasIntercambioParametros\n{\n    rut = \"1-9\",\n    correoContactoSii = \"contacto-sii@example.com\",\n    correoContactoEmpresa = \"intercambio@example.com\",\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/actualizar-casillas-intercambio?correoContactoSii=contacto-sii%40example.com&correoContactoEmpresa=intercambio%40example.com&ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->actualizarCasillasIntercambio([\n    'rut' => '1-9',\n    'correoContactoSii' => 'contacto-sii@example.com',\n    'correoContactoEmpresa' => 'intercambio@example.com',\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -8161,7 +8183,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/actualizar-casillas-intercambio?correoContactoSii=contacto-sii%40example.com&correoContactoEmpresa=intercambio%40example.com&ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.actualizar_casillas_intercambio(\n    rut=\"1-9\",\n    correoContactoSii=\"contacto-sii@example.com\",\n    correoContactoEmpresa=\"intercambio@example.com\",\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -8414,12 +8436,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Get,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/consultar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.ConsultarAsync(new CertificacionesV1ConsultarParametros\n{\n    rut = \"1-9\",\n});\nConsole.WriteLine(respuesta.Etapa);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('GET', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/consultar', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->consultar([\n    'rut' => '1-9',\n]);\necho $respuesta['Etapa'] ?? '', \"\\n\";"
           },
           {
             "label": "Java",
@@ -8429,7 +8451,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/consultar\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.consultar(\n    rut=\"1-9\",\n)\nprint((respuesta or {}).get(\"Etapa\", \"\"))"
           },
           {
             "label": "JavaScript",
@@ -8601,12 +8623,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/crear\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"CertData\\\":\\\"MIIC\\\",\\\"Contrasenna\\\":\\\"********\\\",\\\"Sets\\\":[33,34],\\\"TodosSets\\\":false}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.CrearAsync(new CertificacionesV1CrearParametros\n{\n    rut = \"1-9\",\n    CertData = \"MIIC\",\n    Contrasenna = \"********\",\n    Sets = new[] { Set.SetBasico, Set.SetExento },\n    TodosSets = false,\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/crear', [\n  'body' => '{\"CertData\":\"MIIC\",\"Contrasenna\":\"********\",\"Sets\":[33,34],\"TodosSets\":false}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->crear([\n    'rut' => '1-9',\n    'CertData' => 'MIIC',\n    'Contrasenna' => '********',\n    'Sets' => [33, 34],\n    'TodosSets' => false,\n]);"
           },
           {
             "label": "Java",
@@ -8616,7 +8638,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/crear\"\n\npayload = {\n  \"CertData\": \"MIIC\",\n  \"Contrasenna\": \"********\",\n  \"Sets\": [33, 34],\n  \"TodosSets\": False\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.crear(\n    rut=\"1-9\",\n    CertData=\"MIIC\",\n    Contrasenna=\"********\",\n    Sets=[33, 34],\n    TodosSets=False,\n)"
           },
           {
             "label": "JavaScript",
@@ -8906,12 +8928,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/declarar-cumplimiento\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.DeclararCumplimientoAsync(new CertificacionesV1DeclararCumplimientoParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/declarar-cumplimiento', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->declararCumplimiento([\n    'rut' => '1-9',\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -8921,7 +8943,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/declarar-cumplimiento\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.declarar_cumplimiento(\n    rut=\"1-9\",\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -9073,12 +9095,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/iniciar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Productos\\\":[{\\\"Nombre\\\":\\\"Licencia mensual\\\",\\\"Precio\\\":10000}],\\\"Servicios\\\":[{\\\"Nombre\\\":\\\"Implementación\\\",\\\"Precio\\\":100000}],\\\"Sets\\\":[33]}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.IniciarAsync(new CertificacionesV1IniciarParametros\n{\n    rut = \"1-9\",\n    Productos = new[]\n    {\n        new Producto { Nombre = \"Licencia mensual\", Precio = 10000 },\n    },\n    Servicios = new[]\n    {\n        new Servicio { Nombre = \"Implementación\", Precio = 100000 },\n    },\n    Sets = new[] { Set.SetBasico },\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/iniciar', [\n  'body' => '{\"Productos\":[{\"Nombre\":\"Licencia mensual\",\"Precio\":10000}],\"Servicios\":[{\"Nombre\":\"Implementación\",\"Precio\":100000}],\"Sets\":[33]}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->iniciar([\n    'rut' => '1-9',\n    'Productos' => [['Nombre' => 'Licencia mensual', 'Precio' => 10000]],\n    'Servicios' => [['Nombre' => 'Implementación', 'Precio' => 100000]],\n    'Sets' => [33],\n]);"
           },
           {
             "label": "Java",
@@ -9088,7 +9110,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/iniciar\"\n\npayload = {\n  \"Productos\": [\n    {\n      \"Nombre\": \"Licencia mensual\",\n      \"Precio\": 10000\n    }\n  ],\n  \"Servicios\": [\n    {\n      \"Nombre\": \"Implementación\",\n      \"Precio\": 100000\n    }\n  ],\n  \"Sets\": [33]\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.iniciar(\n    rut=\"1-9\",\n    Productos=[{\"Nombre\": \"Licencia mensual\", \"Precio\": 10000}],\n    Servicios=[{\"Nombre\": \"Implementación\", \"Precio\": 100000}],\n    Sets=[33],\n)"
           },
           {
             "label": "JavaScript",
@@ -9312,12 +9334,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificaciones/1-9/reiniciar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Motivo\\\":\\\"Rehacer el set de prueba\\\",\\\"Paso\\\":0}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.ReiniciarAsync(new CertificacionesV1ReiniciarParametros\n{\n    rut = \"1-9\",\n    Motivo = \"Rehacer el set de prueba\",\n    Paso = ReiniciarProceso.Certificacion,\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificaciones/1-9/reiniciar', [\n  'body' => '{\"Motivo\":\"Rehacer el set de prueba\",\"Paso\":0}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v1->reiniciar([\n    'rut' => '1-9',\n    'Motivo' => 'Rehacer el set de prueba',\n    'Paso' => 0,\n]);"
           },
           {
             "label": "Java",
@@ -9327,7 +9349,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificaciones/1-9/reiniciar\"\n\npayload = {\n  \"Motivo\": \"Rehacer el set de prueba\",\n  \"Paso\": 0\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v1.reiniciar(\n    rut=\"1-9\",\n    Motivo=\"Rehacer el set de prueba\",\n    Paso=0,\n)"
           },
           {
             "label": "JavaScript",
@@ -9528,12 +9550,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificado/descargar/e-cert\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"ContrasennaPfx\\\":\\\"********\\\",\\\"Usuario\\\":\\\"usuario-ecert\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificados.DescargarECertAsync(new CertificadosDescargarECertParametros\n{\n    Contrasenna = \"********\",\n    ContrasennaPfx = \"********\",\n    Usuario = \"usuario-ecert\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificado/descargar/e-cert', [\n  'body' => '{\"Contrasenna\":\"********\",\"ContrasennaPfx\":\"********\",\"Usuario\":\"usuario-ecert\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificados->descargarECert([\n    'Contrasenna' => '********',\n    'ContrasennaPfx' => '********',\n    'Usuario' => 'usuario-ecert',\n]);"
           },
           {
             "label": "Java",
@@ -9543,7 +9565,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificado/descargar/e-cert\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"ContrasennaPfx\": \"********\",\n  \"Usuario\": \"usuario-ecert\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificados.descargar_e_cert(\n    Contrasenna=\"********\",\n    ContrasennaPfx=\"********\",\n    Usuario=\"usuario-ecert\",\n)"
           },
           {
             "label": "JavaScript",
@@ -9659,12 +9681,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificado/solicitar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Empresa\\\":{\\\"Area\\\":\\\"Tecnología\\\",\\\"Ciudad\\\":\\\"Santiago\\\",\\\"Comuna\\\":\\\"SANTIAGO\\\",\\\"Direccion\\\":\\\"Calle Ejemplo 123\\\",\\\"Nombre\\\":\\\"Comercial Ejemplo SpA\\\",\\\"Region\\\":\\\"METROPOLITANA DE SANTIAGO \\\",\\\"Rut\\\":\\\"11111111-1\\\"},\\\"Subscriptor\\\":{\\\"ApeMaterno\\\":\\\"Prueba\\\",\\\"ApePaterno\\\":\\\"Ejemplo\\\",\\\"Ciudad\\\":\\\"Santiago\\\",\\\"Comuna\\\":\\\"SANTIAGO\\\",\\\"CopiaCedula\\\":\\\"RWplbXBsbzogbm8gZXMgdW5hIGNlZHVsYSByZWFsLg==\\\",\\\"Correo\\\":\\\"ana@example.com\\\",\\\"Direccion\\\":\\\"Calle Ejemplo 123\\\",\\\"Nombre\\\":\\\"Ana\\\",\\\"Region\\\":\\\"METROPOLITANA DE SANTIAGO \\\",\\\"Rut\\\":\\\"12345678-5\\\",\\\"Serie\\\":\\\"A000000000\\\",\\\"Telefono\\\":\\\"+56 2 2000 0000\\\"}}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificados.SolicitarAsync(new CertificadosSolicitarParametros\n{\n    Empresa = new Empresa\n    {\n        Area = \"Tecnología\",\n        Ciudad = \"Santiago\",\n        Comuna = \"SANTIAGO\",\n        Direccion = \"Calle Ejemplo 123\",\n        Nombre = \"Comercial Ejemplo SpA\",\n        Region = \"METROPOLITANA DE SANTIAGO \",\n        Rut = \"11111111-1\",\n    },\n    Subscriptor = new Subscriptor\n    {\n        ApeMaterno = \"Prueba\",\n        ApePaterno = \"Ejemplo\",\n        Ciudad = \"Santiago\",\n        Comuna = \"SANTIAGO\",\n        CopiaCedula = \"RWplbXBsbzogbm8gZXMgdW5hIGNlZHVsYSByZWFsLg==\",\n        Correo = \"ana@example.com\",\n        Direccion = \"Calle Ejemplo 123\",\n        Nombre = \"Ana\",\n        Region = \"METROPOLITANA DE SANTIAGO \",\n        Rut = \"12345678-5\",\n        Serie = \"A000000000\",\n        Telefono = \"+56 2 2000 0000\",\n    },\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificado/solicitar', [\n  'body' => '{\"Empresa\":{\"Area\":\"Tecnología\",\"Ciudad\":\"Santiago\",\"Comuna\":\"SANTIAGO\",\"Direccion\":\"Calle Ejemplo 123\",\"Nombre\":\"Comercial Ejemplo SpA\",\"Region\":\"METROPOLITANA DE SANTIAGO \",\"Rut\":\"11111111-1\"},\"Subscriptor\":{\"ApeMaterno\":\"Prueba\",\"ApePaterno\":\"Ejemplo\",\"Ciudad\":\"Santiago\",\"Comuna\":\"SANTIAGO\",\"CopiaCedula\":\"RWplbXBsbzogbm8gZXMgdW5hIGNlZHVsYSByZWFsLg==\",\"Correo\":\"ana@example.com\",\"Direccion\":\"Calle Ejemplo 123\",\"Nombre\":\"Ana\",\"Region\":\"METROPOLITANA DE SANTIAGO \",\"Rut\":\"12345678-5\",\"Serie\":\"A000000000\",\"Telefono\":\"+56 2 2000 0000\"}}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificados->solicitar([\n    'Empresa' => [\n        'Area' => 'Tecnología',\n        'Ciudad' => 'Santiago',\n        'Comuna' => 'SANTIAGO',\n        'Direccion' => 'Calle Ejemplo 123',\n        'Nombre' => 'Comercial Ejemplo SpA',\n        'Region' => 'METROPOLITANA DE SANTIAGO ',\n        'Rut' => '11111111-1',\n    ],\n    'Subscriptor' => [\n        'ApeMaterno' => 'Prueba',\n        'ApePaterno' => 'Ejemplo',\n        'Ciudad' => 'Santiago',\n        'Comuna' => 'SANTIAGO',\n        'CopiaCedula' => 'RWplbXBsbzogbm8gZXMgdW5hIGNlZHVsYSByZWFsLg==',\n        'Correo' => 'ana@example.com',\n        'Direccion' => 'Calle Ejemplo 123',\n        'Nombre' => 'Ana',\n        'Region' => 'METROPOLITANA DE SANTIAGO ',\n        'Rut' => '12345678-5',\n        'Serie' => 'A000000000',\n        'Telefono' => '+56 2 2000 0000',\n    ],\n]);"
           },
           {
             "label": "Java",
@@ -9674,7 +9696,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificado/solicitar\"\n\npayload = {\n  \"Empresa\": {\n    \"Area\": \"Tecnología\",\n    \"Ciudad\": \"Santiago\",\n    \"Comuna\": \"SANTIAGO\",\n    \"Direccion\": \"Calle Ejemplo 123\",\n    \"Nombre\": \"Comercial Ejemplo SpA\",\n    \"Region\": \"METROPOLITANA DE SANTIAGO \",\n    \"Rut\": \"11111111-1\"\n  },\n  \"Subscriptor\": {\n    \"ApeMaterno\": \"Prueba\",\n    \"ApePaterno\": \"Ejemplo\",\n    \"Ciudad\": \"Santiago\",\n    \"Comuna\": \"SANTIAGO\",\n    \"CopiaCedula\": \"RWplbXBsbzogbm8gZXMgdW5hIGNlZHVsYSByZWFsLg==\",\n    \"Correo\": \"ana@example.com\",\n    \"Direccion\": \"Calle Ejemplo 123\",\n    \"Nombre\": \"Ana\",\n    \"Region\": \"METROPOLITANA DE SANTIAGO \",\n    \"Rut\": \"12345678-5\",\n    \"Serie\": \"A000000000\",\n    \"Telefono\": \"+56 2 2000 0000\"\n  }\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificados.solicitar(\n    Empresa={\n        \"Area\": \"Tecnología\",\n        \"Ciudad\": \"Santiago\",\n        \"Comuna\": \"SANTIAGO\",\n        \"Direccion\": \"Calle Ejemplo 123\",\n        \"Nombre\": \"Comercial Ejemplo SpA\",\n        \"Region\": \"METROPOLITANA DE SANTIAGO \",\n        \"Rut\": \"11111111-1\",\n    },\n    Subscriptor={\n        \"ApeMaterno\": \"Prueba\",\n        \"ApePaterno\": \"Ejemplo\",\n        \"Ciudad\": \"Santiago\",\n        \"Comuna\": \"SANTIAGO\",\n        \"CopiaCedula\": \"RWplbXBsbzogbm8gZXMgdW5hIGNlZHVsYSByZWFsLg==\",\n        \"Correo\": \"ana@example.com\",\n        \"Direccion\": \"Calle Ejemplo 123\",\n        \"Nombre\": \"Ana\",\n        \"Region\": \"METROPOLITANA DE SANTIAGO \",\n        \"Rut\": \"12345678-5\",\n        \"Serie\": \"A000000000\",\n        \"Telefono\": \"+56 2 2000 0000\",\n    },\n)"
           },
           {
             "label": "JavaScript",
@@ -9801,12 +9823,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/certificado/1-9/validar?ambiente=0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificados.ValidarAsync(new CertificadosValidarParametros\n{\n    rut = \"1-9\",\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/certificado/1-9/validar?ambiente=0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificados->validar([\n    'rut' => '1-9',\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -9816,7 +9838,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/certificado/1-9/validar?ambiente=0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificados.validar(\n    rut=\"1-9\",\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -10044,12 +10066,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/empresas/1-9/permisos/1-9/0\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Empresas.PermisosAsync(new EmpresasPermisosParametros\n{\n    rutEmpresa = \"1-9\",\n    rutUsuario = \"1-9\",\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/empresas/1-9/permisos/1-9/0', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->empresas->permisos([\n    'rutEmpresa' => '1-9',\n    'rutUsuario' => '1-9',\n    'ambiente' => 0,\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);"
           },
           {
             "label": "Java",
@@ -10059,7 +10081,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/empresas/1-9/permisos/1-9/0\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.empresas.permisos(\n    rutEmpresa=\"1-9\",\n    rutUsuario=\"1-9\",\n    ambiente=0,\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)"
           },
           {
             "label": "JavaScript",
@@ -10311,12 +10333,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/empresas/1-9/consultar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\n// empresas_v1_consultar es un alias de empresas_v1_datos: en el SDK es Empresas.DatosAsync.\nvar respuesta = await cliente.Empresas.DatosAsync(new EmpresasDatosParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta.RazonSocial);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/empresas/1-9/consultar', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n// empresas_v1_consultar es un alias de empresas_v1_datos: en el SDK es empresas->datos().\n$respuesta = $cliente->empresas->datos([\n    'rut' => '1-9',\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);\necho $respuesta['RazonSocial'] ?? '', \"\\n\";"
           },
           {
             "label": "Java",
@@ -10326,7 +10348,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/empresas/1-9/consultar\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\n# empresas_v1_consultar es un alias de empresas_v1_datos: en el SDK es empresas.datos().\nrespuesta = cliente.empresas.datos(\n    rut=\"1-9\",\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)\nprint((respuesta or {}).get(\"RazonSocial\", \"\"))"
           },
           {
             "label": "JavaScript",
@@ -10584,12 +10606,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/empresas/1-9/datos\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Empresas.DatosAsync(new EmpresasDatosParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta.RazonSocial);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/empresas/1-9/datos', [\n  'body' => '{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->empresas->datos([\n    'rut' => '1-9',\n    'Contrasenna' => '********',\n    'Data' => 'MIIC',\n]);\necho $respuesta['RazonSocial'] ?? '', \"\\n\";"
           },
           {
             "label": "Java",
@@ -10599,7 +10621,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/empresas/1-9/datos\"\n\npayload = {\n  \"Contrasenna\": \"********\",\n  \"Data\": \"MIIC\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.empresas.datos(\n    rut=\"1-9\",\n    Contrasenna=\"********\",\n    Data=\"MIIC\",\n)\nprint((respuesta or {}).get(\"RazonSocial\", \"\"))"
           },
           {
             "label": "JavaScript",
@@ -10894,32 +10916,32 @@
           {
             "label": "cURL",
             "lang": "bash",
-            "source": "curl --request POST \\\n  --url https://api.enrolamiento.cl/v1/portabilidad/sesiones \\\n  --header 'Accept: application/json' \\\n  --header 'Authorization: Basic <base64 de usuario:apikey>' \\\n  --header 'Content-Type: application/json' \\\n  --data '\n{\n  \"email\": \"contacto@ejemplo.cl\",\n  \"prueba\": false,\n  \"referencia_externa\": \"cliente-4821\",\n  \"rut\": \"11111111-1\",\n  \"url_retorno\": \"https://erp.ejemplo.cl/portabilidad/volver\"\n}\n'"
+            "source": "curl --request POST \\\n  --url https://api.enrolamiento.cl/v1/portabilidad/sesiones \\\n  --header 'Accept: application/json' \\\n  --header 'Authorization: Basic <base64 de usuario:apikey>' \\\n  --header 'Content-Type: application/json' \\\n  --data '\n{\n  \"email\": \"contacto@ejemplo.cl\",\n  \"prueba\": true,\n  \"referencia_externa\": \"cliente-4821\",\n  \"rut\": \"11111111-1\",\n  \"url_retorno\": \"https://erp.ejemplo.cl/portabilidad/volver\"\n}\n'"
           },
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/portabilidad/sesiones\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"email\\\":\\\"contacto@ejemplo.cl\\\",\\\"prueba\\\":false,\\\"referencia_externa\\\":\\\"cliente-4821\\\",\\\"rut\\\":\\\"11111111-1\\\",\\\"url_retorno\\\":\\\"https://erp.ejemplo.cl/portabilidad/volver\\\"}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Portabilidad.SesionesAsync(new PortabilidadSesionesParametros\n{\n    email = \"contacto@ejemplo.cl\",\n    prueba = true,\n    referencia_externa = \"cliente-4821\",\n    rut = \"11111111-1\",\n    url_retorno = \"https://erp.ejemplo.cl/portabilidad/volver\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v1/portabilidad/sesiones', [\n  'body' => '{\"email\":\"contacto@ejemplo.cl\",\"prueba\":false,\"referencia_externa\":\"cliente-4821\",\"rut\":\"11111111-1\",\"url_retorno\":\"https://erp.ejemplo.cl/portabilidad/volver\"}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->portabilidad->sesiones([\n    'email' => 'contacto@ejemplo.cl',\n    'prueba' => true,\n    'referencia_externa' => 'cliente-4821',\n    'rut' => '11111111-1',\n    'url_retorno' => 'https://erp.ejemplo.cl/portabilidad/volver',\n]);"
           },
           {
             "label": "Java",
             "lang": "java",
-            "source": "HttpRequest request = HttpRequest.newBuilder()\n    .uri(URI.create(\"https://api.enrolamiento.cl/v1/portabilidad/sesiones\"))\n    .header(\"Accept\", \"application/json\")\n    .header(\"Authorization\", \"Basic <base64 de usuario:apikey>\")\n    .header(\"Content-Type\", \"application/json\")\n    .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"email\\\":\\\"contacto@ejemplo.cl\\\",\\\"prueba\\\":false,\\\"referencia_externa\\\":\\\"cliente-4821\\\",\\\"rut\\\":\\\"11111111-1\\\",\\\"url_retorno\\\":\\\"https://erp.ejemplo.cl/portabilidad/volver\\\"}\"))\n    .build();\nHttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());"
+            "source": "HttpRequest request = HttpRequest.newBuilder()\n    .uri(URI.create(\"https://api.enrolamiento.cl/v1/portabilidad/sesiones\"))\n    .header(\"Accept\", \"application/json\")\n    .header(\"Authorization\", \"Basic <base64 de usuario:apikey>\")\n    .header(\"Content-Type\", \"application/json\")\n    .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"email\\\":\\\"contacto@ejemplo.cl\\\",\\\"prueba\\\":true,\\\"referencia_externa\\\":\\\"cliente-4821\\\",\\\"rut\\\":\\\"11111111-1\\\",\\\"url_retorno\\\":\\\"https://erp.ejemplo.cl/portabilidad/volver\\\"}\"))\n    .build();\nHttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());"
           },
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/portabilidad/sesiones\"\n\npayload = {\n  \"email\": \"contacto@ejemplo.cl\",\n  \"prueba\": False,\n  \"referencia_externa\": \"cliente-4821\",\n  \"rut\": \"11111111-1\",\n  \"url_retorno\": \"https://erp.ejemplo.cl/portabilidad/volver\"\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.portabilidad.sesiones(\n    email=\"contacto@ejemplo.cl\",\n    prueba=True,\n    referencia_externa=\"cliente-4821\",\n    rut=\"11111111-1\",\n    url_retorno=\"https://erp.ejemplo.cl/portabilidad/volver\",\n)"
           },
           {
             "label": "JavaScript",
             "lang": "js",
-            "source": "const options = {\n  method: 'POST',\n  headers: {\n    Accept: 'application/json',\n    Authorization: 'Basic <base64 de usuario:apikey>',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify({\n    email: 'contacto@ejemplo.cl',\n    prueba: false,\n    referencia_externa: 'cliente-4821',\n    rut: '11111111-1',\n    url_retorno: 'https://erp.ejemplo.cl/portabilidad/volver'\n  })\n};\n\nfetch('https://api.enrolamiento.cl/v1/portabilidad/sesiones', options)\n  .then(res => res.json())\n  .then(res => console.log(res))\n  .catch(err => console.error(err));"
+            "source": "const options = {\n  method: 'POST',\n  headers: {\n    Accept: 'application/json',\n    Authorization: 'Basic <base64 de usuario:apikey>',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify({\n    email: 'contacto@ejemplo.cl',\n    prueba: true,\n    referencia_externa: 'cliente-4821',\n    rut: '11111111-1',\n    url_retorno: 'https://erp.ejemplo.cl/portabilidad/volver'\n  })\n};\n\nfetch('https://api.enrolamiento.cl/v1/portabilidad/sesiones', options)\n  .then(res => res.json())\n  .then(res => console.log(res))\n  .catch(err => console.error(err));"
           }
         ],
         "x-error-codes": [
@@ -11167,12 +11189,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Get,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/respaldos\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.ListarAsync();\nConsole.WriteLine(respuesta.respaldos.Count);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('GET', 'https://api.enrolamiento.cl/v1/respaldos', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->respaldos->listar();\necho count($respuesta['respaldos'] ?? []), \"\\n\";"
           },
           {
             "label": "Java",
@@ -11182,7 +11204,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/respaldos\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.respaldos.listar()\nprint(len((respuesta or {}).get(\"respaldos\") or []))"
           },
           {
             "label": "JavaScript",
@@ -11402,12 +11424,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Get,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/respaldos/3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.ConsultarAsync(new RespaldosConsultarParametros\n{\n    id = \"3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('GET', 'https://api.enrolamiento.cl/v1/respaldos/3f9c2a7e5b1d4c08a6e2f0b9d7c41e53', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->respaldos->consultar([\n    'id' => '3f9c2a7e5b1d4c08a6e2f0b9d7c41e53',\n]);"
           },
           {
             "label": "Java",
@@ -11417,7 +11439,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/respaldos/3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.respaldos.consultar(\n    id=\"3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\",\n)"
           },
           {
             "label": "JavaScript",
@@ -11678,12 +11700,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Get,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v1/respaldos/3f9c2a7e5b1d4c08a6e2f0b9d7c41e53/descargar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.DescargarAsync(new RespaldosDescargarParametros\n{\n    id = \"3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\",\n});\nConsole.WriteLine(respuesta.url);"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('GET', 'https://api.enrolamiento.cl/v1/respaldos/3f9c2a7e5b1d4c08a6e2f0b9d7c41e53/descargar', [\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->respaldos->descargar([\n    'id' => '3f9c2a7e5b1d4c08a6e2f0b9d7c41e53',\n]);\necho $respuesta['url'] ?? '', \"\\n\";"
           },
           {
             "label": "Java",
@@ -11693,7 +11715,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v1/respaldos/3f9c2a7e5b1d4c08a6e2f0b9d7c41e53/descargar\"\n\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.respaldos.descargar(\n    id=\"3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\",\n)\nprint((respuesta or {}).get(\"url\", \"\"))"
           },
           {
             "label": "JavaScript",
@@ -11866,12 +11888,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v2/certificaciones/1-9/actualizar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Certificado\\\":{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"},\\\"Direccion\\\":\\\"Calle Ejemplo 123, Santiago\\\",\\\"Giro\\\":\\\"Desarrollo de software\\\",\\\"Productos\\\":[{\\\"Nombre\\\":\\\"Licencia mensual\\\",\\\"Precio\\\":10000}],\\\"RazonSocial\\\":\\\"Comercial Ejemplo SpA\\\",\\\"Servicios\\\":[{\\\"Nombre\\\":\\\"Implementación\\\",\\\"Precio\\\":100000}],\\\"Sets\\\":[33]}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V2.ActualizarAsync(new CertificacionesV2ActualizarParametros\n{\n    rut = \"1-9\",\n    Certificado = new Certificado { Contrasenna = \"********\", Data = \"MIIC\" },\n    Direccion = \"Calle Ejemplo 123, Santiago\",\n    Giro = \"Desarrollo de software\",\n    Productos = new[]\n    {\n        new Producto { Nombre = \"Licencia mensual\", Precio = 10000 },\n    },\n    RazonSocial = \"Comercial Ejemplo SpA\",\n    Servicios = new[]\n    {\n        new Servicio { Nombre = \"Implementación\", Precio = 100000 },\n    },\n    Sets = new[] { Set.SetBasico },\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v2/certificaciones/1-9/actualizar', [\n  'body' => '{\"Certificado\":{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"},\"Direccion\":\"Calle Ejemplo 123, Santiago\",\"Giro\":\"Desarrollo de software\",\"Productos\":[{\"Nombre\":\"Licencia mensual\",\"Precio\":10000}],\"RazonSocial\":\"Comercial Ejemplo SpA\",\"Servicios\":[{\"Nombre\":\"Implementación\",\"Precio\":100000}],\"Sets\":[33]}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v2->actualizar([\n    'rut' => '1-9',\n    'Certificado' => ['Contrasenna' => '********', 'Data' => 'MIIC'],\n    'Direccion' => 'Calle Ejemplo 123, Santiago',\n    'Giro' => 'Desarrollo de software',\n    'Productos' => [['Nombre' => 'Licencia mensual', 'Precio' => 10000]],\n    'RazonSocial' => 'Comercial Ejemplo SpA',\n    'Servicios' => [['Nombre' => 'Implementación', 'Precio' => 100000]],\n    'Sets' => [33],\n]);"
           },
           {
             "label": "Java",
@@ -11881,7 +11903,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v2/certificaciones/1-9/actualizar\"\n\npayload = {\n  \"Certificado\": {\n    \"Contrasenna\": \"********\",\n    \"Data\": \"MIIC\"\n  },\n  \"Direccion\": \"Calle Ejemplo 123, Santiago\",\n  \"Giro\": \"Desarrollo de software\",\n  \"Productos\": [\n    {\n      \"Nombre\": \"Licencia mensual\",\n      \"Precio\": 10000\n    }\n  ],\n  \"RazonSocial\": \"Comercial Ejemplo SpA\",\n  \"Servicios\": [\n    {\n      \"Nombre\": \"Implementación\",\n      \"Precio\": 100000\n    }\n  ],\n  \"Sets\": [33]\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v2.actualizar(\n    rut=\"1-9\",\n    Certificado={\"Contrasenna\": \"********\", \"Data\": \"MIIC\"},\n    Direccion=\"Calle Ejemplo 123, Santiago\",\n    Giro=\"Desarrollo de software\",\n    Productos=[{\"Nombre\": \"Licencia mensual\", \"Precio\": 10000}],\n    RazonSocial=\"Comercial Ejemplo SpA\",\n    Servicios=[{\"Nombre\": \"Implementación\", \"Precio\": 100000}],\n    Sets=[33],\n)"
           },
           {
             "label": "JavaScript",
@@ -12189,12 +12211,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v2/certificaciones/1-9/crear\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"CertData\\\":\\\"MIIC\\\",\\\"Contrasenna\\\":\\\"********\\\",\\\"Sets\\\":[33,34],\\\"TodosSets\\\":false}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V2.CrearAsync(new CertificacionesV2CrearParametros\n{\n    rut = \"1-9\",\n    CertData = \"MIIC\",\n    Contrasenna = \"********\",\n    Sets = new[] { Set.SetBasico, Set.SetExento },\n    TodosSets = false,\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v2/certificaciones/1-9/crear', [\n  'body' => '{\"CertData\":\"MIIC\",\"Contrasenna\":\"********\",\"Sets\":[33,34],\"TodosSets\":false}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v2->crear([\n    'rut' => '1-9',\n    'CertData' => 'MIIC',\n    'Contrasenna' => '********',\n    'Sets' => [33, 34],\n    'TodosSets' => false,\n]);"
           },
           {
             "label": "Java",
@@ -12204,7 +12226,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v2/certificaciones/1-9/crear\"\n\npayload = {\n  \"CertData\": \"MIIC\",\n  \"Contrasenna\": \"********\",\n  \"Sets\": [33, 34],\n  \"TodosSets\": False\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v2.crear(\n    rut=\"1-9\",\n    CertData=\"MIIC\",\n    Contrasenna=\"********\",\n    Sets=[33, 34],\n    TodosSets=False,\n)"
           },
           {
             "label": "JavaScript",
@@ -12488,12 +12510,12 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using System.Net.Http.Headers;\nvar client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n  Method = HttpMethod.Post,\n  RequestUri = new Uri(\"https://api.enrolamiento.cl/v2/certificaciones/1-9/iniciar\"),\n  Headers =\n  {\n    { \"Accept\", \"application/json\" },\n    { \"Authorization\", \"Basic <base64 de usuario:apikey>\" },\n  },\n  Content = new StringContent(\"{\\\"Certificado\\\":{\\\"Contrasenna\\\":\\\"********\\\",\\\"Data\\\":\\\"MIIC\\\"},\\\"Productos\\\":[{\\\"Nombre\\\":\\\"Licencia mensual\\\",\\\"Precio\\\":10000}],\\\"Servicios\\\":[{\\\"Nombre\\\":\\\"Implementación\\\",\\\"Precio\\\":100000}],\\\"Sets\\\":[33]}\")\n  {\n    Headers =\n    {\n      ContentType = new MediaTypeHeaderValue(\"application/json\")\n    }\n  }\n};\nusing (var response = await client.SendAsync(request))\n{\n  response.EnsureSuccessStatusCode();\n  var body = await response.Content.ReadAsStringAsync();\n  Console.WriteLine(body);\n}"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V2.IniciarAsync(new CertificacionesV2IniciarParametros\n{\n    rut = \"1-9\",\n    Certificado = new Certificado { Contrasenna = \"********\", Data = \"MIIC\" },\n    Productos = new[]\n    {\n        new Producto { Nombre = \"Licencia mensual\", Precio = 10000 },\n    },\n    Servicios = new[]\n    {\n        new Servicio { Nombre = \"Implementación\", Precio = 100000 },\n    },\n    Sets = new[] { Set.SetBasico },\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\nrequire_once('vendor/autoload.php');\n\n$client = new \\GuzzleHttp\\Client();\n\n$response = $client->request('POST', 'https://api.enrolamiento.cl/v2/certificaciones/1-9/iniciar', [\n  'body' => '{\"Certificado\":{\"Contrasenna\":\"********\",\"Data\":\"MIIC\"},\"Productos\":[{\"Nombre\":\"Licencia mensual\",\"Precio\":10000}],\"Servicios\":[{\"Nombre\":\"Implementación\",\"Precio\":100000}],\"Sets\":[33]}',\n  'headers' => [\n    'Accept' => 'application/json',\n    'Authorization' => 'Basic <base64 de usuario:apikey>',\n    'Content-Type' => 'application/json',\n  ],\n]);\n\necho $response->getBody();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->certificaciones->v2->iniciar([\n    'rut' => '1-9',\n    'Certificado' => ['Contrasenna' => '********', 'Data' => 'MIIC'],\n    'Productos' => [['Nombre' => 'Licencia mensual', 'Precio' => 10000]],\n    'Servicios' => [['Nombre' => 'Implementación', 'Precio' => 100000]],\n    'Sets' => [33],\n]);"
           },
           {
             "label": "Java",
@@ -12503,7 +12525,7 @@
           {
             "label": "Python",
             "lang": "python",
-            "source": "import requests\n\nurl = \"https://api.enrolamiento.cl/v2/certificaciones/1-9/iniciar\"\n\npayload = {\n  \"Certificado\": {\n    \"Contrasenna\": \"********\",\n    \"Data\": \"MIIC\"\n  },\n  \"Productos\": [\n    {\n      \"Nombre\": \"Licencia mensual\",\n      \"Precio\": 10000\n    }\n  ],\n  \"Servicios\": [\n    {\n      \"Nombre\": \"Implementación\",\n      \"Precio\": 100000\n    }\n  ],\n  \"Sets\": [33]\n}\nheaders = {\n  \"Accept\": \"application/json\",\n  \"Authorization\": \"Basic <base64 de usuario:apikey>\",\n  \"Content-Type\": \"application/json\"\n}\n\nresponse = requests.post(url, json=payload, headers=headers)\n\nprint(response.text)"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.certificaciones.v2.iniciar(\n    rut=\"1-9\",\n    Certificado={\"Contrasenna\": \"********\", \"Data\": \"MIIC\"},\n    Productos=[{\"Nombre\": \"Licencia mensual\", \"Precio\": 10000}],\n    Servicios=[{\"Nombre\": \"Implementación\", \"Precio\": 100000}],\n    Sets=[33],\n)"
           },
           {
             "label": "JavaScript",
@@ -12756,6 +12778,10 @@
     },
     "AUT_DOCTYPE_NOT_AUTHORIZED": {
       "accion": "El SII no autoriza timbrar este tipo de documento; lo más común es que la empresa ya tenga folios suficientes. Usar los vigentes o anular los sobrantes y volver a pedir.",
+      "reintentable": "no"
+    },
+    "AUT_FOLIOS_SUFICIENTES": {
+      "accion": "El SII no autoriza timbrar más folios de este tipo porque, según sus registros, la empresa tiene disponible una cantidad de folios suficiente. Repetir no cambia la respuesta: usar y enviar al SII los folios vigentes antes de pedir más, o consultar al SII si la empresa no los tiene.",
       "reintentable": "no"
     },
     "CAF_DENIED_SII_EXCEED": {
@@ -13021,6 +13047,10 @@
     "SII_RESPUESTA_INESPERADA": {
       "accion": "El SII devolvió algo que no se pudo interpretar. No reintentar; contactar a soporte con el RUT.",
       "reintentable": "no"
+    },
+    "SII_TIMBRAJE_NO_DISPONIBLE": {
+      "accion": "El SII no pudo completar la solicitud de timbraje: respondió su página «No ha sido posible completar su solicitud. Inténtelo más tarde», o una página de la solicitud incompleta. El mensaje trae el código que el SII pide informar a su Mesa de Ayuda (por ejemplo DTE-OFGF-S39-2-2), si la página lo trae. Esperar los segundos del header Retry-After y repetir con espera creciente. Si el mismo código persiste por horas para una empresa mientras las demás timbran, consultar a la Mesa de Ayuda del SII con el RUT y ese código.",
+      "reintentable": "si"
     },
     "SITUACION_SII_EMPRESA_REP_LEGAL": {
       "accion": "La empresa o su representante legal tiene una situación pendiente en el SII. Resolverla allá y recién entonces volver a crear.",

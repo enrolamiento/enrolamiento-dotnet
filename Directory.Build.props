@@ -6,12 +6,12 @@
     <Deterministic>true</Deterministic>
     <ImplicitUsings>disable</ImplicitUsings>
     <!-- Versión de System.Text.Json del destino netstandard2.0; las pruebas contra ese destino usan la misma. -->
-    <SystemTextJsonVersion>10.0.15</SystemTextJsonVersion>
+    <SystemTextJsonVersion>10.0.16</SystemTextJsonVersion>
     <!--
       Versión del paquete Enrolamiento: la usan src/Enrolamiento (Version) y tests/PackageTest, que instala exactamente
       esta versión desde artifacts/ (nuget.config) y comprueba que ClienteEnrolamiento.VERSION es la misma.
     -->
-    <VersionDelPaquete>0.3.0</VersionDelPaquete>
+    <VersionDelPaquete>0.4.0</VersionDelPaquete>
     <!--
       Toda corrida de `dotnet test` usa este runsettings, salvo que se le pase otro (la opción settings de
       dotnet test): cero pruebas descubiertas es un error (TreatNoTestsAsError).
