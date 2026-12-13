@@ -42,6 +42,14 @@ namespace Enrolamiento.Tests
                 .GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("example").GetRawText();
         }
 
+        private static string EjemploNombradoDe(string ruta, string metodo, string nombre)
+        {
+            using var contrato = JsonDocument.Parse(File.ReadAllBytes(GeneratorTests.RutaDelContrato()));
+            return contrato.RootElement.GetProperty("paths").GetProperty(ruta).GetProperty(metodo).GetProperty("responses")
+                .GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("examples")
+                .GetProperty(nombre).GetProperty("value").GetRawText();
+        }
+
         private static string Pascal(string nombre) => char.ToUpperInvariant(nombre[0]) + nombre.Substring(1);
 
         // --- Review Focus 1: ambiente por la capa tipada ---
@@ -216,6 +224,58 @@ namespace Enrolamiento.Tests
 
             Assert.NotNull(sesion);
             Assert.Equal("{\"prueba\":true,\"referencia_externa\":\"pedido-1\",\"rut\":\"76000000-0\"}", Assert.Single(transporte.Pedidos).Cuerpo);
+        }
+
+        [Fact]
+        public async Task PortabilidadEstadoEnviaElRutEnLaQueryYDevuelveElEstado()
+        {
+            var transporte = new TransporteFalso(Respuesta(EjemploNombradoDe("/v1/portabilidad/estado", "get", "reintentando")));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            var estado = await cliente.Portabilidad.EstadoAsync(new PortabilidadEstadoParametros { rut = "11111111-1" });
+
+            var pedido = Assert.Single(transporte.Pedidos);
+            Assert.Equal("GET", pedido.Metodo);
+            Assert.Equal("/v1/portabilidad/estado", pedido.Ruta);
+            Assert.Equal(new[] { "rut" }, pedido.Query.Keys);
+            Assert.Equal("11111111-1", pedido.Query["rut"]);
+            Assert.Null(pedido.Cuerpo);
+            Assert.NotNull(estado);
+            Assert.Equal("11111111-1", estado.rut);
+            Assert.Equal(6, estado.paso);
+            Assert.Equal("respaldando", estado.pantalla);
+            Assert.Equal(5, estado.etapas.Count);
+            Assert.Equal("configuracion", estado.etapas[0].clave);
+            Assert.Equal("hecha", estado.etapas[0].estado);
+            Assert.Null(estado.accion);
+            Assert.NotNull(estado.avance);
+            Assert.Equal("reintentando", estado.avance.etapa);
+            Assert.Equal(1280, estado.avance.listados);
+            Assert.Equal(812, estado.avance.completos);
+            Assert.Equal("2026-11-20T13:00:00-03:00", estado.avance.proximo_intento);
+            Assert.False(estado.finalizada);
+            Assert.Null(estado.resolucion);
+            Assert.Null(estado.resumen);
+            Assert.Equal(60, estado.siguiente_consulta_en);
+            Assert.Equal("2026-11-20T12:05:00-03:00", estado.actualizado);
+        }
+
+        [Fact]
+        public async Task PortabilidadEstadoSinRutNoLoEnvia()
+        {
+            // `rut` no es requerido en el contrato: el SDK no lo exige y la API responde el 500 ERROR_GENERAL.
+            var transporte = new TransporteFalso(Respuesta(EjemploNombradoDe("/v1/portabilidad/estado", "get", "sin_portabilidad")));
+            using var http = new HttpClient(transporte);
+            using var cliente = Cliente(http);
+
+            var estado = await cliente.Portabilidad.EstadoAsync();
+
+            Assert.Empty(Assert.Single(transporte.Pedidos).Query);
+            Assert.NotNull(estado);
+            Assert.Equal("certificado", estado.pantalla);
+            Assert.Null(estado.avance);
+            Assert.Equal(0, estado.siguiente_consulta_en);
         }
 
         [Fact]
@@ -721,8 +781,8 @@ namespace Enrolamiento.Tests
         {
             var metodos = MetodosDeLosGrupos();
 
-            Assert.Equal(34, Catalogo.Operaciones.Count);
-            Assert.Equal(34, metodos.Count);
+            Assert.Equal(35, Catalogo.Operaciones.Count);
+            Assert.Equal(35, metodos.Count);
             Assert.Equal(
                 Catalogo.Operaciones.Values.Select(CaminoDe).OrderBy(c => c, StringComparer.Ordinal),
                 metodos.Keys.OrderBy(c => c, StringComparer.Ordinal));

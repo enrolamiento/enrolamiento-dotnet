@@ -84,7 +84,7 @@ El cliente tiene un método por operación de la API, agrupados como en la
 | `Caf` | `AnulacionMasivaAnularAsync`, `AnulacionMasivaListarAsync`, `AnuladosAsync`, `AnularAsync`, `ConsultaAsync`, `DescargarAsync`, `DetalleFoliosAsync`, `DetalleFoliosTodosAsync`, `EstadoFoliosAsync`, `ListarAsync`, `OlvidarMemoriaAsync`, `ReobtenerAsync`, `VencidosAsync` |
 | `Certificados` | `DescargarECertAsync`, `SolicitarAsync`, `ValidarAsync` |
 | `Empresas` | `DatosAsync`, `PermisosAsync` |
-| `Portabilidad` | `SesionesAsync` |
+| `Portabilidad` | `EstadoAsync`, `SesionesAsync` |
 | `Respaldos` | `ConsultarAsync`, `DescargarAsync`, `ListarAsync` |
 
 Cada método recibe una clase de parámetros con el nombre del grupo y del método (`CafListarParametros`,
@@ -437,7 +437,7 @@ builder.Services.AddHttpClient("enrolamiento")
 ## Versión del contrato
 
 El SDK se genera del contrato OpenAPI publicado en https://developers.enrolamiento.cl/openapi.json. Esta versión
-se generó de la **1.20.0** del contrato, la misma que expone `ClienteEnrolamiento.VERSION_DEL_CONTRATO`:
+se generó de la **1.21.0** del contrato, la misma que expone `ClienteEnrolamiento.VERSION_DEL_CONTRATO`:
 
 ```csharp
 Console.WriteLine($"Enrolamiento {ClienteEnrolamiento.VERSION}, contrato {ClienteEnrolamiento.VERSION_DEL_CONTRATO}");

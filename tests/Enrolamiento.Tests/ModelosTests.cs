@@ -156,6 +156,35 @@ namespace Enrolamiento.Tests
         }
 
         [Fact]
+        public void ElEstadoDePortabilidadLeeSusObjetosEnLineaYSusNull()
+        {
+            var estado = JsonSerializer.Deserialize<EstadoDePortabilidad>(
+                "{\"rut\":\"11111111-1\",\"paso\":8,\"pantalla\":\"cierre\"," +
+                "\"etapas\":[{\"clave\":\"configuracion\",\"estado\":\"hecha\"}]," +
+                "\"accion\":{\"codigo\":\"CERT_EXPIRADO\"}," +
+                "\"avance\":{\"etapa\":\"buscando\",\"listados\":null,\"completos\":null,\"proximo_intento\":null}," +
+                "\"finalizada\":true,\"resolucion\":{\"numero\":80,\"fecha\":null}," +
+                "\"resumen\":{\"emitidos\":120,\"recibidos\":null,\"faltantes\":0}," +
+                "\"siguiente_consulta_en\":0,\"actualizado\":\"2026-11-20T12:00:00-03:00\",\"nueva\":1}",
+                Json.Opciones)!;
+
+            Assert.Equal(typeof(IReadOnlyList<EstadoDePortabilidadEtapasElemento>), typeof(EstadoDePortabilidad).GetProperty("etapas")!.PropertyType);
+            Assert.Equal("configuracion", Assert.Single(estado.etapas).clave);
+            Assert.Equal("CERT_EXPIRADO", estado.accion!.codigo);
+            Assert.Equal("buscando", estado.avance!.etapa);
+            Assert.Null(estado.avance.listados);
+            Assert.Null(estado.avance.completos);
+            Assert.Null(estado.avance.proximo_intento);
+            Assert.True(estado.finalizada);
+            Assert.Equal(80L, estado.resolucion!.numero);
+            Assert.Null(estado.resolucion.fecha);
+            Assert.Equal(120, estado.resumen!.emitidos);
+            Assert.Null(estado.resumen.recibidos);
+            Assert.Equal(0, estado.resumen.faltantes);
+            Assert.Equal(0, estado.siguiente_consulta_en);
+        }
+
+        [Fact]
         public void CadaEsquemaObjetoEsUnaClasePublicaSelladaConLasPropiedadesDelContrato()
         {
             using var contrato = Contrato();
@@ -173,7 +202,7 @@ namespace Enrolamiento.Tests
                 Assert.Equal(esperadas, reales);
                 Assert.All(clase.GetProperties(), p => Assert.True(p.CanRead && p.CanWrite, $"{esquema.Name}.{p.Name}"));
             }
-            Assert.Equal(41, objetos);
+            Assert.Equal(42, objetos);
         }
 
         [Fact]

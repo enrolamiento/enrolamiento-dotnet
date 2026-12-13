@@ -26,13 +26,13 @@ namespace Enrolamiento.Tests
             using var contrato = JsonDocument.Parse(File.ReadAllBytes(RutaDelContrato()));
             var version = contrato.RootElement.GetProperty("info").GetProperty("version").GetString();
             Assert.Equal(ClienteEnrolamiento.VERSION_DEL_CONTRATO, version);
-            Assert.Equal("1.20.0", ClienteEnrolamiento.VERSION_DEL_CONTRATO);
+            Assert.Equal("1.21.0", ClienteEnrolamiento.VERSION_DEL_CONTRATO);
         }
 
         [Fact]
         public void CatalogoConLasOperacionesDelContratoSinAlias()
         {
-            Assert.Equal(34, Catalogo.Operaciones.Count);
+            Assert.Equal(35, Catalogo.Operaciones.Count);
             foreach (var par in Catalogo.Operaciones) Assert.Equal(par.Key, par.Value.Id);
         }
 
@@ -100,6 +100,26 @@ namespace Enrolamiento.Tests
             var v1 = Catalogo.Operaciones["certificaciones_v1_consultar"];
             Assert.Equal(new[] { "certificaciones", "v1" }, v1.Grupo);
             Assert.Equal("consultar", v1.Nombre);
+        }
+
+        [Fact]
+        public void PortabilidadEstadoEsUnGetConElRutEnLaQuery()
+        {
+            var op = Catalogo.Operaciones["portabilidad_v1_estado"];
+            Assert.Equal("GET", op.MetodoHttp);
+            Assert.Equal("/v1/portabilidad/estado", op.Ruta);
+            Assert.Empty(op.ParametrosRuta);
+            Assert.Equal(new[] { "rut" }, op.ParametrosQuery);
+            Assert.Empty(op.CamposCuerpo);
+            // El contrato declara `rut` con required: false: sin él, la API responde el 500 ERROR_GENERAL.
+            Assert.Empty(op.Requeridos);
+            Assert.Equal(UbicacionAmbiente.Ninguna, op.Ambiente);
+            Assert.True(op.Idempotente);
+            Assert.Equal(new[] { "409", "FUNCION_NO_VERIFICABLE" }, op.Automatico);
+            Assert.Equal(new[] { "ERROR_GENERAL" }, op.Manual);
+            Assert.Equal(new[] { "FUNCION_NO_CONTRATADA", "PRODUCCION_NO_HABILITADA" }, op.Nunca);
+            Assert.Equal(new[] { "portabilidad" }, op.Grupo);
+            Assert.Equal("estado", op.Nombre);
         }
 
         [Fact]

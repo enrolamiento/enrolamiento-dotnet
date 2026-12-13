@@ -767,6 +767,64 @@ Enrolamiento.EstadoCertificacion.Completada = 2 -> Enrolamiento.EstadoCertificac
 Enrolamiento.EstadoCertificacion.Creada = 0 -> Enrolamiento.EstadoCertificacion
 Enrolamiento.EstadoCertificacion.EnProgreso = 1 -> Enrolamiento.EstadoCertificacion
 Enrolamiento.EstadoCertificacion.Error = 3 -> Enrolamiento.EstadoCertificacion
+Enrolamiento.EstadoDePortabilidad
+Enrolamiento.EstadoDePortabilidad.EstadoDePortabilidad() -> void
+Enrolamiento.EstadoDePortabilidad.accion.get -> Enrolamiento.EstadoDePortabilidadAccion?
+Enrolamiento.EstadoDePortabilidad.accion.set -> void
+Enrolamiento.EstadoDePortabilidad.actualizado.get -> string!
+Enrolamiento.EstadoDePortabilidad.actualizado.set -> void
+Enrolamiento.EstadoDePortabilidad.avance.get -> Enrolamiento.EstadoDePortabilidadAvance?
+Enrolamiento.EstadoDePortabilidad.avance.set -> void
+Enrolamiento.EstadoDePortabilidad.etapas.get -> System.Collections.Generic.IReadOnlyList<Enrolamiento.EstadoDePortabilidadEtapasElemento!>!
+Enrolamiento.EstadoDePortabilidad.etapas.set -> void
+Enrolamiento.EstadoDePortabilidad.finalizada.get -> bool
+Enrolamiento.EstadoDePortabilidad.finalizada.set -> void
+Enrolamiento.EstadoDePortabilidad.pantalla.get -> string!
+Enrolamiento.EstadoDePortabilidad.pantalla.set -> void
+Enrolamiento.EstadoDePortabilidad.paso.get -> int
+Enrolamiento.EstadoDePortabilidad.paso.set -> void
+Enrolamiento.EstadoDePortabilidad.resolucion.get -> Enrolamiento.EstadoDePortabilidadResolucion?
+Enrolamiento.EstadoDePortabilidad.resolucion.set -> void
+Enrolamiento.EstadoDePortabilidad.resumen.get -> Enrolamiento.EstadoDePortabilidadResumen?
+Enrolamiento.EstadoDePortabilidad.resumen.set -> void
+Enrolamiento.EstadoDePortabilidad.rut.get -> string!
+Enrolamiento.EstadoDePortabilidad.rut.set -> void
+Enrolamiento.EstadoDePortabilidad.siguiente_consulta_en.get -> int
+Enrolamiento.EstadoDePortabilidad.siguiente_consulta_en.set -> void
+Enrolamiento.EstadoDePortabilidadAccion
+Enrolamiento.EstadoDePortabilidadAccion.EstadoDePortabilidadAccion() -> void
+Enrolamiento.EstadoDePortabilidadAccion.codigo.get -> string!
+Enrolamiento.EstadoDePortabilidadAccion.codigo.set -> void
+Enrolamiento.EstadoDePortabilidadAvance
+Enrolamiento.EstadoDePortabilidadAvance.EstadoDePortabilidadAvance() -> void
+Enrolamiento.EstadoDePortabilidadAvance.completos.get -> int?
+Enrolamiento.EstadoDePortabilidadAvance.completos.set -> void
+Enrolamiento.EstadoDePortabilidadAvance.etapa.get -> string!
+Enrolamiento.EstadoDePortabilidadAvance.etapa.set -> void
+Enrolamiento.EstadoDePortabilidadAvance.listados.get -> int?
+Enrolamiento.EstadoDePortabilidadAvance.listados.set -> void
+Enrolamiento.EstadoDePortabilidadAvance.proximo_intento.get -> string?
+Enrolamiento.EstadoDePortabilidadAvance.proximo_intento.set -> void
+Enrolamiento.EstadoDePortabilidadEtapasElemento
+Enrolamiento.EstadoDePortabilidadEtapasElemento.EstadoDePortabilidadEtapasElemento() -> void
+Enrolamiento.EstadoDePortabilidadEtapasElemento.clave.get -> string!
+Enrolamiento.EstadoDePortabilidadEtapasElemento.clave.set -> void
+Enrolamiento.EstadoDePortabilidadEtapasElemento.estado.get -> string!
+Enrolamiento.EstadoDePortabilidadEtapasElemento.estado.set -> void
+Enrolamiento.EstadoDePortabilidadResolucion
+Enrolamiento.EstadoDePortabilidadResolucion.EstadoDePortabilidadResolucion() -> void
+Enrolamiento.EstadoDePortabilidadResolucion.fecha.get -> string?
+Enrolamiento.EstadoDePortabilidadResolucion.fecha.set -> void
+Enrolamiento.EstadoDePortabilidadResolucion.numero.get -> long
+Enrolamiento.EstadoDePortabilidadResolucion.numero.set -> void
+Enrolamiento.EstadoDePortabilidadResumen
+Enrolamiento.EstadoDePortabilidadResumen.EstadoDePortabilidadResumen() -> void
+Enrolamiento.EstadoDePortabilidadResumen.emitidos.get -> int?
+Enrolamiento.EstadoDePortabilidadResumen.emitidos.set -> void
+Enrolamiento.EstadoDePortabilidadResumen.faltantes.get -> int?
+Enrolamiento.EstadoDePortabilidadResumen.faltantes.set -> void
+Enrolamiento.EstadoDePortabilidadResumen.recibidos.get -> int?
+Enrolamiento.EstadoDePortabilidadResumen.recibidos.set -> void
 Enrolamiento.EtapaCertificacion
 Enrolamiento.EtapaCertificacion.Completada = 4 -> Enrolamiento.EtapaCertificacion
 Enrolamiento.EtapaCertificacion.ConfiguracionSII = 2 -> Enrolamiento.EtapaCertificacion
@@ -815,6 +873,7 @@ Enrolamiento.GrupoEmpresas
 Enrolamiento.GrupoEmpresas.DatosAsync(Enrolamiento.EmpresasDatosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.EmpresaInfo?>!
 Enrolamiento.GrupoEmpresas.PermisosAsync(Enrolamiento.EmpresasPermisosParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool?>!
 Enrolamiento.GrupoPortabilidad
+Enrolamiento.GrupoPortabilidad.EstadoAsync(Enrolamiento.PortabilidadEstadoParametros? parametros = null, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.EstadoDePortabilidad?>!
 Enrolamiento.GrupoPortabilidad.SesionesAsync(Enrolamiento.PortabilidadSesionesParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.SesionDePortabilidad?>!
 Enrolamiento.GrupoRespaldos
 Enrolamiento.GrupoRespaldos.ConsultarAsync(Enrolamiento.RespaldosConsultarParametros! parametros, Enrolamiento.OpcionesLlamada? opciones = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Enrolamiento.Respaldo?>!
@@ -887,6 +946,10 @@ Enrolamiento.PendienteDeUltimoFolio.Id.set -> void
 Enrolamiento.PendienteDeUltimoFolio.PendienteDeUltimoFolio() -> void
 Enrolamiento.PendienteDeUltimoFolio.Periodo.get -> string?
 Enrolamiento.PendienteDeUltimoFolio.Periodo.set -> void
+Enrolamiento.PortabilidadEstadoParametros
+Enrolamiento.PortabilidadEstadoParametros.PortabilidadEstadoParametros() -> void
+Enrolamiento.PortabilidadEstadoParametros.rut.get -> string?
+Enrolamiento.PortabilidadEstadoParametros.rut.set -> void
 Enrolamiento.PortabilidadSesionesParametros
 Enrolamiento.PortabilidadSesionesParametros.PortabilidadSesionesParametros() -> void
 Enrolamiento.PortabilidadSesionesParametros.email.get -> string?
