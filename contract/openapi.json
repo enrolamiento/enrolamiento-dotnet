@@ -2736,7 +2736,7 @@
     },
     "description": "API de Enrolamiento: certificación de emisores de documentos tributarios electrónicos ante el\nSII, folios (CAF), certificados digitales y datos de empresas.\n\n## Autenticación\n\nHTTP Basic en cada request: el usuario es el `UserName` del cliente y la contraseña, su `APIKey`.\nSin el header, la API responde **401** con `{\"Message\": …}` en JSON; con otro esquema o con\ncredenciales inválidas, **401** sin cuerpo. En los dos casos manda `WWW-Authenticate: Basic`.\n\n## Formatos\n\nJSON. Mande siempre `Accept: application/json` y, en todo request con cuerpo,\n`Content-Type: application/json`: sin ese header el cuerpo no se lee como JSON, y qué hace la\nAPI en ese caso no está verificado. La API también negocia XML (`application/xml`, `text/xml`)\ncomo legado; este contrato documenta solo JSON.\n\nVarias lecturas son POST (las consultas de CAF y de empresa) porque el certificado viaja en el\ncuerpo.\n\n## Errores: cuatro familias\n\n- **Negocio** (`text/plain`): casi siempre **HTTP 500**, también para rechazos que no son fallas\n  (`INSUFICIENTE_SALDO`, `CERT_REQUERIDO`). El cuerpo es `CODIGO:mensaje` o\n  `CODIGO:SUBCODIGO:mensaje -- excepción`. El 404 de negocio de las certificaciones trae solo el\n  mensaje («No existe una certificación…»), igual que el 403 de las certificaciones. Desde la 1.10.0, las operaciones de\n  Respaldos responden sus errores de negocio con su status y con código: `404`, `409` y `410`,\n  `CODIGO:mensaje` con `X-Codigo-Error`. Desde la 1.11.0, las operaciones de folios (CAF) y de\n  Respaldos se usan solo si su cuenta tiene contratada la función: sin contrato responden `403`\n  `FUNCION_NO_CONTRATADA`, y si la API no pudo verificarlo, `503` `FUNCION_NO_VERIFICABLE`\n  (reintentable), los dos con `X-Codigo-Error`. **El status no sirve para decidir un reintento; el\n  código sí**: cada código está clasificado en `x-errores` (raíz), y cada operación lista en\n  `x-reintentable` qué se reintenta solo, qué con cuidado y qué nunca, para los códigos de su\n  catálogo (`x-error-codes`). Esa lista no es completa: los códigos que se arman en tiempo de\n  ejecución no figuran en ninguna operación.\n  **Regla de respaldo:** un código que no figura en `x-reintentable` de la operación se resuelve con\n  `x-errores` aplicando la misma regla de idempotencia de la operación (`si` y\n  `x-idempotente: true` → automático; `si` sin eso, o `desconocido` → manual; `no` → nunca).\n  Desde la versión 1.1, cada error de negocio con código trae además `X-Codigo-Error` y\n  `X-Reintentable` (el valor de `x-errores` para ese código), y `Retry-After` cuando vale\n  reintentar.\n- **Framework** (`application/json`): verbo incorrecto, parámetro de query obligatorio ausente,\n  parámetro numérico de la ruta que no convierte (**400**) o excepción no controlada. Cuerpo\n  `{\"Message\": …}`; puede traer además el detalle (`MessageDetail` y, en un 500,\n  `ExceptionMessage`, `ExceptionType` y `StackTrace`), según la configuración del servidor.\n  No dependa del detalle. Desde la versión 1.1, una excepción no controlada de un tipo que la\n  API reconoce (las de negocio y las del certificado) ya no sale acá: sale como error de\n  negocio, `text/plain` con su código.\n- **Autenticación**: 401; con cuerpo JSON solo si falta el header `Authorization`.\n- **Rate limit**: 409 **sin** `X-Codigo-Error`, abajo.\n\n**Precedencia: si la respuesta trae `X-Codigo-Error`, decide el código.** Un 409 o un 404 con\n`X-Codigo-Error` es un error de negocio: se busca su código en `x-reintentable` de la operación,\ny esa clasificación manda sobre la entrada `\"409\"` de `automatico`, que es la del rate limit. Un\n409 sin `X-Codigo-Error` es el rate limit.\n\nUna URL que no corresponde a ninguna operación (una ruta mal escrita, un segmento de más o de\nmenos) en general no llega a la API: el 404 lo responde el servidor web con una página HTML, no\ncon JSON. Esto se infiere del código y no está verificado contra el servidor desplegado. Para\nclasificar un 404, reconozca en positivo el de negocio: con `X-Codigo-Error`, `CODIGO:mensaje`\n(por ejemplo `RESPALDO_NO_EXISTE`); sin código, el de las certificaciones, texto plano que\nempieza con «No existe una certificación…», como siempre. Cualquier otro 404 es una URL que no\ncorresponde a ninguna operación: un JSON con `Message` o una página HTML del servidor.\n\n## Rate limit\n\nLa API limita a **120 requests por minuto**. El límite no se cuenta por credencial: se cuenta\npor la dirección de red desde la que la conexión llega al servidor de la aplicación, que\ndetrás de la infraestructura actual es la de un intermediario de red, y no la del cliente. El\ncupo podría entonces compartirse con otros clientes, y un cliente podría recibir el rechazo sin\nhaber hecho 120 requests propios. Esto no está verificado contra el servidor desplegado, que\npodría contar por cliente. No asuma un cupo propio de 120 por minuto.\n\nEl rechazo es **`409 Conflict`** —no `429`— **sin `X-Codigo-Error`**, con el cuerpo de texto\n`The allowed number of requests has been exceeded.` (no es JSON). El código de la API lo emite\ncon `Content-Type: text/plain; charset=utf-8`; que ninguna capa intermedia lo cambie no está\nverificado contra el servidor desplegado, así que lea el cuerpo como texto sin depender del\nheader.\n\nToda respuesta de la API trae `RateLimit-Limit` (hoy `120`) y `RateLimit-Remaining` (en el 409\ndel rate limit, `0`). **Ese 409 no trae `Retry-After`.** La ventana es fija, de 60 segundos\ndesde el primer request que la abrió; los requests rechazados también cuentan. El contador vive\nen la memoria del proceso de la aplicación y vuelve a cero cuando ese proceso se recicla. Ante\nun 409 sin `X-Codigo-Error`, esperar al menos 60 segundos antes de reintentar.",
     "title": "API de Enrolamiento",
-    "version": "1.21.0"
+    "version": "1.21.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6095,7 +6095,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.EstadoFoliosAsync(new CafEstadoFoliosParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    folioInicial = 1001,\n    folioFinal = 1100,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta.Disponibles);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Caf.EstadoFoliosAsync(new CafEstadoFoliosParametros\n{\n    rut = \"1-9\",\n    tipoDocumento = 33,\n    folioInicial = 1001,\n    folioFinal = 1100,\n    ambiente = Ambiente.Homologacion,\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta?.Disponibles);"
           },
           {
             "label": "PHP",
@@ -7974,7 +7974,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.StatsAsync();\nConsole.WriteLine(respuesta.Total);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.StatsAsync();\nConsole.WriteLine(respuesta?.Total);"
           },
           {
             "label": "PHP",
@@ -8660,7 +8660,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.ConsultarAsync(new CertificacionesV1ConsultarParametros\n{\n    rut = \"1-9\",\n});\nConsole.WriteLine(respuesta.Etapa);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Certificaciones.V1.ConsultarAsync(new CertificacionesV1ConsultarParametros\n{\n    rut = \"1-9\",\n});\nConsole.WriteLine(respuesta?.Etapa);"
           },
           {
             "label": "PHP",
@@ -10557,7 +10557,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\n// empresas_v1_consultar es un alias de empresas_v1_datos: en el SDK es Empresas.DatosAsync.\nvar respuesta = await cliente.Empresas.DatosAsync(new EmpresasDatosParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta.RazonSocial);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\n// empresas_v1_consultar es un alias de empresas_v1_datos: en el SDK es Empresas.DatosAsync.\nvar respuesta = await cliente.Empresas.DatosAsync(new EmpresasDatosParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta?.RazonSocial);"
           },
           {
             "label": "PHP",
@@ -10830,7 +10830,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Empresas.DatosAsync(new EmpresasDatosParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta.RazonSocial);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Empresas.DatosAsync(new EmpresasDatosParametros\n{\n    rut = \"1-9\",\n    Contrasenna = \"********\",\n    Data = \"MIIC\",\n});\nConsole.WriteLine(respuesta?.RazonSocial);"
           },
           {
             "label": "PHP",
@@ -10983,6 +10983,7 @@
         "parameters": [
           {
             "description": "Obligatorio. El RUT de la empresa, con o sin puntos y con guion y dígito verificador (`11111111-1` o `11.111.111-1`, `k` en minúscula o mayúscula). Sin él, o con un RUT inválido, la respuesta es el 500 `ERROR_GENERAL`.",
+            "example": "11111111-1",
             "in": "query",
             "name": "rut",
             "required": false,
@@ -11306,32 +11307,32 @@
           {
             "label": "cURL",
             "lang": "bash",
-            "source": "curl --request GET \\\n  --url https://api.enrolamiento.cl/v1/portabilidad/estado \\\n  --header 'Accept: application/json' \\\n  --header 'Authorization: Basic <base64 de usuario:apikey>'"
+            "source": "curl --request GET \\\n  --url 'https://api.enrolamiento.cl/v1/portabilidad/estado?rut=11111111-1' \\\n  --header 'Accept: application/json' \\\n  --header 'Authorization: Basic <base64 de usuario:apikey>'"
           },
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Portabilidad.EstadoAsync();"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Portabilidad.EstadoAsync(new PortabilidadEstadoParametros\n{\n    rut = \"11111111-1\",\n});"
           },
           {
             "label": "PHP",
             "lang": "php",
-            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->portabilidad->estado();"
+            "source": "<?php\n\nrequire __DIR__ . '/vendor/autoload.php';\n\nuse Enrolamiento\\ClienteEnrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\n$cliente = new ClienteEnrolamiento();\n\n$respuesta = $cliente->portabilidad->estado([\n    'rut' => '11111111-1',\n]);"
           },
           {
             "label": "Java",
             "lang": "java",
-            "source": "HttpRequest request = HttpRequest.newBuilder()\n    .uri(URI.create(\"https://api.enrolamiento.cl/v1/portabilidad/estado\"))\n    .header(\"Accept\", \"application/json\")\n    .header(\"Authorization\", \"Basic <base64 de usuario:apikey>\")\n    .method(\"GET\", HttpRequest.BodyPublishers.noBody())\n    .build();\nHttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());"
+            "source": "HttpRequest request = HttpRequest.newBuilder()\n    .uri(URI.create(\"https://api.enrolamiento.cl/v1/portabilidad/estado?rut=11111111-1\"))\n    .header(\"Accept\", \"application/json\")\n    .header(\"Authorization\", \"Basic <base64 de usuario:apikey>\")\n    .method(\"GET\", HttpRequest.BodyPublishers.noBody())\n    .build();\nHttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());"
           },
           {
             "label": "Python",
             "lang": "python",
-            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.portabilidad.estado()"
+            "source": "from enrolamiento import ClienteEnrolamiento\n\n# Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\ncliente = ClienteEnrolamiento()\n\nrespuesta = cliente.portabilidad.estado(\n    rut=\"11111111-1\",\n)"
           },
           {
             "label": "JavaScript",
             "lang": "js",
-            "source": "const options = {\n  method: 'GET',\n  headers: {Accept: 'application/json', Authorization: 'Basic <base64 de usuario:apikey>'}\n};\n\nfetch('https://api.enrolamiento.cl/v1/portabilidad/estado', options)\n  .then(res => res.json())\n  .then(res => console.log(res))\n  .catch(err => console.error(err));"
+            "source": "const options = {\n  method: 'GET',\n  headers: {Accept: 'application/json', Authorization: 'Basic <base64 de usuario:apikey>'}\n};\n\nfetch('https://api.enrolamiento.cl/v1/portabilidad/estado?rut=11111111-1', options)\n  .then(res => res.json())\n  .then(res => console.log(res))\n  .catch(err => console.error(err));"
           }
         ],
         "x-error-codes": [
@@ -11820,7 +11821,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.ListarAsync();\nConsole.WriteLine(respuesta.respaldos.Count);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.ListarAsync();\nConsole.WriteLine(respuesta?.respaldos.Count);"
           },
           {
             "label": "PHP",
@@ -12331,7 +12332,7 @@
           {
             "label": "C#",
             "lang": "csharp",
-            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.DescargarAsync(new RespaldosDescargarParametros\n{\n    id = \"3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\",\n});\nConsole.WriteLine(respuesta.url);"
+            "source": "using Enrolamiento;\n\n// Lee ENROLAMIENTO_USUARIO y ENROLAMIENTO_APIKEY del entorno.\nusing var cliente = new ClienteEnrolamiento();\n\nvar respuesta = await cliente.Respaldos.DescargarAsync(new RespaldosDescargarParametros\n{\n    id = \"3f9c2a7e5b1d4c08a6e2f0b9d7c41e53\",\n});\nConsole.WriteLine(respuesta?.url);"
           },
           {
             "label": "PHP",
