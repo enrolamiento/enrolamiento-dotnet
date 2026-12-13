@@ -26,7 +26,7 @@ namespace Enrolamiento.Tests
             using var contrato = JsonDocument.Parse(File.ReadAllBytes(RutaDelContrato()));
             var version = contrato.RootElement.GetProperty("info").GetProperty("version").GetString();
             Assert.Equal(ClienteEnrolamiento.VERSION_DEL_CONTRATO, version);
-            Assert.Equal("1.21.0", ClienteEnrolamiento.VERSION_DEL_CONTRATO);
+            Assert.Equal("1.21.1", ClienteEnrolamiento.VERSION_DEL_CONTRATO);
         }
 
         [Fact]

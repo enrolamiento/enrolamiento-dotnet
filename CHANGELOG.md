@@ -6,6 +6,20 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+## 0.5.1 - 2026-12-13
+
+Generada de la versión **1.21.1** del contrato OpenAPI de la API de Enrolamiento (la 0.5.0, de la 1.21.0). Sin
+cambios en la API del SDK: los mismos tipos, métodos y parámetros que la 0.5.0.
+
+### Cambiado
+
+- El parámetro `rut` de `Portabilidad.EstadoAsync` (`PortabilidadEstadoParametros.rut`, `GET /v1/portabilidad/estado`)
+  trae en el contrato el ejemplo `11111111-1`, y los ejemplos de código de esa operación en la referencia de la API
+  ahora lo pasan. `ClienteEnrolamiento.VERSION_DEL_CONTRATO` es `"1.21.1"`.
+- `rut` sigue figurando como opcional en el contrato, así que el SDK no lo exige antes de enviar, pero la operación
+  lo necesita: sin él, o con un RUT inválido, la API responde `ErrorDeNegocio` con `Codigo` `ERROR_GENERAL`. Páselo
+  siempre.
+
 ## 0.5.0 - 2026-12-13
 
 Generada de la versión **1.21.0** del contrato OpenAPI de la API de Enrolamiento (la 0.4.0, de la 1.20.0).
