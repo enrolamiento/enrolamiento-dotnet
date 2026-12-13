@@ -127,7 +127,7 @@ namespace Enrolamiento.Tests
             }
             Recorrer(typeof(ClienteEnrolamiento), "");
             var filas = Leer(Path.Combine(Raiz(), "README.md")).Split('\n').Where(l => l.StartsWith("| `", StringComparison.Ordinal) && l.Contains("Async`")).ToList();
-            Assert.Equal(34, esperadas.Sum(f => Regex.Matches(f, "Async`").Count));
+            Assert.Equal(35, esperadas.Sum(f => Regex.Matches(f, "Async`").Count));
             Assert.Equal(esperadas.OrderBy(f => f, StringComparer.Ordinal), filas.OrderBy(f => f, StringComparer.Ordinal));
         }
 

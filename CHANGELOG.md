@@ -6,6 +6,26 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+## 0.5.0 - 2026-12-13
+
+Generada de la versión **1.21.0** del contrato OpenAPI de la API de Enrolamiento (la 0.4.0, de la 1.20.0).
+
+### Agregado
+
+- `Portabilidad.EstadoAsync` (contrato 1.21.0, `GET /v1/portabilidad/estado`): en qué va la portabilidad de una
+  empresa, lo mismo que le muestra el widget, con o sin el widget abierto. Recibe el RUT en
+  `PortabilidadEstadoParametros.rut` y devuelve `EstadoDePortabilidad?`: `paso`, `pantalla`, `etapas`, `accion`,
+  `avance` (en qué va la copia de los documentos desde el SII, mientras `pantalla` es `respaldando`), `finalizada`,
+  `resolucion`, `resumen`, `siguiente_consulta_en` y `actualizado`, con los nombres del contrato. Los objetos
+  anidados son las clases `EstadoDePortabilidadAccion`, `EstadoDePortabilidadAvance`,
+  `EstadoDePortabilidadEtapasElemento`, `EstadoDePortabilidadResolucion` y `EstadoDePortabilidadResumen`. Solo lee:
+  el SDK la reintenta sola ante el rate limit y `FUNCION_NO_VERIFICABLE`. Vuelva a consultar pasados los segundos de
+  `siguiente_consulta_en` (`0`: no hace falta); para activar algo, espere el webhook. Un RUT que su cuenta no tiene
+  en portabilidad responde con el estado inicial, no con un error.
+- El contrato no marca `rut` como requerido, así que el SDK no lo exige: sin él, o con un RUT inválido, la API
+  responde `ErrorDeNegocio` con `Codigo` `ERROR_GENERAL`. Con el widget apagado en el servidor, la respuesta es un
+  404 sin cuerpo (`ErrorDeNegocio` sin `Codigo`, con `Status` 404): no lo reintente.
+
 ## 0.4.0 - 2026-12-11
 
 Generada de la versión **1.20.0** del contrato OpenAPI de la API de Enrolamiento (la 0.3.0, de la 1.19.0).

@@ -51,7 +51,7 @@ namespace Enrolamiento.Tests
             Assert.Contains(typeof(CafDescargarParametros), revisadas);
             // Toda clase …Parametros con algún texto; certificaciones_v1_stats no tiene parámetros.
             var parametros = TiposPublicos().Where(t => t.Name.EndsWith("Parametros", StringComparison.Ordinal)).ToList();
-            Assert.Equal(34, parametros.Count);
+            Assert.Equal(35, parametros.Count);
             foreach (var tipo in parametros.Where(t => t.GetProperties().Any(p => p.PropertyType == typeof(string))))
             {
                 Assert.Contains(tipo, revisadas);
