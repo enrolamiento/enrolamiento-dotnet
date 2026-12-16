@@ -6,6 +6,27 @@ Todos los cambios relevantes de este paquete se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+## 0.6.0 - 2026-12-16
+
+Generada de la versión **1.23.0** del contrato OpenAPI de la API de Enrolamiento (la 0.5.1, de la 1.21.1). Incluye
+también el texto de la 1.21.2. Los mismos métodos, tipos y parámetros que la 0.5.1.
+
+### Agregado
+
+- El código `AUT_TIPO_DOCUMENTO_DENEGADO` de `Caf.DescargarAsync` (contrato 1.23.0): el SII no tiene habilitado ese
+  tipo de documento para la empresa. Llega como `ErrorDeNegocio`, con `Reintentable` en `"no"`: no lo repita, la
+  empresa tiene que revisarlo en el SII. Hasta la API anterior, ese caso llegaba como `UKN`.
+
+### Cambiado
+
+- `Caf.AnulacionMasivaAnularAsync` (contrato 1.23.0): cuando falla la conexión con el SII, llega el código de esa
+  falla (`CNX_HTTP_ERROR_CLOSED`, `CNX_HTTP_ERROR_TIMEOUT`, `CNX_HTTP_ERROR_SSLTLS`, `CNX_HTTP_ERROR_REMOTE` o
+  `CNX_HTTP_ERROR_500`), con `Reintentable` en `"si"`, en vez de `UKN`. El SDK **no lo reintenta solo**, porque la
+  anulación es irreversible y pudo haberse hecho antes del corte: vuelva a listar los folios con
+  `Caf.AnulacionMasivaListarAsync` antes de repetirla.
+- El contrato dice ahora el origen de cada código de error (plataforma, SII, cliente o indeterminado), en la guía de
+  errores de la documentación (contrato 1.22.0). No viaja en la respuesta ni cambia el SDK.
+
 ## 0.5.1 - 2026-12-13
 
 Generada de la versión **1.21.1** del contrato OpenAPI de la API de Enrolamiento (la 0.5.0, de la 1.21.0). Sin
